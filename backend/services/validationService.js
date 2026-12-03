@@ -102,9 +102,80 @@ const validateChangePassword = (data) => {
   return null;
 };
 
+//V. Kiểm tra dữ liệu lúc đăng ký nghệ nhân
+const validateArtisanApplication = (data) => {
+  //1. Kiểm tra dữ liệu đầu vào
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return "Dữ liệu đăng ký không hợp lệ";
+  }
+  const { introduction, experienceYears, evidenceUrls = [] } = data;
+  //2. Kiểm tra phần introduction
+  if (
+    typeof introduction !== "string" ||
+    introduction.trim().length < 20 ||
+    introduction.trim().length > 1000
+  ) {
+    return "Phần giới thiệu phải có từ 20 đến 1000 ký tự";
+  }
+  //3. Kiểm tra experienceYears
+  if (
+    !Number.isInteger(experienceYears) ||
+    experienceYears < 0 ||
+    experienceYears > 80
+  ) {
+    return "Số năm kinh nghiệm không hợp lệ, Vui lòng nhập lại!";
+  }
+  // 4. Kiểm tra evidenceUrls
+  if (!Array.isArray(evidenceUrls) || evidenceUrls.length > 5) {
+    return "Danh sách minh chứng không hợp lệ hoặc vượt quá 5 ảnh";
+  }
+  //5. Kiểm tra từng đường dẫn ảnh
+  for (const url of evidenceUrls) {
+    if (typeof url !== "string" || !url.trim() || url.length > 500) {
+      return "Đường dẫn minh chứng không hợp lệ";
+    }
+    try {
+      const parsedUrl = new URL(url);
+
+      if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+        return "Đường dẫn minh chứng phải sử dụng HTTP hoặc HTTPS";
+      }
+    } catch (error) {
+      return "Đường dẫn minh chứng không đúng định dạng URL";
+    }
+  }
+  //6. Dữ liệu hợp lệ
+  return null;
+};
+
+//VI. Validate dữ liệu ADMIN xét duyệt đơn nghệ nhân
+const validateReviewArtisanApplication = (data) => {
+  //1. Kiểm tra request body
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return "Dữ liệu xét duyệt không hợp lệ";
+  }
+  const { decision, reviewNote = "" } = data;
+  // 2. Kiểm tra quyết định xét duyệt
+  if (!["APPROVED", "REJECTED"].includes(decision)) {
+    return "Quyết định phải là APPROVED hoặc REJECTED";
+  }
+  // 3. Kiểm tra ghi chú của ADMIN
+  if (typeof reviewNote !== "string" || reviewNote.trim().length > 500) {
+    return "Ghi chú xét duyệt không được vượt quá 500 ký tự";
+  }
+  // 4. Nếu từ chối đơn thì bắt buộc ghi lý do
+  if (decision === "REJECTED" && !reviewNote.trim()) {
+    return "Vui lòng nhập lý do từ chối đơn đăng ký";
+  }
+  // 5. Dữ liệu hợp lệ
+  return null;
+};
+
 module.exports = {
   validateRegister,
   validateLogin,
   validateUpdateProfile,
   validateChangePassword,
+  validateArtisanApplication,
+  validateReviewArtisanApplication,
 };

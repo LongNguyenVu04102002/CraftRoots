@@ -1,6 +1,12 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Dropdown, message } from "antd";
-import { User, LogOut, ShieldCheck, ChevronDown } from "lucide-react";
+import {
+  User,
+  LogOut,
+  ShieldCheck,
+  ChevronDown,
+  BadgeCheck,
+} from "lucide-react";
 
 import { ASSETS_IMAGES } from "../assets/images";
 import { useAuth } from "../contexts/AuthContext";
@@ -64,6 +70,19 @@ export default function Navbar() {
           label: "Hồ sơ cá nhân",
           icon: <User size={16} />,
         },
+        // Đăng ký và theo dõi đơn nghệ nhân
+        ...(role === "USER" || role === "ARTISAN"
+          ? [
+              {
+                key: "artisan-application",
+                label:
+                  role === "ARTISAN"
+                    ? "Hồ sơ đăng ký nghệ nhân"
+                    : "Đăng ký nghệ nhân",
+                icon: <BadgeCheck size={16} />,
+              },
+            ]
+          : []),
         {
           type: "divider",
         },
@@ -81,7 +100,9 @@ export default function Navbar() {
     if (key === "profile") {
       navigate("/profile");
     }
-
+    if (key === "artisan-application") {
+      navigate("/artisan-application");
+    }
     if (key === "logout") {
       handleLogout();
     }

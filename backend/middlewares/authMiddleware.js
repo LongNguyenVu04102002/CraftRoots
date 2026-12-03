@@ -63,7 +63,8 @@ const authenticate = async (req, res, next) => {
     if (user.accountStatus !== "ACTIVE") {
       return res.status(403).json({
         success: false,
-        message: "Tài khoản bị DISABLED or BLOCKED, không được phép truy cập",
+        code: "ACCOUNT_INACTIVE",
+        message: "Tài khoản đã bị khóa hoặc vô hiệu hóa",
       });
     }
     //6. Gắn user vào req

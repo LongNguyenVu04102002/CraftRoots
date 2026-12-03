@@ -51,6 +51,42 @@ const artisanApplicationSchema = new mongoose.Schema({
   },
 });
 
+// Thông tin cấp quyền nghệ nhân
+const artisanAccessSchema = new mongoose.Schema(
+  {
+    // Nguồn cấp quyền
+    source: {
+      type: String,
+      enum: ["APPLICATION", "ADMIN_DIRECT", null],
+      default: null,
+    },
+
+    // Thời điểm cấp quyền
+    grantedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // ADMIN thực hiện cấp quyền
+    grantedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    // Ghi chú khi cấp quyền
+    grantNote: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+  },
+  {
+    _id: false,
+  },
+);
+
 const userSchema = new mongoose.Schema(
   {
     fullName: {
@@ -107,6 +143,11 @@ const userSchema = new mongoose.Schema(
       //nhúng Schema vào Schema (Subdocument)
       type: artisanApplicationSchema,
       //cần có để khởi tạo các giá trị của artisanApplicationSchema
+      default: () => ({}),
+    },
+    // Thông tin cấp quyền nghệ nhân
+    artisanAccess: {
+      type: artisanAccessSchema,
       default: () => ({}),
     },
     lastLoginAt: {

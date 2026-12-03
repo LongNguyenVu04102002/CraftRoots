@@ -31,7 +31,16 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config; //config chứa method, url
     const status = error.response?.status; // dấu ?. giúp ko gặp lỗi đọc undefined(mất mạng)
+    //(Phần thêm) Nhận diện tài khoản bị khóa hoặc vô hiệu hóa
+    if (status === 403 && error.response?.data?.code === "ACCOUNT_INACTIVE") {
+      // Xóa Access Token cũ
+      localStorage.removeItem("token");
 
+      // Thông báo cho AuthContext
+      window.dispatchEvent(new Event("craftroots:account-inactive"));
+
+      return Promise.reject(error);
+    }
     //Chỉ thử Refresh cho API được đánh dấu cần xác thực
     if (
       status === 401 && //backend từ chối xác thực

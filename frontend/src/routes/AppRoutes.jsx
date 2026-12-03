@@ -8,7 +8,7 @@ import AdminLayout from "../layouts/AdminLayout";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 import Profile from "../pages/auth/Profile";
-
+import ApplyArtisan from "../pages/artisan/ApplyArtisan";
 import MainLayout from "../layouts/MainLayout";
 
 import Home from "../pages/home/Home";
@@ -17,6 +17,8 @@ import VillageDetail from "../pages/villages/VillageDetail";
 import ManageRegions from "../pages/admin/ManageRegions";
 import ManageVillages from "../pages/admin/ManageVillages";
 
+import ManageUsers from "../pages/admin/ManageUsers";
+import ManageArtisanApplications from "../pages/admin/ManageArtisanApplications";
 import Dashboard from "../pages/admin/Dashboard";
 import ManageCrafts from "../pages/admin/ManageCrafts";
 // Trang thông báo không đủ quyền
@@ -38,6 +40,10 @@ const AppRoutes = () => {
         {/* 2. Trang yêu cầu đăng nhập */}
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
+        </Route>
+        {/* Trang đăng ký nghệ nhân */}
+        <Route element={<ProtectedRoute allowedRoles={["USER", "ARTISAN"]} />}>
+          <Route path="/artisan-application" element={<ApplyArtisan />} />
         </Route>
         {/* Trang chủ */}
         <Route path="/user" element={<Home basePath="/user" />} />
@@ -97,11 +103,14 @@ const AppRoutes = () => {
 
           <Route path="villages" element={<ManageVillages />} />
 
-            <Route path="crafts" element={<ManageCrafts />} />
+          <Route path="crafts" element={<ManageCrafts />} />
+          <Route path="users" element={<ManageUsers />} />
+          <Route
+            path="artisan-applications"
+            element={<ManageArtisanApplications />}
+          />
         </Route>
       </Route>
-
-
 
       {/* 6. Xử lý lỗi */}
       <Route path="/403" element={<Forbidden />} />
