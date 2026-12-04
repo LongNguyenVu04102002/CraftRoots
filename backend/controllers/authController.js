@@ -9,7 +9,9 @@ const RefreshToken = require("../models/RefreshToken");
 const {
   validateRegister,
   validateLogin,
+  validateForgotPassword,
 } = require("../services/validationService");
+const { sendResetPasswordEmail } = require("../services/emailService");
 
 //I. Đăng ký tài khoản(register)
 const register = async (req, res) => {
@@ -291,8 +293,118 @@ const logout = async (req, res) => {
     return res.status(500).json({ success: false, message: "Lỗi Server" });
   }
 }; // ko xóa Document khỏi MongoDB mà đánh dấu token đã bị thu hồi
+//V. Quên mật khẩu (Forgot Password)
+const forgotPassword = async (req, res) => {
+  try {
+    //1. Validate dữ liệu đầu vào
+    const errorMessage = validateForgotPassword(req.body);
+    if (errorMessage) {
+      return res.status(400).json({
+        success: false,
+        message: errorMessage,
+      });
+    }
+    //2. Chuẩn hóa email
+    const email = req.body.email.trim().toLowerCase();
+    //3. Thông báo chung để tránh dò tìm tài khoản
+    const successResponse = {
+      success: true,
+      message:
+        "Nếu email đủ điều kiện, bạn sẽ nhận được đường dẫn đặt lại mật khẩu.",
+    };
+    //4. Tìm tài khoản đang hoạt động
+    const user = await User.findOne({
+      email,
+      accountStatus: "ACTIVE",
+    }).select("_id email");
+    //Không tiết lộ email có tồn tại hay ko
+    if (!user) {
+      return res.status(200).json(successResponse);
+    }
+    //5. Tạo Reset Token ngẫu nhiên
+    const resetToken = crypto.randomBytes(32).toString("hex");
+    //6. Băm Reset Token bằng SHA-256
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+    //7. Tính thời gian hết hạn
+    const expiresMinutes = Number(
+      process.env.PASSWORD_RESET_EXPIRES_MINUTES || 15,
+    );
+    if (
+      !Number.isInteger(expiresMinutes) ||
+      expiresMinutes <= 0 ||
+      expiresMinutes > 60
+    ) {
+      throw new Error("Cấu hình thời hạn Reset Token không hợp lệ");
+    }
+    const expiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000);
+    //8. Tạo URL đặt lại mật khẩu
+    const resetUrl = new URL("/reset-password", process.env.FRONTEND_URL);
+    resetUrl.searchParams.set("token", resetToken);
 
-module.exports = { register, login, refreshAccessToken, logout };
+    //9. Lưu hash và thời hạn vào MongoDB
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        accountStatus: "ACTIVE",
+      },
+      {
+        $set: {
+          passwordResetTokenHash: resetTokenHash,
+          passwordResetExpiresAt: expiresAt,
+        },
+      },
+    );
+    //Tài khoản không còn đủ điều kiện
+    if (!updatedUser) {
+      return res.status(200).json(successResponse);
+    }
+    //10. Gửi email
+    try {
+      await sendResetPasswordEmail({
+        to: user.email,
+        resetUrl: resetUrl.toString(),
+        expiresMinutes,
+      });
+    } catch (emailError) {
+      //Xóa token vừa tạo nếu gửi email thất bại
+      await User.updateOne(
+        {
+          _id: user._id,
+          passwordResetTokenHash: resetTokenHash,
+        },
+        {
+          $set: {
+            passwordResetTokenHash: null,
+            passwordResetExpiresAt: null,
+          },
+        },
+      );
+      console.error(
+        "Forgot password email error:",
+        emailError.code || "EMAIL_SEND_FAILED",
+      );
+    }
+    //11. Trả về thông báo chung
+    return res.status(200).json(successResponse);
+  } catch (error) {
+    console.error("Forgot password error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi server, vui lòng thử lại sau",
+    });
+  }
+};
+
+module.exports = {
+  register,
+  login,
+  refreshAccessToken,
+  logout,
+  forgotPassword,
+};
 
 //200 OK – Thành công
 //201 Created – Tạo mới thành công

@@ -8,6 +8,12 @@ const {
   validateUpdateProfile,
   validateChangePassword,
 } = require("../services/validationService");
+const RefreshToken = require("../models/RefreshToken");
+//phần xử lý upload ảnh
+const fs = require("fs/promises"); //tạo thư mục, xóa file
+const path = require("path"); //ghép path
+const { randomUUID } = require("crypto"); //tạo tên ngẫu nhiên
+const sharp = require("sharp"); //kiểm tra, resize và chuyển định dạng hình ảnh
 
 //Lấy thông tin tài khoản
 const getMe = (req, res) => {
@@ -21,6 +27,8 @@ const getMe = (req, res) => {
         _id: req.user._id,
         fullName: req.user.fullName,
         email: req.user.email,
+        phone: req.user.phone,
+        avatarUrl: req.user.avatarUrl,
         role: req.user.role,
         accountStatus: req.user.accountStatus,
       },
@@ -34,7 +42,7 @@ const updateProfile = async (req, res) => {
     //1.Lấy userId từ middleware authenticate
     const userId = req.user._id;
     //2. Lấy dữ liệu từ frontend gửi lên
-    const { fullName, phone, avatarUrl } = req.body;
+    const { fullName, phone } = req.body;
     //3. Validate data = hàm validateUpdateProfile
     const error = validateUpdateProfile(req.body);
     if (error) {
@@ -47,19 +55,19 @@ const updateProfile = async (req, res) => {
     //5. Trường hợp ko gửi đủ field thì field đó thành undefine nên cần kiểm tra mới đc gán
     if (fullName !== undefined) updates.fullName = fullName.trim();
     if (phone !== undefined) updates.phone = phone.trim();
-    if (avatarUrl !== undefined) updates.avatarUrl = avatarUrl.trim();
 
-    //6. Cập nhật trong MongoDB
-    const updatedUser = await User.findByIdAndUpdate(userId, updates, {
-      new: true,
-      runValidators: true,
-    });
-    //7.Lấy danh sách các key sau đó .length đếm số key
+    //kiểm tra 0 có thì trả luôn tránh query không cần thiết
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({
         message: "Không có dữ liệu cập nhật",
       });
     }
+    //6. Cập nhật trong MongoDB
+    const updatedUser = await User.findByIdAndUpdate(userId, updates, {
+      new: true,
+      runValidators: true,
+    });
+
     //7. Return result khi ko tìm thấy
     if (!updatedUser) {
       return res.status(404).json({
@@ -68,10 +76,22 @@ const updateProfile = async (req, res) => {
     }
     //8. Return khi tìm thấy
     return res.status(200).json({
+      success: true,
       message: "Cập nhật thành công",
-      updatedUser,
+      data: {
+        user: {
+          _id: updatedUser._id,
+          fullName: updatedUser.fullName,
+          email: updatedUser.email,
+          phone: updatedUser.phone,
+          avatarUrl: updatedUser.avatarUrl,
+          role: updatedUser.role,
+          accountStatus: updatedUser.accountStatus,
+        },
+      },
     });
   } catch (error) {
+    console.error(error);
     return res.status(400).json({
       message: error.message,
     });
@@ -120,8 +140,588 @@ const changePassword = async (req, res) => {
   }
 };
 
+const uploadAvatar = async (req, res) => {
+  let savedFilePath = null;
+  try {
+    //1. Kiểm tra Multer đã nhận đc file chưa
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Vui lòng chọn ảnh đại diện",
+      });
+    }
+    //2. Lấy dữ liệu ảnh từ RAM
+    const imageBuffer = req.file.buffer;
+    //3. Kiểm tra nội dung ảnh thật = Sharp
+    let metadata;
+    try {
+      metadata = await sharp(imageBuffer, {
+        limitInputPixels: 16000000, // giới hạn số pixel ảnh đầu vào mà Sharp được phép xử lý => bảo vệ bổ sung bên cạnh 3 MiB của Multer
+      }).metadata();
+      //mẫu của metadata{
+      //   format: "png",
+      //   width: 1200,
+      //   height: 900,
+      //   channels: 4
+      // }
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "File ảnh không hợp lệ",
+      });
+    }
+    //Chỉ chấp nhận JPEG, PNG và WebP
+    const allowedFormats = ["jpeg", "png", "webp"];
+
+    if (
+      !allowedFormats.includes(metadata.format) ||
+      !metadata.width ||
+      !metadata.height ||
+      metadata.width > 4000 ||
+      metadata.height > 4000
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Ảnh không hợp lệ hoặc kích thước quá lớn",
+      });
+    }
+    //4. Xác định folder lưu Avatar
+    const avatarDirectory = path.join(__dirname, "..", "uploads", "avatars");
+    // Tạo thư mục nếu chưa tồn tại
+    await fs.mkdir(avatarDirectory, { recursive: true });
+    //5. Tạo tên file mới
+    const filename = `${randomUUID()}.webp`;
+    savedFilePath = path.join(avatarDirectory, filename);
+    //6. Xử lý và lưu ảnh
+    await sharp(imageBuffer, {
+      limitInputPixels: 16000000,
+    })
+      .rotate()
+      .resize(256, 256, { fit: "cover" }) //VD người dùng nhập ảnh 2000 x 1500 px => đưa về 256x256, fit:cover là ảnh đc thu phóng và cắt bớt phần thừa ko kéo méo ảnh
+      .webp({ quality: 80 }) //webp giúp giảm dung lượng so với ảnh gốc và cx ko giữ đuôi .png hay .jpg nên việc quản lý đơn giản hơn
+      .toFile(savedFilePath);
+    //7.Tạo đường dẫn để lưu ảnh trong MongoDB
+    const avatarUrl = `/uploads/avatars/${filename}`; //mongoDB chỉ lưu đường dẫn file ảnh thật nằm trong backend/uploads/avatars
+
+    //8.Cập nhật Avatar cho tài khoản đã xác thực
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id, //từ authenticate
+      { avatarUrl },
+      { new: true, runValidators: true },
+    );
+    if (!updatedUser) {
+      await fs.unlink(savedFilePath);
+      savedFilePath = null;
+
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy người dùng",
+      });
+    }
+    //9.Trả kết quả cùng cấu trúc GET Profile
+    return res.status(200).json({
+      success: true,
+      message: "Cập nhật ảnh đại diện thành công",
+      data: {
+        user: {
+          _id: updatedUser._id,
+          fullName: updatedUser.fullName,
+          email: updatedUser.email,
+          phone: updatedUser.phone,
+          avatarUrl: updatedUser.avatarUrl,
+          role: updatedUser.role,
+          accountStatus: updatedUser.accountStatus,
+        },
+      },
+    });
+  } catch (error) {
+    console.error(error);
+    //Nếu xử lý/Lưu DB thất bại thì dọn file mới
+    if (savedFilePath) {
+      await fs.unlink(savedFilePath).catch(() => {});
+    }
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi server khi tải ảnh đại diện",
+    });
+  }
+};
+
+//User management
+
+//ADMIN: Lấy danh sách tài khoản có phân trang
+const getAllUsers = async (req, res) => {
+  try {
+    //1. Đọc page và limit từ query
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1); //Giá trị mặc định của page là 1
+
+    const limit = Math.min(
+      20,
+      Math.max(1, parseInt(req.query.limit, 10)) || 10,
+    );
+
+    //2. Tính số bản ghi cần bỏ qua
+    const skip = (page - 1) * limit;
+    const filter = buildUserFilter(req.query);
+
+    //3. Truy vấn mongo
+    const users = await User.find(filter)
+      .select(
+        "fullName email phone avatarUrl role artisanApplication.status accountStatus lastLoginAt createdAt",
+      )
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
+
+    //4. Đếm số tài khoản và thống kê tài khoản
+    //Promise.all giúp chạy đồng thời nhiều truy vấn
+    const [
+      total,
+      totalAccounts,
+      activeAccounts,
+      artisanAccounts,
+      lockedAccounts,
+    ] = await Promise.all([
+      User.countDocuments(filter),
+      User.countDocuments({}),
+      User.countDocuments({ accountStatus: "ACTIVE" }),
+      User.countDocuments({ role: "ARTISAN" }),
+      User.countDocuments({ accountStatus: "LOCKED" }),
+    ]);
+
+    //5. Trả kết quả
+    return res.status(200).json({
+      success: true,
+      message: "Lấy danh sách người dùng thành công",
+      data: {
+        users,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+        // Thống kê tổng quan tài khoản
+        statistics: {
+          totalAccounts,
+          activeAccounts,
+          artisanAccounts,
+          lockedAccounts,
+        },
+      },
+    });
+  } catch (error) {
+    console.error(error);
+
+    const statusCode = error.statusCode === 400 ? 400 : 500;
+
+    return res.status(statusCode).json({
+      success: false,
+      message:
+        statusCode === 400
+          ? error.message
+          : "Lỗi server khi lấy danh sách người dùng",
+    });
+  }
+};
+// ADMIN: Tìm kiếm theo tên, role, trạng thái tài khoản
+const buildUserFilter = ({ search, role, accountStatus }) => {
+  const filter = {};
+
+  //Lọc theo vai trò
+  if (role !== undefined) {
+    if (
+      typeof role !== "string" ||
+      !["USER", "ARTISAN", "ADMIN"].includes(role.trim().toUpperCase())
+    ) {
+      throw new Error("Role không hợp lệ");
+    }
+    filter.role = role.trim().toUpperCase();
+  }
+
+  //Lọc theo trạng thái tài khoản
+  if (accountStatus !== undefined) {
+    if (
+      typeof accountStatus !== "string" ||
+      !["ACTIVE", "LOCKED", "DISABLED"].includes(
+        accountStatus.trim().toUpperCase(),
+      )
+    ) {
+      throw new Error("Trạng thái tài khoản không hợp lệ");
+    }
+
+    filter.accountStatus = accountStatus.trim().toUpperCase();
+  }
+
+  //Tìm theo tên, email , số điện thoại
+  if (search !== undefined) {
+    if (typeof search !== "string" || search.length > 100) {
+      throw new Error("Từ khóa tìm kiếm không hợp lệ");
+    }
+    const keyword = search.trim();
+    if (keyword) {
+      //biến ký tự đặc biệt thành thông thường
+      const safeKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      filter.$or = [
+        { fullName: { $regex: safeKeyword, $options: "i" } }, //case-insensitive: không phân biệt hoa thường
+        { email: { $regex: safeKeyword, $options: "i" } },
+        { phone: { $regex: safeKeyword, $options: "i" } },
+      ];
+    }
+  }
+  return filter;
+};
+// ADMIN: Lấy chi tiết thông tin 1 user
+const getUserById = async (req, res) => {
+  try {
+    //1. Lấy ID từ URL
+    const { id } = req.params;
+    //2. Kiểm tra định dạng MongoDB ObjectId
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID tài khoản ko hợp lệ",
+      });
+    }
+    //3. Tìm người dùng theo ID
+    const user = await User.findById(id)
+      .select(
+        "fullName email phone avatarUrl role accountStatus lastLoginAt createdAt updatedAt",
+      )
+      .lean(); // chỉ đọc data dùng .lean() để tối ưu
+    //4. Không tìm thấy tài khoản
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy tài khoản",
+      });
+    }
+    //5. Trả thông tin tài khoản
+    return res.status(200).json({
+      success: true,
+      message: "Lấy chi tiết tài khoản thành công",
+      data: {
+        user,
+      },
+    });
+  } catch (error) {
+    console.error("Get User By ID Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi server khi lấy chi tiết tài khoản",
+    });
+  }
+};
+// ADMIN: Khóa hoặc mở khóa tài khoản
+const changeUserStatus = async (req, res) => {
+  try {
+    //1. Lấy ID tài khoản từ URL
+    const { id } = req.params;
+
+    //2. Lấy trạng thái mới từ request body
+    const { accountStatus } = req.body ?? {};
+    //3. Kiểm tra định dạng ObjectId
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID tài khoản không hợp lệ",
+      });
+    }
+    // 4. Validate trạng thái mới
+    if (
+      typeof accountStatus !== "string" ||
+      !["ACTIVE", "LOCKED"].includes(accountStatus.trim().toUpperCase())
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Trạng thái chỉ được là ACTIVE hoặc LOCKED",
+      });
+    }
+    const newStatus = accountStatus.trim().toUpperCase();
+
+    //5. Tìm tài khoản cần cập nhật
+    const user = await User.findById(id).select(
+      "fullName email role accountStatus",
+    );
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy tài khoản",
+      });
+    }
+    //6. Không cho ADMIN tự khóa chính mình
+    if (
+      user._id.toString() === req.user._id.toString() &&
+      newStatus === "LOCKED"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn không thể tự khóa tài khoản của mình",
+      });
+    }
+    // 7. Tạm thời không cho khóa tài khoản ADMIN khác
+    if (user.role === "ADMIN" && newStatus === "LOCKED") {
+      return res.status(403).json({
+        success: false,
+        message: "Không được khóa tài khoản ADMIN",
+      });
+    }
+    // 8. Không thay đổi trạng thái của tài khoản DISABLED
+    if (user.accountStatus === "DISABLED") {
+      return res.status(409).json({
+        success: false,
+        message: "Không thể thay đổi tài khoản đã bị vô hiệu hóa",
+      });
+    }
+    // 9. Nếu trạng thái không thay đổi
+    if (user.accountStatus === newStatus) {
+      return res.status(200).json({
+        success: true,
+        message: "Tài khoản đã ở trạng thái này",
+        data: { user },
+      });
+    }
+    // 10. Cập nhật trạng thái trong MongoDB
+    const updatedUser = await User.findByIdAndUpdate(
+      id,
+      { $set: { accountStatus: newStatus } },
+      { new: true, runValidators: true }, //runValidators giúp chạy validate trong MongoDB
+    ).select("fullName email phone avatarUrl role accountStatus updatedAt");
+    //12.(Phần thêm) Nếu tài khoản bị khóa, thu hồi toàn bộ Refresh Token
+    if (newStatus === "LOCKED") {
+      await RefreshToken.updateMany(
+        //updateMany vì 1 user có thể có nhiều refresh token trên nhiều thiết bị
+        {
+          userId: updatedUser._id,
+          revokedAt: null,
+        },
+        {
+          $set: {
+            revokedAt: new Date(),
+          },
+        },
+      );
+    }
+    //11. Trả kết quả
+    return res.status(200).json({
+      success: true,
+      message:
+        newStatus === "LOCKED"
+          ? "Khóa tài khoản thành công"
+          : "Mở khóa tài khoản thành công",
+      data: {
+        user: updatedUser,
+      },
+    });
+  } catch (error) {
+    console.error("Change User Status Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi server khi thay đổi trạng thái tài khoản",
+    });
+  }
+};
+// ADMIN: Thay đổi vai trò tài khoản
+const changeUserRole = async (req, res) => {
+  try {
+    //1. Lấy ID từ URL
+    const { id } = req.params;
+    //2. Lấy role mới và lý do cấp quyền
+    const { role, grantNote = "" } = req.body ?? {};
+    //3. Validate ObjectId
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID tài khoản không hợp lệ",
+      });
+    }
+    //4. Validate role mới
+    if (
+      typeof role !== "string" ||
+      !["USER", "ARTISAN"].includes(role.trim().toUpperCase())
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Chỉ được thay đổi role thành USER hoặc ARTISAN",
+      });
+    }
+    const newRole = role.trim().toUpperCase();
+
+    //5. Tìm tài khoản cần cập nhật
+    const user = await User.findById(id).select(
+      "fullName email role accountStatus artisanApplication.status",
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Tài khoản không tồn tại",
+      });
+    }
+    //6. Không cho ADMIN tự đổi role
+    if (user._id.toString() === req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn không thể tự thay đổi vai trò",
+      });
+    }
+    //7. Không cho đổi role của ADMIN khác
+    if (user.role === "ADMIN") {
+      return res.status(403).json({
+        success: false,
+        message: "Không được thay đổi vai trò tài khoản ADMIN",
+      });
+    }
+    //8. Không sửa tài khoản DISABLED
+    if (user.accountStatus === "DISABLED") {
+      return res.status(409).json({
+        success: false,
+        message: "Không thể thay đổi tài khoản đã vô hiệu hóa",
+      });
+    }
+    //9. Kiểm tra role có thay đổi không tránh lặp thao tác ghi ko cần thiết
+    if (user.role === newRole) {
+      return res.status(200).json({
+        success: true,
+        message: "Tài khoản đã có vai trò này",
+        data: { user },
+      });
+    }
+    //10. Xác định trạng thái đơn đăng ký
+    const applicationStatus =
+      user.artisanApplication?.status ?? "NOT_REQUESTED";
+
+    // Dữ liệu cần cập nhật
+    const updates = {
+      role: newRole,
+    };
+
+    // Kiểm tra nghiệp vụ khi cấp quyền ARTISAN
+    if (newRole === "ARTISAN") {
+      //10.1. Chỉ cấp quyền cho tài khoản đang hoạt động
+      if (user.accountStatus !== "ACTIVE") {
+        return res.status(409).json({
+          success: false,
+          message: "Chỉ được cấp quyền nghệ nhân cho tài khoản đang hoạt động",
+        });
+      }
+
+      //10.2. Kiểm tra trạng thái đơn đủ điều kiện
+      if (
+        !["NOT_REQUESTED", "REJECTED", "APPROVED"].includes(applicationStatus)
+      ) {
+        return res.status(409).json({
+          success: false,
+          message:
+            "Đơn đăng ký đang chờ xét duyệt hoặc không đủ điều kiện cấp quyền",
+        });
+      }
+
+      //10.3. Xác định có phải cấp quyền trực tiếp không
+      const isDirectGrant = applicationStatus !== "APPROVED";
+
+      //10.4. Validate ghi chú cấp quyền
+      if (typeof grantNote !== "string" || grantNote.trim().length > 500) {
+        return res.status(400).json({
+          success: false,
+          message: "Ghi chú cấp quyền không được vượt quá 500 ký tự",
+        });
+      }
+
+      //10.5. Bắt buộc nhập lý do nếu cấp quyền trực tiếp
+      if (isDirectGrant && !grantNote.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "Vui lòng nhập lý do cấp quyền nghệ nhân trực tiếp",
+        });
+      }
+
+      //10.6. Lưu thông tin cấp quyền
+      updates.artisanAccess = {
+        source: isDirectGrant ? "ADMIN_DIRECT" : "APPLICATION",
+
+        grantedAt: new Date(),
+
+        grantedBy: req.user._id,
+
+        grantNote: grantNote.trim(),
+      };
+    }
+    //11. Tạo điều kiện cập nhật
+    const updateFilter = {
+      _id: id,
+
+      // Đảm bảo Role chưa thay đổi
+      role: user.role,
+
+      // Đảm bảo trạng thái tài khoản chưa thay đổi
+      accountStatus: user.accountStatus,
+    };
+
+    // Kiểm tra trạng thái đơn khi cấp quyền ARTISAN
+    if (newRole === "ARTISAN") {
+      if (applicationStatus === "NOT_REQUESTED") {
+        // Hỗ trợ cả tài khoản cũ chưa có trường trạng thái đơn
+        updateFilter.$or = [
+          {
+            "artisanApplication.status": "NOT_REQUESTED",
+          },
+          {
+            "artisanApplication.status": {
+              $exists: false,
+            },
+          },
+        ];
+      } else {
+        updateFilter["artisanApplication.status"] = applicationStatus;
+      }
+    }
+
+    // Cập nhật dữ liệu trong MongoDB
+    const updatedUser = await User.findOneAndUpdate(
+      updateFilter,
+      {
+        $set: updates,
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    ).select(
+      "fullName email phone avatarUrl role accountStatus artisanApplication.status artisanAccess updatedAt",
+    );
+    if (!updatedUser) {
+      return res.status(409).json({
+        success: false,
+        message: "Tài khoản vừa thay đổi. Vui lòng tải lại và thử lại",
+      });
+    }
+    // 12. Trả kết quả
+    return res.status(200).json({
+      success: true,
+      message: "Thay đổi vai trò tài khoản thành công",
+      data: {
+        user: updatedUser,
+      },
+    });
+  } catch (error) {
+    console.error("Change User Role Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi server khi thay đổi vai trò tài khoản",
+    });
+  }
+};
+
 module.exports = {
   updateProfile,
   getMe,
   changePassword,
+  uploadAvatar,
+  getAllUsers,
+  getUserById,
+  changeUserStatus,
+  changeUserRole,
 };

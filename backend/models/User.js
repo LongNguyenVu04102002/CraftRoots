@@ -51,6 +51,42 @@ const artisanApplicationSchema = new mongoose.Schema({
   },
 });
 
+// Thông tin cấp quyền nghệ nhân
+const artisanAccessSchema = new mongoose.Schema(
+  {
+    // Nguồn cấp quyền
+    source: {
+      type: String,
+      enum: ["APPLICATION", "ADMIN_DIRECT", null],
+      default: null,
+    },
+
+    // Thời điểm cấp quyền
+    grantedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // ADMIN thực hiện cấp quyền
+    grantedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    // Ghi chú khi cấp quyền
+    grantNote: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+  },
+  {
+    _id: false,
+  },
+);
+
 const userSchema = new mongoose.Schema(
   {
     fullName: {
@@ -72,6 +108,19 @@ const userSchema = new mongoose.Schema(
       //Tác dụng: Mặc định không lấy trường passwordHash khi truy vấn document bằng Mongoose
       //Mục đích: Nếu vô tình viết res.json(user) sẽ trả password về cho frontend vô tình làm lộ pass
       //Cách lấy:  thêm .select("+passwordHash") sẽ lấy thêm field bị loại
+      select: false,
+    },
+    // Hash của token đặt lại mật khẩu
+    passwordResetTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    // Thời điểm Reset Token hết hạn
+    passwordResetExpiresAt: {
+      type: Date,
+      default: null,
       select: false,
     },
     phone: {
@@ -109,6 +158,11 @@ const userSchema = new mongoose.Schema(
       //cần có để khởi tạo các giá trị của artisanApplicationSchema
       default: () => ({}),
     },
+    // Thông tin cấp quyền nghệ nhân
+    artisanAccess: {
+      type: artisanAccessSchema,
+      default: () => ({}),
+    },
     lastLoginAt: {
       // lần cuối đăng nhập
       // trong JS dùng new Date() lấy thời điểm hiện tại
@@ -136,6 +190,9 @@ userSchema.set("toJSON", {
   transform: (doc, ret) => {
     // doc ở đây là document, ret(return value) là JSON trả về
     delete ret.passwordHash;
+    // Không trả thông tin Reset Token về Frontend
+    delete ret.passwordResetTokenHash;
+    delete ret.passwordResetExpiresAt;
     delete ret.__v;
     return ret;
   },

@@ -39,11 +39,26 @@ app.use("/api/auth/", authRoutes);
 const userRoutes = require("./routes/userRoutes");
 app.use("/api/users", userRoutes);
 
+const adminUserRoutes = require("./routes/adminUserRoutes");
+app.use("/api/admin/users", adminUserRoutes);
+
+// ADMIN: Quản lý đơn đăng ký nghệ nhân
+const adminArtisanApplicationRoutes = require("./routes/adminArtisanApplicationRoutes");
+app.use("/api/admin/artisan-applications", adminArtisanApplicationRoutes);
+
 const craftDirectoryRoutes = require("./routes/craftDirectoryRoutes");
 app.use("/api/public/craft-directories", craftDirectoryRoutes);
 
-const craftRoutes = require("./routes/craftRoutes");
-app.use("/api/public/crafts", craftRoutes);
+const {
+  publicRouter: publicCraftRoutes,
+  adminRouter: adminCraftRoutes,
+} = require("./routes/craftRoutes");
+
+// API công khai
+app.use("/api/public/crafts", publicCraftRoutes);
+
+// API quản trị
+app.use("/api/admin/crafts", adminCraftRoutes);
 
 // 5. API kiểm tra server
 app.get("/api/health", (req, res) => {
