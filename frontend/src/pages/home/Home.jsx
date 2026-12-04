@@ -40,7 +40,7 @@ export default function Home({ basePath = '/user' }) {
       //thay đỏi long-vu
     craftService.getPublic().catch(() => []),
     villageService.getAll().catch(() => []),
-    artifactService.getAll?.().catch(() => []) ?? []
+    artifactService.getPublic().catch(() => [])
   ]).then(([cData, vData, aData]) => {
     setCrafts(cData);
     setVillages(vData);

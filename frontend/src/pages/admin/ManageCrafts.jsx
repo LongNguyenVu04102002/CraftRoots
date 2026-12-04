@@ -102,6 +102,69 @@ function CraftImagePreview({ image, index }) {
     );
 }
 
+// Danh sách nguyên liệu/công cụ: thêm, sửa hoặc bỏ từng mục ngay trong form.
+function CraftTextListEditor({ field, title, placeholder, singular, values, onChange }) {
+    const items = Array.isArray(values) ? values : [];
+    const addItem = () => onChange([...items, ""]);
+    const updateItem = (index, value) => onChange(items.map((item, i) =>
+        i === index ? value : item
+    ));
+    const removeItem = (index) => onChange(items.filter((_, i) => i !== index));
+
+    return (
+        <section aria-labelledby={`craft-${field}-heading`}
+                 style={{ border: "1px solid var(--border, #e5d5c5)", borderRadius: 12, padding: 14, minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                <h4 id={`craft-${field}-heading`} style={{ margin: 0 }}>{title}</h4>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                    {items.filter(item => typeof item === "string" && item.trim()).length} mục
+                </span>
+            </div>
+            <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "8px 0 12px" }}>
+                Nhập từng {singular} được sử dụng trong nghề thủ công.
+            </p>
+            <div style={{ display: "grid", gap: 8, maxHeight: 256, overflowY: "auto", padding: 2 }}>
+                {items.map((item, index) => (
+                    <div key={index} style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                        <input
+                            type="text"
+                            aria-label={`${title} ${index + 1}`}
+                            placeholder={placeholder}
+                            value={item}
+                            onChange={event => updateItem(index, event.target.value)}
+                            style={{ ...craftBasicControlStyle, flex: "1 1 0" }}
+                        />
+                        <button type="button" className="btn-outline"
+                                aria-label={`Bỏ ${singular} ${index + 1}`}
+                                title={`Bỏ ${singular}`}
+                                onClick={() => removeItem(index)}
+                                style={{ flexShrink: 0, padding: 9, color: "#b42318" }}>
+                            <Trash2 size={16} />
+                        </button>
+                    </div>
+                ))}
+                {items.length === 0 && (
+                    <p style={{ margin: "0 0 6px", fontSize: 13, color: "var(--text-muted)" }}>
+                        Chưa có {singular} nào.
+                    </p>
+                )}
+            </div>
+            <button type="button" className="btn-outline" onClick={addItem}
+                    style={{ marginTop: 12, fontSize: 13 }}>
+                <Plus size={15} /> Thêm {singular}
+            </button>
+        </section>
+    );
+}
+
+// Loại bỏ mục trống và mục trùng nhau sau khi cắt khoảng trắng.
+const cleanCraftTextList = (values) => Array.from(new Set(
+    (Array.isArray(values) ? values : [])
+        .filter(value => typeof value === "string")
+        .map(value => value.trim())
+        .filter(Boolean)
+));
+
 // Dữ liệu mặc định của biểu mẫu
 const emptyCraft = {
     name: "",
@@ -437,7 +500,9 @@ function CraftManagement({ mode, editingId }) {
         const data = {
             ...form,
             name: form.name.trim(),
-            slug: form.slug.trim() || createSlug(form.name)
+            slug: form.slug.trim() || createSlug(form.name),
+            materials: cleanCraftTextList(form.materials),
+            tools: cleanCraftTextList(form.tools)
         };
 
         savingRef.current = true;
@@ -518,9 +583,9 @@ function CraftManagement({ mode, editingId }) {
 
             history: craft.history || "",
 
-            materials: craft.materials || [],
+            materials: Array.isArray(craft.materials) ? craft.materials : [],
 
-            tools: craft.tools || [],
+            tools: Array.isArray(craft.tools) ? craft.tools : [],
 
             processSteps: craft.processSteps || [],
 
@@ -1178,6 +1243,26 @@ function CraftManagement({ mode, editingId }) {
                                 boxSizing: "border-box"
                             }}
                         />
+
+                        {/* NGUYÊN LIỆU VÀ CÔNG CỤ SỬ DỤNG */}
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 14, marginTop: 16, minWidth: 0, alignItems: "start" }}>
+                            <CraftTextListEditor
+                                field="materials"
+                                title="Nguyên liệu"
+                                singular="nguyên liệu"
+                                placeholder="Ví dụ: Đất sét"
+                                values={form.materials}
+                                onChange={materials => setForm(prev => ({ ...prev, materials }))}
+                            />
+                            <CraftTextListEditor
+                                field="tools"
+                                title="Công cụ sử dụng"
+                                singular="công cụ"
+                                placeholder="Ví dụ: Bàn xoay"
+                                values={form.tools}
+                                onChange={tools => setForm(prev => ({ ...prev, tools }))}
+                            />
+                        </div>
 
                         {/* HÌNH ẢNH NGHỀ THỦ CÔNG */}
                         <section aria-labelledby="craft-image-heading" style={{ marginTop: 16, border: "1px solid var(--border, #e5d5c5)", borderRadius: 12, padding: 16, minWidth: 0 }}>
