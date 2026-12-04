@@ -5,11 +5,13 @@ const {
   login,
   refreshAccessToken,
   logout,
+  forgotPassword,
 } = require("../controllers/authController");
 const { authenticate, authorize } = require("../middlewares/authMiddleware");
 const {
   registerLimiter,
   loginLimiter,
+  forgotPasswordLimiter,
 } = require("../middlewares/rateLimitMiddleware");
 
 const router = express.Router();
@@ -22,6 +24,8 @@ router.post("/login", loginLimiter, login);
 router.post("/refresh", refreshAccessToken); // ở đây ko sử dụng authenticate vì Access Token có thể đã hết hạn => Xác thực ngay trong controller
 //API đăng xuất tài khoản
 router.post("/logout", logout);
+//API quên mật khẩu
+router.post("/forgot-password", forgotPasswordLimiter, forgotPassword);
 
 //API test quyền USER (học và kiểm thử, thực tế nên xóa)
 router.get("/test-user", authenticate, authorize("USER"), (req, res) => {

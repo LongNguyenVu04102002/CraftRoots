@@ -1,0 +1,768 @@
+/* =====================================================
+   ApplyArtisan.css — CraftRoots
+   1. Bố cục & breadcrumb
+   2. Card giới thiệu
+   3. Form & validation
+   4. Trạng thái & thông tin tổng quan
+   5. Timeline & hồ sơ chi tiết
+   6. Responsive
+===================================================== */
+
+/* 1. BỐ CỤC & BREADCRUMB */
+.apply-artisan-page {
+  --artisan-surface: #fff;
+  --artisan-soft: #f2ddd1;
+  --artisan-shadow: 0 5px 24px rgba(70, 40, 20, 0.04);
+  --artisan-error: #c43737;
+  background: var(--bg-warm);
+  color: var(--text-dark);
+}
+
+/* Header và nội dung dùng cùng container để thẳng hàng. */
+.apply-artisan-page .apply-artisan-header {
+  padding-top: 30px;
+  padding-bottom: 26px;
+}
+
+.apply-artisan-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 26px;
+  font-size: 14px;
+  color: var(--text-muted, #806d61);
+}
+.apply-artisan-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--primary, #a84b2b);
+  text-decoration: none;
+}
+.apply-artisan-breadcrumb a:hover {
+  text-decoration: underline;
+}
+.apply-artisan-breadcrumb svg {
+  flex-shrink: 0;
+}
+
+.apply-artisan-heading {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+.apply-artisan-heading > div:last-child {
+  min-width: 0;
+}
+.apply-artisan-heading-icon {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--artisan-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.apply-artisan-heading h1 {
+  margin: 0 0 5px;
+  font-size: 26px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.apply-artisan-heading p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
+/* Tương thích tạm thời nếu JSX vẫn dùng banner cũ. */
+.apply-artisan-banner {
+  padding: 30px 0 26px;
+}
+.apply-artisan-banner h1 {
+  margin: 0 0 5px;
+  font-size: 26px;
+  line-height: 1.35;
+}
+.apply-artisan-banner p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.apply-artisan-page .apply-artisan-content {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 28px;
+  padding-bottom: 64px;
+}
+
+/* 2. CARD GIỚI THIỆU & CARD NỘI DUNG */
+.apply-artisan-info,
+.apply-artisan-card {
+  min-width: 0;
+  background: var(--artisan-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--artisan-shadow);
+}
+.apply-artisan-info {
+  overflow: hidden;
+}
+.apply-artisan-image {
+  display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  object-position: center 25%;
+}
+.apply-artisan-info-body,
+.apply-artisan-card {
+  padding: 28px;
+}
+.apply-artisan-info-body h2,
+.apply-artisan-card > h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  line-height: 1.4;
+}
+.apply-artisan-info-body h2 {
+  color: var(--primary);
+}
+.apply-artisan-info-body h3 {
+  margin: 0 0 22px;
+  font-size: 18px;
+  color: var(--text-dark);
+}
+.apply-artisan-info-body p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.apply-artisan-info-body hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 24px 0;
+}
+.apply-artisan-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.apply-artisan-step:last-child {
+  margin-bottom: 0;
+}
+.apply-artisan-step > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--artisan-soft);
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.apply-artisan-step > div {
+  min-width: 0;
+}
+.apply-artisan-step strong {
+  font-size: 15px;
+  color: var(--text-dark);
+}
+.apply-artisan-step p {
+  margin-top: 5px;
+}
+
+/* 3. FORM ĐĂNG KÝ */
+.apply-artisan-description {
+  margin: 0 0 24px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+.apply-artisan-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.apply-artisan-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.apply-artisan-field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+.apply-artisan-field label b {
+  color: var(--artisan-error);
+}
+.apply-artisan-field input,
+.apply-artisan-field textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-dark);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.apply-artisan-field textarea {
+  resize: vertical;
+  min-height: 130px;
+}
+.apply-artisan-field input::placeholder,
+.apply-artisan-field textarea::placeholder {
+  color: #97877b;
+}
+.apply-artisan-field input:focus,
+.apply-artisan-field textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.1);
+}
+.apply-artisan-counter {
+  text-align: right;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.apply-artisan-hint {
+  display: block;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.apply-artisan-evidence-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.apply-artisan-evidence-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+.apply-artisan-evidence-row input {
+  flex: 1;
+  width: 0;
+}
+
+/* Nút dùng chung trong trang; không ảnh hưởng Navbar / Toast. */
+.apply-artisan-add,
+.apply-artisan-remove,
+.apply-artisan-submit,
+.apply-artisan-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.apply-artisan-add {
+  align-self: flex-start;
+  color: var(--primary);
+  background: #fff;
+  border-color: var(--border);
+}
+.apply-artisan-add:not(:disabled):hover {
+  background: var(--bg-warm);
+  border-color: var(--primary);
+}
+.apply-artisan-remove {
+  flex-shrink: 0;
+  width: 44px;
+  padding: 0;
+  background: #fff5f5;
+  color: var(--artisan-error);
+  border-color: #efd5d5;
+}
+.apply-artisan-remove:not(:disabled):hover {
+  background: #fce8e5;
+}
+.apply-artisan-submit,
+.apply-artisan-refresh {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.apply-artisan-submit {
+  width: 100%;
+}
+.apply-artisan-submit:not(:disabled):hover,
+.apply-artisan-refresh:not(:disabled):hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+.apply-artisan-add:disabled,
+.apply-artisan-remove:disabled,
+.apply-artisan-submit:disabled,
+.apply-artisan-refresh:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.apply-artisan-breadcrumb a:focus-visible,
+.apply-artisan-add:focus-visible,
+.apply-artisan-remove:focus-visible,
+.apply-artisan-submit:focus-visible,
+.apply-artisan-refresh:focus-visible,
+.application-details-toggle:focus-visible,
+.application-evidence-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* Validation: đặt sau CSS focus thông thường để giữ viền đỏ. */
+.apply-artisan-field input[aria-invalid="true"],
+.apply-artisan-field textarea[aria-invalid="true"] {
+  border-color: var(--artisan-error);
+}
+.apply-artisan-field input[aria-invalid="true"]:focus,
+.apply-artisan-field textarea[aria-invalid="true"]:focus {
+  border-color: var(--artisan-error);
+  box-shadow: 0 0 0 3px rgba(196, 55, 55, 0.1);
+}
+.apply-artisan-field-error {
+  margin: 0;
+  color: var(--artisan-error);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.apply-artisan-submit-error {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #efd5d5;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #b42318;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* 4. TRẠNG THÁI & THÔNG TIN TỔNG QUAN */
+.apply-artisan-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 0 0;
+  text-align: center;
+}
+.apply-artisan-status-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+/* Dùng chung màu cho icon, badge và các bước timeline. */
+.apply-artisan-status-icon.pending,
+.apply-artisan-status-badge.pending,
+.application-timeline-icon.pending {
+  background: #fff3d8;
+  color: #9c660e;
+}
+.apply-artisan-status-icon.approved,
+.apply-artisan-status-badge.approved,
+.application-timeline-icon.completed {
+  background: #e8f3e8;
+  color: #2e753c;
+}
+.apply-artisan-status-icon.rejected,
+.apply-artisan-status-badge.rejected,
+.application-timeline-icon.rejected {
+  background: #fce8e5;
+  color: #b63d32;
+}
+.apply-artisan-status h2.apply-artisan-status-title {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.4;
+  color: var(--text-dark);
+}
+.apply-artisan-status-description {
+  max-width: 440px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.apply-artisan-summary {
+  width: 100%;
+  padding: 3px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-warm);
+}
+.apply-artisan-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 0;
+  font-size: 14px;
+  color: var(--text-muted);
+  text-align: left;
+}
+.apply-artisan-summary-row:not(:last-child) {
+  border-bottom: 1px solid var(--border);
+}
+.apply-artisan-summary-row strong {
+  color: var(--text-dark);
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.apply-artisan-summary-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.apply-artisan-summary-label svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.apply-artisan-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+  text-align: center;
+}
+.apply-artisan-review-note {
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-align: left;
+}
+.apply-artisan-review-note h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.apply-artisan-review-note p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.apply-artisan-review-note.approved {
+  background: #f0f7ef;
+  border-color: #d2e6d1;
+  color: #2e753c;
+}
+.apply-artisan-review-note.rejected {
+  background: #fff3f0;
+  border-color: #f0d1c9;
+  color: #b63d32;
+}
+
+/* 5. TIMELINE & HỒ SƠ CHI TIẾT */
+.application-timeline {
+  width: 100%;
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.application-timeline h3 {
+  margin: 0 0 22px;
+  text-align: left;
+  font-size: 15px;
+  color: var(--text-dark);
+}
+.application-timeline-steps {
+  display: flex;
+  align-items: flex-start;
+}
+.application-timeline-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 7px;
+  text-align: center;
+}
+.application-timeline-step strong {
+  font-size: 13px;
+  color: var(--text-dark);
+}
+.application-timeline-step small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.application-timeline-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.application-timeline-icon.waiting {
+  background: #f0ece7;
+  color: #80756d;
+}
+.application-timeline-line {
+  flex: 1 1 0;
+  height: 2px;
+  margin: 21px -6px 0;
+  border-radius: 2px;
+  background: var(--border);
+}
+.application-timeline-line.completed {
+  background: var(--primary);
+}
+
+.application-details {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: left;
+}
+.application-details-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 11px;
+  list-style: none;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.application-details-toggle::-webkit-details-marker {
+  display: none;
+}
+.application-details-toggle:hover {
+  background: var(--bg-warm);
+}
+.application-details-toggle span {
+  flex: 1;
+}
+.application-details-toggle svg {
+  flex-shrink: 0;
+}
+.application-details-chevron {
+  transition: transform 0.2s;
+}
+.application-details[open] .application-details-chevron {
+  transform: rotate(180deg);
+}
+.application-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px;
+  border-top: 1px solid var(--border);
+}
+.application-details-field {
+  min-width: 0;
+}
+.application-details-field h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--text-dark);
+}
+.application-details-field p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.application-details-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.application-evidence-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg-warm);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--primary);
+  text-decoration: none;
+}
+.application-evidence-link:hover {
+  border-color: var(--primary);
+}
+.application-evidence-link > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.application-evidence-link strong {
+  font-size: 13px;
+}
+.application-evidence-link span {
+  color: var(--text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.application-evidence-link svg {
+  flex-shrink: 0;
+}
+
+/* 6. RESPONSIVE */
+@media (max-width: 768px) {
+  .apply-artisan-page .apply-artisan-header {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+  .apply-artisan-breadcrumb {
+    margin-bottom: 20px;
+    font-size: 13px;
+  }
+  .apply-artisan-heading {
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .apply-artisan-heading-icon {
+    width: 64px;
+    height: 64px;
+  }
+  .apply-artisan-heading h1 {
+    font-size: 22px;
+  }
+  .apply-artisan-page .apply-artisan-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding-bottom: 40px;
+  }
+  .apply-artisan-info-body,
+  .apply-artisan-card {
+    padding: 20px;
+  }
+  .apply-artisan-image {
+    height: 200px;
+  }
+}
+@media (max-width: 480px) {
+  .apply-artisan-page .apply-artisan-header,
+  .apply-artisan-page .apply-artisan-content {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .apply-artisan-heading-icon {
+    width: 52px;
+    height: 52px;
+  }
+  .apply-artisan-heading-icon svg {
+    width: 25px;
+    height: 25px;
+  }
+  .apply-artisan-heading h1 {
+    font-size: 20px;
+  }
+  .apply-artisan-info-body,
+  .apply-artisan-card {
+    padding: 16px;
+  }
+  .apply-artisan-status h2.apply-artisan-status-title {
+    font-size: 20px;
+  }
+  .apply-artisan-summary {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .apply-artisan-summary-row {
+    font-size: 13px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .application-timeline-step {
+    flex: 2 1 0;
+  }
+  .application-timeline-step strong {
+    font-size: 12px;
+  }
+  .application-timeline-step small {
+    font-size: 11px;
+  }
+  .application-timeline-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .application-timeline-line {
+    margin: 18px 0 0;
+  }
+  .application-details-toggle,
+  .application-details-body {
+    padding: 12px;
+  }
+  .apply-artisan-refresh {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apply-artisan-field input,
+  .apply-artisan-field textarea,
+  .apply-artisan-add,
+  .apply-artisan-remove,
+  .apply-artisan-submit,
+  .apply-artisan-refresh,
+  .application-details-chevron {
+    transition: none;
+  }
+}
+
+/* Thông báo quyền nghệ nhân đã bị thu hồi */
+.apply-artisan-review-note.revoked {
+  background: #fff7e6;
+  border-color: #efdfb5;
+  color: #916310;
+  margin-bottom: 20px;
+}

@@ -8,7 +8,9 @@ import {
   Hammer,
   FolderTree,
   ArrowLeft,
-  LogOut
+  LogOut,
+  Users,
+  ClipboardCheck,
 } from "lucide-react";
 
 import { ASSETS_IMAGES } from "../assets/images";
@@ -40,6 +42,12 @@ export default function AdminLayout() {
           {/*</NavLink>*/}
           <NavLink to="/admin/crafts">
             <Hammer size={17} /> Nghề thủ công
+          </NavLink>
+          <NavLink to="/admin/users">
+            <Users size={17} /> Người dùng
+          </NavLink>
+          <NavLink to="/admin/artisan-applications">
+            <ClipboardCheck size={17} /> Đơn nghệ nhân
           </NavLink>
         </nav>
 

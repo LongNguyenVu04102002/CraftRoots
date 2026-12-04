@@ -32,7 +32,21 @@ const loginLimiter = rateLimit({
   },
 });
 
+//3. Giới hạn API Forgot Password
+const forgotPasswordLimiter = rateLimit({
+  //Khoảng thời gian
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
+  },
+});
+
 module.exports = {
   registerLimiter,
   loginLimiter,
+  forgotPasswordLimiter,
 };
