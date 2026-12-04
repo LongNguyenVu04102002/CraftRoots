@@ -39,7 +39,9 @@ import ManageUsers from "../pages/admin/ManageUsers";
 import ManageArtisanApplications from "../pages/admin/ManageArtisanApplications";
 import Dashboard from "../pages/admin/Dashboard";
 import ManageCrafts from "../pages/admin/ManageCrafts";
+import ContributionForm from "../pages/artisan/ContributionForm";
 
+import ManageContributions from "../pages/admin/ManageContributions";
 // Trang thông báo không đủ quyền
 const Forbidden = () => {
   return <h2>403 - Bạn không có quyền truy cập</h2>;
@@ -62,6 +64,31 @@ const AppRoutes = () => {
         </Route>
 
         {/* Trang đăng ký nghệ nhân */}
+
+          {/* NGHỆ NHÂN ĐÓNG GÓP HỒ SƠ */}
+
+          <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} />}>
+
+              {/* Danh sách đề xuất của nghệ nhân */}
+              <Route
+                  path="/artisan/contributions"
+                  element={<ContributionForm />}
+              />
+
+              {/* Đề xuất nghề thủ công */}
+              <Route
+                  path="/artisan/contributions/craft/create"
+                  element={<ContributionForm type="CRAFT" />}
+              />
+
+              {/* Đề xuất hiện vật */}
+              <Route
+                  path="/artisan/contributions/artifact/create"
+                  element={<ContributionForm type="ARTIFACT" />}
+              />
+
+          </Route>
+
         <Route
           element={<ProtectedRoute allowedRoles={["USER", "ARTISAN"]} />}
         >
@@ -223,6 +250,12 @@ const AppRoutes = () => {
             element={<ManageArtifacts mode="update" />}
           />
 
+            {/* Kiểm duyệt đóng góp của nghệ nhân */}
+
+            <Route
+                path="contributions"
+                element={<ManageContributions />}
+            />
           {/* Quản lý người dùng */}
           <Route path="users" element={<ManageUsers />} />
 

@@ -50,6 +50,11 @@ export default function AdminLayout() {
             <Package size={17} /> Hiện vật
           </NavLink>
 
+          <NavLink to="/admin/contributions">
+            <ClipboardCheck size={17} />
+            Kiểm duyệt đóng góp
+          </NavLink>
+
           <NavLink to="/admin/users">
             <Users size={17} /> Người dùng
           </NavLink>

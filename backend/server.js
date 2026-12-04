@@ -72,6 +72,27 @@ const {
 app.use("/api/public/artifacts", publicArtifactRoutes);
 app.use("/api/admin/artifacts", adminArtifactRoutes);
 
+// ========================================
+// ĐỀ XUẤT NGHỀ THỦ CÔNG VÀ HIỆN VẬT
+// ========================================
+
+const {
+  artisanRouter: artisanContributionRoutes,
+  adminRouter: adminContributionRoutes
+} = require("./routes/contributionRoutes");
+
+// API dành cho nghệ nhân
+app.use(
+    "/api/artisan/contributions",
+    artisanContributionRoutes
+);
+
+// API kiểm duyệt dành cho ADMIN
+app.use(
+    "/api/admin/contributions",
+    adminContributionRoutes
+);
+
 // 9. VILLAGES
 const villageRoutes = require("./routes/villageRoutes");
 app.use("/api", villageRoutes);
