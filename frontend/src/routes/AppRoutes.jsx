@@ -171,6 +171,7 @@ const AppRoutes = () => {
           <Route path="regions" element={<ManageRegions />} />
 
           <Route path="villages" element={<ManageVillages />} />
+          <Route path="villages/create" element={<ManageVillages />} />
             {/*<Route*/}
             {/*    path="craft-directories"*/}
             {/*    element={<ManageCraftDirectories />}*/}
