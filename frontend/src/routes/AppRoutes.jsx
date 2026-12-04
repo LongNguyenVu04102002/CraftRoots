@@ -21,6 +21,9 @@ import ManageUsers from "../pages/admin/ManageUsers";
 import ManageArtisanApplications from "../pages/admin/ManageArtisanApplications";
 import Dashboard from "../pages/admin/Dashboard";
 import ManageCrafts from "../pages/admin/ManageCrafts";
+import CraftList from "../pages/crafts/CraftList";
+import CraftDetail from "../pages/crafts/CraftDetail";
+import ManageCraftDirectories from "../pages/admin/ManageCraftDirectories";
 // Trang thông báo không đủ quyền
 const Forbidden = () => {
   return <h2>403 - Bạn không có quyền truy cập</h2>;
@@ -49,7 +52,6 @@ const AppRoutes = () => {
         <Route path="/user" element={<Home basePath="/user" />} />
         <Route path="/artisan" element={<Home basePath="/artisan" />} />
         <Route path="/adminuser" element={<Home basePath="/adminuser" />} />
-
         {/* USER */}
         <Route
           path="/user/villages"
@@ -59,7 +61,6 @@ const AppRoutes = () => {
           path="/user/villages/:slug"
           element={<VillageDetail backPath="/user/villages" />}
         />
-
         {/* ARTISAN */}
         <Route
           path="/artisan/villages"
@@ -69,7 +70,6 @@ const AppRoutes = () => {
           path="/artisan/villages/:slug"
           element={<VillageDetail backPath="/artisan/villages" />}
         />
-
         {/* ADMIN - Giao diện tra cứu công khai */}
         <Route
           path="/adminuser/villages"
@@ -78,6 +78,62 @@ const AppRoutes = () => {
         <Route
           path="/adminuser/villages/:slug"
           element={<VillageDetail backPath="/adminuser/villages" />}
+        />
+        {/* TRA CỨU NGHỀ THỦ CÔNG */}
+        {/* Đường dẫn chung từ Navbar */}
+        <Route path="/crafts" element={<CraftList craftPath="/crafts" />} />
+        {/* USER */}
+        <Route
+          path="/user/crafts"
+          element={<CraftList craftPath="/user/crafts" />}
+        />
+        {/* ARTISAN */}
+        <Route
+          path="/artisan/crafts"
+          element={<CraftList craftPath="/artisan/crafts" />}
+        />
+        {/* ADMIN - Giao diện người dùng */}
+        <Route
+          path="/adminuser/crafts"
+          element={<CraftList craftPath="/adminuser/crafts" />}
+        />
+        {/* CHI TIẾT NGHỀ THỦ CÔNG */}
+        // Đường dẫn công khai
+        <Route
+          path="/crafts/:id"
+          element={
+            <CraftDetail craftPath="/crafts" villagePath="/user/villages" />
+          }
+        />
+        {/* USER */}
+        <Route
+          path="/user/crafts/:id"
+          element={
+            <CraftDetail
+              craftPath="/user/crafts"
+              villagePath="/user/villages"
+            />
+          }
+        />
+        {/* ARTISAN */}
+        <Route
+          path="/artisan/crafts/:id"
+          element={
+            <CraftDetail
+              craftPath="/artisan/crafts"
+              villagePath="/artisan/villages"
+            />
+          }
+        />
+        {/* ADMIN - Giao diện công khai */}
+        <Route
+          path="/adminuser/crafts/:id"
+          element={
+            <CraftDetail
+              craftPath="/adminuser/crafts"
+              villagePath="/adminuser/villages"
+            />
+          }
         />
       </Route>
 
@@ -102,8 +158,24 @@ const AppRoutes = () => {
           <Route path="regions" element={<ManageRegions />} />
 
           <Route path="villages" element={<ManageVillages />} />
-
+          {/*<Route*/}
+          {/*    path="craft-directories"*/}
+          {/*    element={<ManageCraftDirectories />}*/}
+          {/*/>*/}
+          {/* Danh sách nghề thủ công */}
           <Route path="crafts" element={<ManageCrafts />} />
+
+          {/* Thêm nghề thủ công */}
+          <Route
+            path="crafts/create"
+            element={<ManageCrafts mode="create" />}
+          />
+
+          {/* Cập nhật nghề thủ công */}
+          <Route
+            path="crafts/:id/update"
+            element={<ManageCrafts mode="update" />}
+          />
           <Route path="users" element={<ManageUsers />} />
           <Route
             path="artisan-applications"
