@@ -52,7 +52,7 @@ const authenticate = async (req, res, next) => {
       });
     }
     //4. Tìm user trong database dựa vào userId từ decoded
-    const user = await User.findById(decoded.userId);
+    const user = await User.findById(decoded.userId).select("+authVersion");
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -65,6 +65,14 @@ const authenticate = async (req, res, next) => {
         success: false,
         code: "ACCOUNT_INACTIVE",
         message: "Tài khoản đã bị khóa hoặc vô hiệu hóa",
+      });
+    }
+    // Kiểm tra phiên bản xác thực(forgotpassword)
+    if ((decoded.authVersion ?? 0) !== (user.authVersion ?? 0)) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_INVALIDATED",
+        message: "Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.",
       });
     }
     //6. Gắn user vào req

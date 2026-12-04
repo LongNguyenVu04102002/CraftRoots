@@ -128,10 +128,32 @@ const changePassword = async (req, res) => {
     //6. Băm và lưu mật khẩu mới
     const hashedNewPassword = await bcrypt.hash(newPassword, 12);
 
-    //7. Gán mật khẩu mới vào user hiện tại
-    user.passwordHash = hashedNewPassword;
-    //8. Lưu vào MongoDB
-    await user.save();
+    //7. Cập nhật mật khẩu và vô hiệu hóa Reset Token cũ
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: userId,
+        passwordHash: user.passwordHash,
+        accountStatus: "ACTIVE",
+      },
+      {
+        $set: {
+          passwordHash: hashedNewPassword,
+          passwordResetTokenHash: null,
+          passwordResetExpiresAt: null,
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    );
+
+    if (!updatedUser) {
+      return res.status(409).json({
+        success: false,
+        message: "Thông tin tài khoản đã thay đổi. Vui lòng thử lại.",
+      });
+    }
     //9. Trả về kết quả thành công cho frontend
     return res.status(200).json({ message: "Đổi mật khẩu thành công" });
   } catch (error) {

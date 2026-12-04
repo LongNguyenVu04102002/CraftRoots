@@ -73,4 +73,52 @@ const logoutUser = async () => {
   return result;
 };
 
-export { loginUser, registerUser, refreshAccessToken, logoutUser };
+//5. Gọi API quên mật khẩu
+const forgotPassword = async (email) => {
+  const response = await fetch(`${API_URL}/forgot-password`, {
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify({
+      email,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Không thể gửi yêu cầu đặt lại mật khẩu");
+  }
+
+  return result;
+};
+//6. Gọi API đặt lại mật khẩu
+const resetPassword = async (values) => {
+  const response = await fetch(`${API_URL}/reset-password`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(values),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Đặt lại mật khẩu thất bại");
+  }
+
+  return result;
+};
+
+export {
+  loginUser,
+  registerUser,
+  refreshAccessToken,
+  logoutUser,
+  forgotPassword,
+  resetPassword,
+};

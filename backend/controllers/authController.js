@@ -10,6 +10,7 @@ const {
   validateRegister,
   validateLogin,
   validateForgotPassword,
+  validateResetPassword,
 } = require("../services/validationService");
 const { sendResetPasswordEmail } = require("../services/emailService");
 
@@ -110,7 +111,7 @@ const login = async (req, res) => {
     //3. Tìm user và lấy thêm field passwordHash đã loại bỏ ở User Model
     const user = await User.findOne({
       email: normalizedEmail,
-    }).select("+passwordHash"); // bên User Model select:false giúp ẩn field thì bây giờ mình cần add lại
+    }).select("+passwordHash +authVersion"); // bên User Model select:false giúp ẩn field thì bây giờ mình cần add lại
     //4. Kiểm tra tài khoản tồn tại
     if (!user) {
       return res.status(401).json({
@@ -138,7 +139,7 @@ const login = async (req, res) => {
     //7. Tạo JWT 3 tham số jwt.sign(payload, secretOrPrivateKey, options);
     //Tạo accessToken
     const accessToken = jwt.sign(
-      { userId: user._id.toString() }, //dữ liệu muốn chứa trong token, cần chuyển toString vì _id là kiểu ObjectId
+      { userId: user._id.toString(), authVersion: user.authVersion ?? 0 }, //dữ liệu muốn chứa trong token, cần chuyển toString vì _id là kiểu ObjectId
       process.env.JWT_SECRET, //khóa bí mật dùng để ký token,
       { expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || "15m" }, //option tùy chọn chọn số ngày sống của token 1d = 1 day, 15m = 15minutes, 1h = 1 hour
       //Chưa đưa ROLE vào để middleware có thể lấy quyền mới nhất từ MongoDB, tránh phụ thuộc vào role cũ trong JWT
@@ -162,6 +163,7 @@ const login = async (req, res) => {
       userId: user._id,
       tokenHash: tokenHash,
       expiresAt: expiresAt,
+      authVersion: user.authVersion ?? 0,
     });
     //Gửi Refresh Token về trình duyệt(client) qua cookie
     res.cookie("refreshToken", refreshToken, {
@@ -231,16 +233,23 @@ const refreshAccessToken = async (req, res) => {
       });
     }
     //4. Tìm user sở hữu Refresh Token
-    const user = await User.findById(storedToken.userId); // field userId mình đã liên kết với bảng User
+    const user = await User.findById(storedToken.userId).select("+authVersion"); // field userId mình đã liên kết với bảng User
     if (!user || user.accountStatus !== "ACTIVE") {
       // ko tồn tại or blocked or disabled
       return res.status(401).json({
         message: "Tài khoản không hợp lệ",
       });
     }
+    // Kiểm tra phiên bản xác thực của Refresh Token(liên quan đến forgotpassword)
+    if ((storedToken.authVersion ?? 0) !== (user.authVersion ?? 0)) {
+      return res.status(401).json({
+        success: false,
+        message: "Phiên đăng nhập không còn hợp lệ",
+      });
+    }
     //5. Tạo Access Token mới
     const accessToken = jwt.sign(
-      { userId: user._id.toString() }, //payload
+      { userId: user._id.toString(), authVersion: user.authVersion ?? 0 }, //payload
       process.env.JWT_SECRET, //chu ky or JWT_SECRET
       { expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || "15m" }, //Thời gian sống
     );
@@ -398,6 +407,105 @@ const forgotPassword = async (req, res) => {
     });
   }
 };
+//VI. Đặt lại mật khẩu (Reset Password)
+const resetPassword = async (req, res) => {
+  try {
+    //1. Validate dữ liệu đầu vào
+    const errorMessage = validateResetPassword(req.body);
+    if (errorMessage) {
+      return res.status(400).json({
+        success: false,
+        message: errorMessage,
+      });
+    }
+    //2. Lấy dữ liệu từ Frontend
+    const { token, newPassword } = req.body;
+    //3. Băm Reset Token để đối chiếu với MongoDB
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(token)
+      .digest("hex");
+    //Thông báo khi token ko hợp lệ
+    const invalidTokenResponse = {
+      success: false,
+      message: "Đường dẫn đặt lại mật khẩu không hợp lệ hoặc đã hết hạn",
+    };
+    //4. Tìm tài khoản có Reset Token hợp lệ
+    const user = await User.findOne({
+      passwordResetTokenHash: resetTokenHash,
+      passwordResetExpiresAt: { $gt: new Date() },
+      accountStatus: "ACTIVE",
+    }).select("_id");
+
+    if (!user) return res.status(400).json(invalidTokenResponse);
+    //5. Băm mật khẩu mới
+    const hashedNewPassword = await bcrypt.hash(newPassword, 12);
+    //6. Cập nhật mật khẩu bằng Atomic Update
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        passwordResetTokenHash: resetTokenHash,
+        passwordResetExpiresAt: {
+          $gt: new Date(),
+        },
+        accountStatus: "ACTIVE",
+      },
+      {
+        $set: {
+          passwordHash: hashedNewPassword,
+          //Vô hiệu hóa Reset Token đã sử dụng
+          passwordResetTokenHash: null,
+          passwordResetExpiresAt: null,
+        },
+        //Tăng authVersion
+        $inc: { authVersion: 1 },
+      },
+      { new: true, runValidators: true },
+    ).select("_id authVersion");
+    //Token đã hết hạn hoặc đã được sử dụng
+    if (!updatedUser) {
+      return res.status(400).json(invalidTokenResponse);
+    }
+    //7. Đánh dấu các Refresh Token phiên bản cũ đã bị thu hồi
+    try {
+      await RefreshToken.updateMany(
+        {
+          userId: updatedUser._id,
+          revokedAt: null,
+          $or: [
+            {
+              authVersion: {
+                $lt: updatedUser.authVersion,
+              },
+            },
+            {
+              authVersion: {
+                $exists: false,
+              },
+            },
+          ],
+        },
+        {
+          $set: { revokedAt: new Date() },
+        },
+      );
+    } catch (revokeError) {
+      //Token cũ vẫn bị chặn bởi authVersion
+      console.error("Revoke old refresh tokens error:", revokeError.name);
+    }
+    //8. Trả kết quả thành công
+    return res.status(200).json({
+      success: true,
+      message: "Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.",
+    });
+  } catch (error) {
+    console.error("Reset password error:", error.name);
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi server, vui lòng thử lại sau",
+    });
+  }
+};
 
 module.exports = {
   register,
@@ -405,6 +513,7 @@ module.exports = {
   refreshAccessToken,
   logout,
   forgotPassword,
+  resetPassword,
 };
 
 //200 OK – Thành công

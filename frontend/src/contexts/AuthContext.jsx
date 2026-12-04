@@ -138,7 +138,14 @@ export const AuthProvider = ({ children }) => {
     setAuthError("");
     setCheckingAuth(false);
   };
-
+  // Hiển thị thông báo thành công cho Authentication
+  const showAuthSuccess = (title, description = "") => {
+    setAuthNotice({
+      type: "success",
+      title,
+      description,
+    });
+  };
   // ==============================
   // 5. ĐĂNG XUẤT THÔNG THƯỜNG
   // ==============================
@@ -331,6 +338,7 @@ export const AuthProvider = ({ children }) => {
         authError,
         signIn,
         logout,
+        showAuthSuccess,
       }}
     >
       {children}

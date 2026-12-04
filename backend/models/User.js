@@ -123,6 +123,13 @@ const userSchema = new mongoose.Schema(
       default: null,
       select: false,
     },
+    // Phiên bản xác thực của tài khoản liên quan đến chức năng quên mật khẩu
+    authVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+      select: false,
+    },
     phone: {
       type: String,
       //Tác dụng: Lưu trường trong trường hợp user ko điền phone or điền sau
@@ -193,6 +200,7 @@ userSchema.set("toJSON", {
     // Không trả thông tin Reset Token về Frontend
     delete ret.passwordResetTokenHash;
     delete ret.passwordResetExpiresAt;
+    delete ret.authVersion;
     delete ret.__v;
     return ret;
   },

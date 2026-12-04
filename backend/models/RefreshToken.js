@@ -17,6 +17,12 @@ const refreshTokenSchema = new mongoose.Schema(
       required: true,
       unique: true,
     },
+    // Phiên bản xác thực tại thời điểm tạo token
+    authVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     //Thời điểm Refresh Token hết hạn
     expiresAt: {
       type: Date,

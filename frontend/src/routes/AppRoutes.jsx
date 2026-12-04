@@ -4,9 +4,12 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import ProtectedRoute from "../components/ProtectedRoute";
 import AdminLayout from "../layouts/AdminLayout";
-
+import AuthLayout from "../layouts/AuthLayout";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
+import ForgotPassword from "../pages/auth/ForgotPassword";
+import ResetPassword from "../pages/auth/ResetPassword";
+
 import Profile from "../pages/auth/Profile";
 import ApplyArtisan from "../pages/artisan/ApplyArtisan";
 import MainLayout from "../layouts/MainLayout";
@@ -32,11 +35,14 @@ const Forbidden = () => {
 const AppRoutes = () => {
   return (
     <Routes>
-      {/* 1. Authentication */}
       <Route path="/" element={<Navigate to="/login" replace />} />
-
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      {/* 1. Authentication */}
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+      </Route>
 
       {/* 3. Giao diện tra cứu làng nghề */}
       <Route element={<MainLayout />}>
@@ -98,7 +104,6 @@ const AppRoutes = () => {
           element={<CraftList craftPath="/adminuser/crafts" />}
         />
         {/* CHI TIẾT NGHỀ THỦ CÔNG */}
-        // Đường dẫn công khai
         <Route
           path="/crafts/:id"
           element={
