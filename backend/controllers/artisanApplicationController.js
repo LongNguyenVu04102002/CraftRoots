@@ -120,6 +120,50 @@ const getMyArtisanApplication = async (req, res) => {
   }
 };
 
+// ARTISAN: cập nhật thông tin nghề trong hồ sơ đăng ký đã được duyệt.
+const updateArtisanProfile = async (req, res) => {
+  try {
+    const error = validateArtisanApplication(req.body);
+    if (error) {
+      return res.status(400).json({ success: false, message: error });
+    }
+
+    const { introduction, experienceYears, evidenceUrls = [] } = req.body;
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: req.user._id,
+        role: "ARTISAN",
+        accountStatus: "ACTIVE",
+        "artisanApplication.status": "APPROVED",
+      },
+      {
+        $set: {
+          "artisanApplication.introduction": introduction.trim(),
+          "artisanApplication.experienceYears": experienceYears,
+          "artisanApplication.evidenceUrls": evidenceUrls.map((url) => url.trim()),
+        },
+      },
+      { new: true, runValidators: true },
+    ).select("artisanApplication");
+
+    if (!updatedUser) {
+      return res.status(409).json({
+        success: false,
+        message: "Chỉ nghệ nhân đã được duyệt hồ sơ mới có thể cập nhật hồ sơ nghề",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Cập nhật hồ sơ nghệ nhân thành công",
+      data: { artisanApplication: updatedUser.artisanApplication },
+    });
+  } catch (error) {
+    console.error("Update Artisan Profile Error:", error);
+    return res.status(500).json({ success: false, message: "Lỗi server khi cập nhật hồ sơ nghệ nhân" });
+  }
+};
+
 // ADMIN: Lấy danh sách đơn đăng ký nghệ nhân
 const getArtisanApplications = async (req, res) => {
   try {
@@ -289,6 +333,7 @@ const reviewArtisanApplication = async (req, res) => {
 module.exports = {
   applyForArtisan,
   getMyArtisanApplication,
+  updateArtisanProfile,
   getArtisanApplications,
   reviewArtisanApplication,
 };

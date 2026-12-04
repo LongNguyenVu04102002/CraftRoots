@@ -15,6 +15,8 @@ import Profile from "../pages/auth/Profile";
 
 // ARTISAN
 import ApplyArtisan from "../pages/artisan/ApplyArtisan";
+import ArtisanDashboard, { ArtisanDashboardHome } from "../pages/artisan/ArtisanDashboard";
+import ArtisanProfile from "../pages/artisan/ArtisanProfile";
 
 // HOME
 import Home from "../pages/home/Home";
@@ -61,6 +63,15 @@ const AppRoutes = () => {
         {/* Trang yêu cầu đăng nhập */}
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} />}>
+          <Route path="/artisan/dashboard" element={<ArtisanDashboard />}>
+            <Route index element={<ArtisanDashboardHome />} />
+            <Route path="personal-profile" element={<Profile />} />
+            <Route path="application" element={<ApplyArtisan />} />
+            <Route path="artisan-profile" element={<ArtisanProfile />} />
+          </Route>
         </Route>
 
         {/* Trang đăng ký nghệ nhân */}
