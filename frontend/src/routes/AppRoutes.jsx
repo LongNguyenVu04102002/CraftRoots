@@ -175,7 +175,23 @@ const AppRoutes = () => {
             {/*    path="craft-directories"*/}
             {/*    element={<ManageCraftDirectories />}*/}
             {/*/>*/}
-            <Route path="crafts" element={<ManageCrafts />} />
+            {/* Danh sách nghề thủ công */}
+            <Route
+                path="crafts"
+                element={<ManageCrafts />}
+            />
+
+            {/* Thêm nghề thủ công */}
+            <Route
+                path="crafts/create"
+                element={<ManageCrafts mode="create" />}
+            />
+
+            {/* Cập nhật nghề thủ công */}
+            <Route
+                path="crafts/:id/update"
+                element={<ManageCrafts mode="update" />}
+            />
         </Route>
       </Route>
 
