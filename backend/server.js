@@ -58,7 +58,20 @@ app.use("/api/public/crafts", publicCraftRoutes);
 
 // API quản trị
 app.use("/api/admin/crafts", adminCraftRoutes);
+// ==============================
+// ROUTES HIỆN VẬT
+// ==============================
 
+const {
+    publicRouter: publicArtifactRoutes,
+    adminRouter: adminArtifactRoutes
+} = require("./routes/artifactRoutes");
+
+// API hiện vật công khai
+app.use("/api/public/artifacts", publicArtifactRoutes);
+
+// API quản lý hiện vật dành cho ADMIN
+app.use("/api/admin/artifacts", adminArtifactRoutes);
 
 const villageRoutes = require("./routes/villageRoutes");
 app.use("/api", villageRoutes);

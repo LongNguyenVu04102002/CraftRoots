@@ -21,6 +21,10 @@ import Dashboard from "../pages/admin/Dashboard";
 import ManageCrafts from "../pages/admin/ManageCrafts";
 import CraftList from "../pages/crafts/CraftList";
 import CraftDetail from "../pages/crafts/CraftDetail";
+
+import ManageArtifacts from "../pages/admin/ManageArtifacts";
+import ArtifactList from "../pages/artifacts/ArtifactList";
+import ArtifactDetail from "../pages/artifacts/ArtifactDetail";
 import ManageCraftDirectories from "../pages/admin/ManageCraftDirectories";
 // Trang thông báo không đủ quyền
 const Forbidden = () => {
@@ -148,6 +152,18 @@ const AppRoutes = () => {
                   />
               }
           />
+
+          {/* TRA CỨU HIỆN VẬT */}
+
+          <Route
+              path="/artifacts"
+              element={<ArtifactList />}
+          />
+
+          <Route
+              path="/artifacts/:id"
+              element={<ArtifactDetail />}
+          />
       </Route>
 
       {/* 4. Chuyển hướng nếu nhập URL số ít */}
@@ -163,38 +179,72 @@ const AppRoutes = () => {
         path="/villages"
         element={<Navigate to="/user/villages" replace />}
       />
-      {/* 5. Khu vực quản trị - chỉ ADMIN */}
-      <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Dashboard />} />
+        {/* 5. KHU VỰC QUẢN TRỊ - CHỈ ADMIN */}
+        <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
 
-          <Route path="regions" element={<ManageRegions />} />
+            <Route path="/admin" element={<AdminLayout />}>
 
-          <Route path="villages" element={<ManageVillages />} />
-            {/*<Route*/}
-            {/*    path="craft-directories"*/}
-            {/*    element={<ManageCraftDirectories />}*/}
-            {/*/>*/}
-            {/* Danh sách nghề thủ công */}
-            <Route
-                path="crafts"
-                element={<ManageCrafts />}
-            />
+                {/* Tổng quan */}
+                <Route index element={<Dashboard />} />
 
-            {/* Thêm nghề thủ công */}
-            <Route
-                path="crafts/create"
-                element={<ManageCrafts mode="create" />}
-            />
+                {/* Quản lý vùng miền */}
+                <Route
+                    path="regions"
+                    element={<ManageRegions />}
+                />
 
-            {/* Cập nhật nghề thủ công */}
-            <Route
-                path="crafts/:id/update"
-                element={<ManageCrafts mode="update" />}
-            />
+                {/* Quản lý làng nghề */}
+                <Route
+                    path="villages"
+                    element={<ManageVillages />}
+                />
+
+                {/* ==============================
+            QUẢN LÝ NGHỀ THỦ CÔNG
+        ============================== */}
+
+                {/* Danh sách nghề */}
+                <Route
+                    path="crafts"
+                    element={<ManageCrafts />}
+                />
+
+                {/* Thêm nghề */}
+                <Route
+                    path="crafts/create"
+                    element={<ManageCrafts mode="create" />}
+                />
+
+                {/* Cập nhật nghề */}
+                <Route
+                    path="crafts/:id/update"
+                    element={<ManageCrafts mode="update" />}
+                />
+
+                {/* ==============================
+            QUẢN LÝ HIỆN VẬT
+        ============================== */}
+
+                {/* Danh sách hiện vật */}
+                <Route
+                    path="artifacts"
+                    element={<ManageArtifacts />}
+                />
+
+                {/* Thêm hiện vật */}
+                <Route
+                    path="artifacts/create"
+                    element={<ManageArtifacts mode="create" />}
+                />
+
+                {/* Cập nhật hiện vật */}
+                <Route
+                    path="artifacts/:id/update"
+                    element={<ManageArtifacts mode="update" />}
+                />
+
+            </Route>
         </Route>
-      </Route>
-
 
 
       {/* 6. Xử lý lỗi */}

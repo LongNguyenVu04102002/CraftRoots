@@ -8,7 +8,8 @@ import {
   Hammer,
   FolderTree,
   ArrowLeft,
-  LogOut
+  LogOut,
+  Package
 } from "lucide-react";
 
 import { ASSETS_IMAGES } from "../assets/images";
@@ -41,6 +42,12 @@ export default function AdminLayout() {
           <NavLink to="/admin/crafts">
             <Hammer size={17} /> Nghề thủ công
           </NavLink>
+
+          {/* Quản lý hiện vật */}
+          <NavLink to="/admin/artifacts">
+            <Package size={17} /> Hiện vật
+          </NavLink>
+
         </nav>
 
         <div className="admin-sidebar-footer">
