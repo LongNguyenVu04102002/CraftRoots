@@ -171,6 +171,56 @@ const validateReviewArtisanApplication = (data) => {
   return null;
 };
 
+//VII. Validate yêu cầu quên mật khẩu
+const validateForgotPassword = (data) => {
+  const { email } = data || {};
+
+  //1. Kiểm tra email bắt buộc
+  if (typeof email !== "string" || !email.trim()) {
+    return "Vui lòng nhập email";
+  }
+
+  //2. Kiểm tra định dạng email
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailRegex.test(email.trim())) {
+    return "Email không hợp lệ";
+  }
+
+  return null;
+};
+//VIII. Validate dữ liệu đặt lại mật khẩu
+const validateResetPassword = (data) => {
+  const { token, newPassword, confirmPassword } = data || {};
+
+  //1. Kiểm tra Reset Token
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
+    return "Đường dẫn đặt lại mật khẩu không hợp lệ";
+  }
+
+  //2. Kiểm tra mật khẩu mới
+  if (typeof newPassword !== "string" || !newPassword) {
+    return "Vui lòng nhập mật khẩu mới";
+  }
+
+  //3. Kiểm tra độ dài mật khẩu
+  if (newPassword.length < 8 || bcrypt.truncates(newPassword)) {
+    return "Mật khẩu mới phải có ít nhất 8 ký tự và không vượt quá 72 byte UTF-8";
+  }
+
+  //4. Kiểm tra xác nhận mật khẩu
+  if (typeof confirmPassword !== "string" || !confirmPassword) {
+    return "Vui lòng xác nhận mật khẩu";
+  }
+
+  //5. So sánh mật khẩu
+  if (newPassword !== confirmPassword) {
+    return "Mật khẩu xác nhận không khớp";
+  }
+
+  return null;
+};
+
 module.exports = {
   validateRegister,
   validateLogin,
@@ -178,4 +228,6 @@ module.exports = {
   validateChangePassword,
   validateArtisanApplication,
   validateReviewArtisanApplication,
+  validateForgotPassword,
+  validateResetPassword,
 };

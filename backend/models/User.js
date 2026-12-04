@@ -110,6 +110,19 @@ const userSchema = new mongoose.Schema(
       //Cách lấy:  thêm .select("+passwordHash") sẽ lấy thêm field bị loại
       select: false,
     },
+    // Hash của token đặt lại mật khẩu
+    passwordResetTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    // Thời điểm Reset Token hết hạn
+    passwordResetExpiresAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
     phone: {
       type: String,
       //Tác dụng: Lưu trường trong trường hợp user ko điền phone or điền sau
@@ -177,6 +190,9 @@ userSchema.set("toJSON", {
   transform: (doc, ret) => {
     // doc ở đây là document, ret(return value) là JSON trả về
     delete ret.passwordHash;
+    // Không trả thông tin Reset Token về Frontend
+    delete ret.passwordResetTokenHash;
+    delete ret.passwordResetExpiresAt;
     delete ret.__v;
     return ret;
   },
