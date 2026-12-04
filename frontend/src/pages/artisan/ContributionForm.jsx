@@ -16,16 +16,17 @@ const control = { width: '100%', minWidth: 0, boxSizing: 'border-box', padding: 
 const blank = () => ({ name: '', slug: '', directoryId: '', villageIds: [], craftId: '', villageId: '', artisanName: '', period: '', dimensions: '', description: '', history: '', culturalMeaning: '', technique: '', materials: [], tools: [], sourceReferences: [], processSteps: [], images: [] });
 const clean = list => [...new Set(list.map(s => s.trim()).filter(Boolean))];
 function Field({ label, children }) { return <label style={{ display: 'grid', gap: 6, minWidth: 0, fontWeight: 600 }}>{label}{children}</label>; }
-function Entries({ title, values, change, max = 50, maxLength = 200 }) {
+function Entries({ title, values, change, max = 50, maxLength = 200, description, placeholder, addLabel = "Thêm mục" }) {
     return <section className="form-card" style={{ margin: 0, minWidth: 0 }}>
         <h3>{title}</h3><small>{values.length}/{max} mục</small>
+        {description && <p style={{fontSize:13,color:"var(--text-muted)"}}>{description}</p>}
         <div style={{ display: 'grid', gap: 8, maxHeight: 260, overflowY: 'auto', margin: '10px 0' }}>
             {values.map((v, i) => <div key={i} style={{ display: 'flex', gap: 8 }}>
-                <input style={control} aria-label={`${title} ${i + 1}`} maxLength={maxLength} value={v} onChange={e => change(values.map((x,j) => j === i ? e.target.value : x))}/>
+                <input style={{...control,flex:"1 1 0"}} aria-label={`${title} ${i + 1}`} placeholder={placeholder} maxLength={maxLength} value={v} onChange={e => change(values.map((x,j) => j === i ? e.target.value : x))}/>
                 <button type="button" className="btn-outline" aria-label={`Xóa mục ${i + 1}`} onClick={() => change(values.filter((_,j) => j !== i))}><Trash2 size={16}/></button>
             </div>)}
         </div>
-        <button className="btn-outline" type="button" disabled={values.length >= max} onClick={() => change([...values, ''])}><Plus size={16}/> Thêm mục</button>
+        <button className="btn-outline" type="button" disabled={values.length >= max} onClick={() => change([...values, ''])}><Plus size={16}/> {addLabel}</button>
     </section>;
 }
 function Preview({ value }) {
@@ -109,8 +110,20 @@ function SubmitForm({ type }) {
                 {craft&&<section style={{marginTop:16}}><h3>Làng nghề liên quan</h3><input style={control} placeholder="Tìm làng nghề" value={villageSearch} onChange={e=>setVillageSearch(e.target.value)}/><p>Đã chọn {form.villageIds.length} làng nghề</p><div style={{maxHeight:200,overflowY:'auto',display:'grid',gap:8}}>{options.villages.filter(v=>v.name?.toLowerCase().includes(villageSearch.toLowerCase())).map(v=><label key={v._id} style={row}><input type="checkbox" checked={form.villageIds.includes(v._id)} onChange={()=>set('villageIds',form.villageIds.includes(v._id)?form.villageIds.filter(id=>id!==v._id):[...form.villageIds,v._id])}/>{v.name}</label>)}</div></section>}
             </section>
             <section className="form-card"><h2>Nội dung hồ sơ</h2><div style={grid}>{area('description','Mô tả')}{craft?area('history','Lịch sử hình thành'): <>{area('culturalMeaning','Ý nghĩa văn hóa')}{area('technique','Kỹ thuật chế tác')}</>}</div></section>
-            <div style={{...grid,marginBottom:16}}><Entries title="Nguyên liệu" values={form.materials} change={v=>set('materials',v)}/>{craft&&<Entries title="Công cụ sử dụng" values={form.tools} change={v=>set('tools',v)}/>}<Entries title="Nguồn tư liệu" values={form.sourceReferences} change={v=>set('sourceReferences',v)} max={30} maxLength={2048}/></div>
+            <div style={{...grid,marginBottom:16}}><Entries title="Nguyên liệu" values={form.materials} change={v=>set('materials',v)}/>{craft&&<Entries title="Công cụ sử dụng" values={form.tools} change={v=>set('tools',v)}/>}</div>
             {craft&&<section className="form-card"><h2>Quy trình chế tác</h2>{form.processSteps.map((s,i)=><div key={i} style={{border:'1px solid var(--border,#ddd)',borderRadius:10,padding:12,marginBottom:10,display:'grid',gap:8}}><div style={{...row,justifyContent:'space-between'}}><strong>Bước {i+1}</strong><button className="btn-outline" type="button" onClick={()=>set('processSteps',form.processSteps.filter((_,j)=>j!==i))}><Trash2 size={16}/> Xóa bước</button></div><Field label="Tên bước *"><input style={control} required maxLength={150} value={s.title} onChange={e=>setStep(i,{title:e.target.value})}/></Field><Field label="Mô tả bước"><textarea style={control} rows={3} maxLength={20000} value={s.description} onChange={e=>setStep(i,{description:e.target.value})}/></Field><Field label="Ảnh minh họa"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>{const f=e.target.files?.[0];if(f&&!validFile(f))setError('Ảnh bước không hợp lệ (tối đa 5 MB).');else if(f)setStep(i,{imageUrl:f});e.target.value='';}}/></Field>{s.imageUrl&&<div style={{maxWidth:160}}><Preview value={s.imageUrl}/><button type="button" className="btn-outline" onClick={()=>setStep(i,{imageUrl:''})}>Bỏ ảnh</button></div>}</div>)}<button type="button" className="btn-outline" disabled={form.processSteps.length>=30} onClick={()=>set('processSteps',[...form.processSteps,{title:'',description:'',imageUrl:''}])}><Plus size={16}/> Thêm bước</button></section>}
+            <div style={{marginBottom:16}}>
+                <Entries
+                    title="Nguồn tư liệu tham khảo"
+                    values={form.sourceReferences}
+                    change={v=>set('sourceReferences',v)}
+                    max={30}
+                    maxLength={2048}
+                    placeholder="Ví dụ: Tên sách, bài viết hoặc https://..."
+                    description="Nhập từng tên sách, bài viết, tài liệu hoặc đường dẫn website. Nếu muốn người dùng mở được liên kết, hãy nhập URL http:// hoặc https:// thành một mục riêng. Không bắt buộc."
+                    addLabel="Thêm nguồn tư liệu"
+                />
+            </div>
             <section className="form-card"><h2>Hình ảnh hồ sơ ({form.images.length}/8)</h2><p>Ảnh đầu tiên là ảnh đại diện. Mỗi ảnh tối đa 5 MB.</p><input ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={choose}/><div style={{...grid,gridTemplateColumns:'repeat(auto-fill,minmax(min(100%,150px),1fr))'}}>{form.images.map((v,i)=><div key={i}><Preview value={v}/><div style={row}>{i===0?<small>Ảnh đại diện</small>:<button className="btn-outline" type="button" onClick={()=>set('images',[v,...form.images.filter((_,j)=>j!==i)])}>Đặt đại diện</button>}<button type="button" className="btn-outline" aria-label="Bỏ ảnh" onClick={()=>set('images',form.images.filter((_,j)=>j!==i))}><Trash2 size={16}/></button></div></div>)}{form.images.length<8&&<button type="button" className="btn-outline" onClick={()=>inputRef.current.click()}><ImagePlus size={20}/> Thêm ảnh</button>}</div></section>
             <div style={{...row,justifyContent:'flex-end'}}><button type="button" className="btn-outline" onClick={()=>navigate(base)}>Hủy</button><button type="submit" className="btn-primary" disabled={!!optionsError||loading}>Gửi xét duyệt</button></div>
         </fieldset>{busy&&<p role="status">{progress}</p>}</form>}
