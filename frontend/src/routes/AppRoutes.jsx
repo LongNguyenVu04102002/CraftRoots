@@ -71,6 +71,10 @@ const AppRoutes = () => {
             <Route path="personal-profile" element={<Profile />} />
             <Route path="application" element={<ApplyArtisan />} />
             <Route path="artisan-profile" element={<ArtisanProfile />} />
+            <Route path="contributions" element={<ContributionForm />} />
+            <Route path="contributions/village/create" element={<ContributionForm type="VILLAGE" />} />
+            <Route path="contributions/craft/create" element={<ContributionForm type="CRAFT" />} />
+            <Route path="contributions/artifact/create" element={<ContributionForm type="ARTIFACT" />} />
           </Route>
         </Route>
 
@@ -79,25 +83,10 @@ const AppRoutes = () => {
           {/* NGHỆ NHÂN ĐÓNG GÓP HỒ SƠ */}
 
           <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} />}>
-
-              {/* Danh sách đề xuất của nghệ nhân */}
-              <Route
-                  path="/artisan/contributions"
-                  element={<ContributionForm />}
-              />
-
-              {/* Đề xuất nghề thủ công */}
-              <Route
-                  path="/artisan/contributions/craft/create"
-                  element={<ContributionForm type="CRAFT" />}
-              />
-
-              {/* Đề xuất hiện vật */}
-              <Route
-                  path="/artisan/contributions/artifact/create"
-                  element={<ContributionForm type="ARTIFACT" />}
-              />
-
+            <Route path="/artisan/contributions" element={<Navigate to="/artisan/dashboard/contributions" replace />} />
+            <Route path="/artisan/contributions/craft/create" element={<Navigate to="/artisan/dashboard/contributions/craft/create" replace />} />
+            <Route path="/artisan/contributions/artifact/create" element={<Navigate to="/artisan/dashboard/contributions/artifact/create" replace />} />
+            <Route path="/artisan/contributions/village/create" element={<Navigate to="/artisan/dashboard/contributions/village/create" replace />} />
           </Route>
 
         <Route

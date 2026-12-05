@@ -4,6 +4,7 @@ const Craft = require('../models/Craft');
 const Artifact = require('../models/Artifact');
 const CraftDirectory = require('../models/CraftDirectory');
 const Village = require('../models/Village');
+const Region = require('../models/Region');
 const problem = (status, message) => Object.assign(new Error(message), { status });
 const idValid = x => typeof x === 'string' && /^[0-9a-f]{24}$/i.test(x);
 const live = { isDeleted: { $ne: true }, isPublished: true };
@@ -22,13 +23,29 @@ function imagePath(value) {
     return /^\/uploads\/[a-z0-9._-]+$/i.test(value); // chỉ ảnh qua API upload của dự án
 }
 function readPayload(type, body) {
-    if (!['CRAFT', 'ARTIFACT'].includes(type) || !body || typeof body !== 'object' || Array.isArray(body)) throw problem(400, 'Loại đề xuất hoặc dữ liệu không hợp lệ.');
+    if (!['CRAFT', 'ARTIFACT', 'VILLAGE'].includes(type) || !body || typeof body !== 'object' || Array.isArray(body)) throw problem(400, 'Loại đề xuất hoặc dữ liệu không hợp lệ.');
     const name = text(body.name, 150, 'Tên', true);
     const slug = slugify(text(body.slug, 200, 'Slug') || name);
     if (!slug) throw problem(400, 'Không tạo được slug hợp lệ.');
     const data = { name, slug, description: text(body.description, 20000, 'Mô tả'), materials: strings(body.materials, 50, 200, 'Nguyên liệu'), images: strings(body.images, 8, 2048, 'Ảnh'), sourceReferences: strings(body.sourceReferences, 30, 2048, 'Nguồn tư liệu') };
     if (data.images.some(x => !imagePath(x))) throw problem(400, 'Đường dẫn ảnh không hợp lệ.');
-    if (type === 'CRAFT') {
+    if (type === 'VILLAGE') {
+        if (!idValid(body.regionId)) throw problem(400, 'Vui lòng chọn vùng miền.');
+        const mainImage = text(body.mainImage, 2048, 'Ảnh đại diện');
+        if (mainImage && !imagePath(mainImage)) throw problem(400, 'Đường dẫn ảnh đại diện không hợp lệ.');
+        Object.assign(data, {
+            regionId: body.regionId,
+            province: text(body.province, 120, 'Tỉnh/thành phố', true),
+            commune: text(body.commune, 120, 'Xã/phường'),
+            address: text(body.address, 500, 'Địa chỉ'),
+            history: text(body.history, 20000, 'Lịch sử'),
+            mainImage,
+            description: text(body.description, 20000, 'Mô tả', true),
+        });
+        delete data.materials;
+        delete data.images;
+        delete data.sourceReferences;
+    } else if (type === 'CRAFT') {
         if (!idValid(body.directoryId)) throw problem(400, 'Vui lòng chọn nhóm nghề.');
         const villageIds = body.villageIds ?? [];
         if (!Array.isArray(villageIds) || villageIds.length > 100 || villageIds.some(x => !idValid(x))) throw problem(400, 'Danh sách làng nghề không hợp lệ.');
@@ -56,6 +73,12 @@ async function checkDirectory(id, session) {
     if (dir.parentId && !(await querySession(CraftDirectory.exists({ _id: dir.parentId, isActive: true, parentId: null }), session))) throw problem(409, 'Nhóm nghề cha không còn hoạt động.');
 }
 async function validateRelations(type, data, session) {
+    if (type === 'VILLAGE') {
+        const region = await querySession(Region.findOne({ _id: data.regionId, isPublished: true, isDeleted: false }), session);
+        if (!region) throw problem(409, 'Vùng miền không còn hoạt động hoặc chưa công khai.');
+        if (await querySession(Village.exists({ slug: data.slug }), session)) throw problem(409, 'Slug làng nghề đã tồn tại, hãy chọn slug khác.');
+        return;
+    }
     const ids = type === 'CRAFT' ? data.villageIds : data.villageId ? [data.villageId] : [];
     if (ids.length && await querySession(Village.countDocuments({ _id: { $in: ids }, ...live }), session) !== ids.length) throw problem(409, 'Có làng nghề không tồn tại hoặc chưa công khai.');
     if (type === 'CRAFT') await checkDirectory(data.directoryId, session);
@@ -89,14 +112,15 @@ const getMine = safe(async (req, res) => ok(res, await Contribution.find({ submi
 const getAll = safe(async (req, res) => {
     const rows = await Contribution.find().populate('submittedBy', 'fullName').populate('reviewedBy', 'fullName').sort({ createdAt: -1 }).lean();
     const ids = key => [...new Set(rows.flatMap(r => { const value = r.payload?.[key]; return Array.isArray(value) ? value : [value]; }).filter(idValid))];
-    const [directories, crafts, villages] = await Promise.all([
+    const [directories, crafts, villages, regions] = await Promise.all([
         CraftDirectory.find({ _id: { $in: ids('directoryId') } }).select('name').lean(),
         Craft.find({ _id: { $in: ids('craftId') } }).select('name').lean(),
         Village.find({ _id: { $in: [...new Set([...ids('villageId'), ...ids('villageIds')])] } }).select('name').lean(),
+        Region.find({ _id: { $in: ids('regionId') } }).select('name').lean(),
     ]);
     const map = list => new Map(list.map(x => [String(x._id), x.name]));
-    const d = map(directories), c = map(crafts), v = map(villages);
-    ok(res, rows.map(r => ({ ...r, relationLabels: { directory: d.get(r.payload?.directoryId), craft: c.get(r.payload?.craftId), village: v.get(r.payload?.villageId), villages: (Array.isArray(r.payload?.villageIds) ? r.payload.villageIds : []).map(id => v.get(id) || id) } })));
+    const d = map(directories), c = map(crafts), v = map(villages), regionNames = map(regions);
+    ok(res, rows.map(r => ({ ...r, relationLabels: { directory: d.get(r.payload?.directoryId), craft: c.get(r.payload?.craftId), village: v.get(r.payload?.villageId), region: regionNames.get(r.payload?.regionId), villages: (Array.isArray(r.payload?.villageIds) ? r.payload.villageIds : []).map(id => v.get(id) || id) } })));
 });
 // MongoDB Atlas replica set: transaction bảo đảm không tạo trùng khi 2 Admin cùng duyệt,
 // và không có hồ sơ chính thức nếu cập nhật trạng thái đề xuất thất bại.
@@ -119,7 +143,7 @@ const review = safe(async (req, res) => {
         if (!row) throw problem(409, 'Đề xuất không tồn tại hoặc đã được xét duyệt.');
         const data = readPayload(row.type, row.payload);
         await validateRelations(row.type, data, session);
-        const Model = row.type === 'CRAFT' ? Craft : Artifact;
+        const Model = row.type === 'CRAFT' ? Craft : row.type === 'ARTIFACT' ? Artifact : Village;
         const [target] = await Model.create([{ ...data, isPublished: true, isDeleted: false }], { session });
         // Source hiện tại Village không khai báo craftIds; Craft.villageIds là liên kết chính.
         // Nếu nhóm bổ sung craftIds về sau, đồng bộ trong cùng transaction.

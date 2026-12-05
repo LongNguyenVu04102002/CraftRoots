@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link, useOutletContext } from "react-router-dom";
-import { BadgeCheck, UserRound, Award, LayoutDashboard } from "lucide-react";
+import { BadgeCheck, UserRound, Award, LayoutDashboard, FilePlus2 } from "lucide-react";
 import "./ArtisanDashboard.css";
 
 const sections = [
@@ -7,6 +7,7 @@ const sections = [
   { to: "personal-profile", label: "Hồ sơ cá nhân", icon: UserRound },
   { to: "application", label: "Hồ sơ đăng ký nghệ nhân", icon: BadgeCheck },
   { to: "artisan-profile", label: "Hồ sơ nghệ nhân", icon: Award },
+  { to: "contributions", label: "Đóng góp của tôi", icon: FilePlus2 },
 ];
 
 export function ArtisanDashboardHome() {

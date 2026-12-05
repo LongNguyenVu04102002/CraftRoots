@@ -79,17 +79,6 @@ export default function Navbar() {
             ]
           : []),
 
-        // Chỉ hiển thị đối với nghệ nhân
-        ...(role === "ARTISAN"
-            ? [
-              {
-                key: "contributions",
-                label: "Đóng góp của tôi",
-                icon: <BadgeCheck size={16} />,
-              },
-            ]
-            : []),
-
         {
           type: "divider",
         },
@@ -106,9 +95,6 @@ export default function Navbar() {
   const handleMenuClick = ({ key }) => {
     if (key === "artisan-dashboard") {
       navigate("/artisan/dashboard");
-    }
-    if (key === "contributions") {
-      navigate("/artisan/contributions");
     }
     if (key === "profile") {
       navigate("/profile");

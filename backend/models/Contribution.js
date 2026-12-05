@@ -3,7 +3,7 @@ const { Schema } = mongoose;
 // Payload được kiểm tra theo từng loại ở Controller, không nhận metadata từ client.
 const schema = new Schema({
     submittedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    type: { type: String, enum: ['CRAFT', 'ARTIFACT'], required: true },
+    type: { type: String, enum: ['CRAFT', 'ARTIFACT', 'VILLAGE'], required: true },
     payload: { type: Schema.Types.Mixed, required: true },
     status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING', index: true },
     reviewedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },

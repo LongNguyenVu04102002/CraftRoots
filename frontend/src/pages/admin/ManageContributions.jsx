@@ -5,21 +5,22 @@ import { contributionService as service } from '../../services/contributionServi
 import { artifactImageUrl } from '../../services/artifactService';
 import Loading from '../../components/Loading';
 const statusLabels={PENDING:'Chờ duyệt',APPROVED:'Đã duyệt',REJECTED:'Từ chối'};
-const types={CRAFT:'Nghề thủ công',ARTIFACT:'Hiện vật'};
+const types={VILLAGE:'Làng nghề',CRAFT:'Nghề thủ công',ARTIFACT:'Hiện vật'};
 const row={display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'};
 const control={width:'100%',minWidth:0,boxSizing:'border-box',padding:'10px 12px',border:'1px solid var(--border,#ddd)',borderRadius:9,font:'inherit'};
 const fold=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').trim();
 const errorText=e=>e?.response?.data?.message||e.message||'Không thể xử lý đề xuất.';
 function Detail({ item }) {
     const p=item.payload||{}, labels=item.relationLabels||{};
-    const lines=[['Tên',p.name],['Slug',p.slug],['Nhóm nghề',labels.directory||p.directoryId],['Nghề liên quan',labels.craft||p.craftId],['Làng nghề',labels.village||p.villageId],['Làng nghề liên quan',labels.villages?.join(', ')||p.villageIds?.join(', ')],['Nghệ nhân',p.artisanName],['Niên đại',p.period],['Kích thước',p.dimensions],['Mô tả',p.description],['Lịch sử',p.history],['Ý nghĩa văn hóa',p.culturalMeaning],['Kỹ thuật',p.technique],['Nguyên liệu',p.materials?.join(', ')],['Công cụ',p.tools?.join(', ')],['Nguồn tư liệu',p.sourceReferences?.join('\n')]];
+    const lines=[['Tên',p.name],['Slug',p.slug],['Vùng miền',labels.region||p.regionId],['Tỉnh/thành phố',p.province],['Xã/phường',p.commune],['Địa chỉ',p.address],['Nhóm nghề',labels.directory||p.directoryId],['Nghề liên quan',labels.craft||p.craftId],['Làng nghề',labels.village||p.villageId],['Làng nghề liên quan',labels.villages?.join(', ')||p.villageIds?.join(', ')],['Nghệ nhân',p.artisanName],['Niên đại',p.period],['Kích thước',p.dimensions],['Mô tả',p.description],['Lịch sử',p.history],['Ý nghĩa văn hóa',p.culturalMeaning],['Kỹ thuật',p.technique],['Nguyên liệu',p.materials?.join(', ')],['Công cụ',p.tools?.join(', ')],['Nguồn tư liệu',p.sourceReferences?.join('\n')]];
     return <div style={{overflowWrap:'anywhere'}}>
         {lines.filter(([,v])=>v).map(([k,v])=><div key={k} style={{marginBottom:12}}><strong>{k}</strong><div style={{whiteSpace:'pre-wrap'}}>{v}</div></div>)}
         {!!p.processSteps?.length&&<><h3>Quy trình chế tác</h3>{p.processSteps.map((s,i)=><div key={i} style={{marginBottom:10}}><strong>{i+1}. {s.title}</strong><p style={{whiteSpace:'pre-wrap'}}>{s.description}</p>{s.imageUrl&&<img src={artifactImageUrl(s.imageUrl)} alt={`Bước ${i+1}`} style={{maxWidth:200,width:'100%',borderRadius:8}}/>}</div>)}</>}
+        {!!p.mainImage&&<><h3>Ảnh đại diện làng nghề</h3><img src={artifactImageUrl(p.mainImage)} alt={p.name} style={{maxWidth:260,width:'100%',borderRadius:8}}/></>}
         {!!p.images?.length&&<><h3>Hình ảnh hồ sơ</h3><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(100%,150px),1fr))',gap:10}}>{p.images.map((url,i)=><img key={i} src={artifactImageUrl(url)} alt={`Ảnh ${i+1}`} style={{width:'100%',aspectRatio:'4/3',objectFit:'cover',borderRadius:8}}/>)}</div></>}
         {item.reviewedAt&&<p>Đã xử lý: {new Date(item.reviewedAt).toLocaleString('vi-VN')} — {item.reviewedBy?.fullName||'Admin'}</p>}
         {item.reviewNote&&<p><strong>Ghi chú:</strong> {item.reviewNote}</p>}
-        {item.status==='APPROVED'&&item.targetId&&<Link className="btn-outline" to={`/admin/${item.type==='CRAFT'?'crafts':'artifacts'}/${item.targetId}/update`}>Quản lý hồ sơ chính thức</Link>}
+        {item.status==='APPROVED'&&item.targetId&&(item.type==='VILLAGE'?<Link className="btn-outline" to="/admin/villages">Quản lý làng nghề</Link>:<Link className="btn-outline" to={`/admin/${item.type==='CRAFT'?'crafts':'artifacts'}/${item.targetId}/update`}>Quản lý hồ sơ chính thức</Link>)}
     </div>;
 }
 export default function ManageContributions(){
@@ -33,7 +34,7 @@ export default function ManageContributions(){
     function open(x){setSelected(x._id);setDecision('');setNote('');setError('');setSuccess('');}
     async function confirm(e){e.preventDefault();if(lock.current||!chosen||chosen.status!=='PENDING'||!decision)return;setError('');setSuccess('');if(decision==='REJECTED'&&!note.trim()){setError('Vui lòng nhập lý do từ chối.');return;}lock.current=true;setBusy(true);try{await service.review(chosen._id,decision,note.trim());setSuccess(decision==='APPROVED'?'Đã duyệt và tạo hồ sơ chính thức.':'Đã từ chối đề xuất.');setSelected(null);setDecision('');setNote('');await load();}catch(e){setError(errorText(e));}finally{lock.current=false;setBusy(false);}}
     return <div className="container page-wrap">
-        <h1>Kiểm duyệt đóng góp</h1><p>Xem và xử lý đề xuất nghề thủ công, hiện vật từ nghệ nhân.</p>
+        <h1>Kiểm duyệt đóng góp</h1><p>Xem và xử lý đề xuất làng nghề, nghề thủ công, hiện vật từ nghệ nhân.</p>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,160px),1fr))',gap:12,marginBottom:18}}>{Object.entries(statusLabels).map(([k,v])=><div className="form-card" key={k} style={{margin:0}}><small>{v}</small><h2>{items.filter(x=>x.status===k).length}</h2></div>)}</div>
         {error&&<p className="alert-error" role="alert">{error}</p>}{success&&<p role="status" style={{color:'#166534'}}>{success}</p>}
         {chosen&&<section className="form-card" style={{marginBottom:16}}><div style={{...row,justifyContent:'space-between'}}><h2>Chi tiết đề xuất</h2><button className="btn-outline" type="button" disabled={busy} onClick={()=>{setSelected(null);setDecision('');}}>Đóng</button></div><p><strong>Người gửi:</strong> {chosen.submittedBy?.fullName||'Tài khoản không còn tồn tại'} — {statusLabels[chosen.status]}</p><Detail item={chosen}/>
