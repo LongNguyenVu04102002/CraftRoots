@@ -1,10 +1,11 @@
-
 // BỐ CỤC TRANG QUẢN TRỊ
 // Bao gồm menu Admin, thanh tiêu đề và khu vực nội dung quản trị.
-
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
 
 import {
+  User,
   LayoutDashboard,
   MapPin,
   Map,
@@ -19,6 +20,32 @@ import {
 import { ASSETS_IMAGES } from "../assets/images";
 
 export default function AdminLayout() {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const avatarSrc = user?.avatarUrl
+    ? new URL(user.avatarUrl, "http://localhost:5000").href
+    : null;
+
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  // Xử lý đăng xuất tài khoản Admin
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    try {
+      setLoggingOut(true);
+      setLogoutError("");
+
+      await logout();
+
+      navigate("/login", { replace: true });
+    } catch (error) {
+      setLogoutError(error.message || "Đăng xuất thất bại");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
@@ -30,10 +57,11 @@ export default function AdminLayout() {
         </div>
 
         <nav className="admin-menu">
+          <div className="admin-menu-label">Hệ thống</div>
           <NavLink to="/admin" end>
             <LayoutDashboard size={17} /> Tổng quan
           </NavLink>
-
+          <div className="admin-menu-label">Quản lý di sản</div>
           <NavLink to="/admin/regions">
             <Map size={17} /> Vùng miền
           </NavLink>
@@ -49,7 +77,7 @@ export default function AdminLayout() {
           <NavLink to="/admin/artifacts">
             <Package size={17} /> Hiện vật
           </NavLink>
-
+          <div className="admin-menu-label">Quản lý cộng đồng</div>
           <NavLink to="/admin/contributions">
             <ClipboardCheck size={17} />
             Kiểm duyệt đóng góp
@@ -65,12 +93,37 @@ export default function AdminLayout() {
         </nav>
 
         <div className="admin-sidebar-footer">
+          <div className="admin-account">
+            <div className="admin-account-avatar">
+              {avatarSrc ? (
+                <img src={avatarSrc} alt="Avatar" />
+              ) : (
+                <User size={20} />
+              )}
+            </div>
+
+            <div className="admin-account-info">
+              <strong>{user?.fullName || "Admin"}</strong>
+              <span>Quản trị viên</span>
+            </div>
+          </div>
           <Link to="/adminuser" className="admin-back-link">
             <ArrowLeft size={16} /> Về cổng công khai
           </Link>
 
-          <button type="button" className="admin-logout-btn">
-            <LogOut size={16} /> Đăng xuất
+          <button
+            type="button"
+            className="admin-logout-btn"
+            onClick={handleLogout}
+            disabled={loggingOut}
+          >
+            <LogOut size={16} />{" "}
+            {loggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
+            {logoutError && (
+              <p className="admin-logout-error" role="alert">
+                {logoutError}
+              </p>
+            )}
           </button>
         </div>
       </aside>

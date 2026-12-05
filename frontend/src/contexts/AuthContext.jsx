@@ -157,6 +157,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("token");
     setUser(null);
     setAuthError("");
+    showAuthSuccess("Đăng xuất thành công!");
   };
 
   // ==============================

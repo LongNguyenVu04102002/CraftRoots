@@ -43,7 +43,6 @@ export default function Navbar() {
     try {
       await logout();
 
-      message.success("Đăng xuất thành công!");
       navigate("/login", { replace: true });
     } catch (error) {
       message.error(error.message || "Đăng xuất thất bại");
@@ -66,8 +65,20 @@ export default function Navbar() {
       // Các mục hành động nằm bên dưới
       children: [
         ...(role === "ARTISAN"
-          ? [{ key: "artisan-dashboard", label: "Dashboard", icon: <User size={16} /> }]
-          : [{ key: "profile", label: "Hồ sơ cá nhân", icon: <User size={16} /> }]),
+          ? [
+              {
+                key: "artisan-dashboard",
+                label: "Dashboard",
+                icon: <User size={16} />,
+              },
+            ]
+          : [
+              {
+                key: "profile",
+                label: "Hồ sơ cá nhân",
+                icon: <User size={16} />,
+              },
+            ]),
         // Đăng ký và theo dõi đơn nghệ nhân
         ...(role === "USER"
           ? [
