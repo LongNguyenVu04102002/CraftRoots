@@ -1,32 +1,57 @@
 // KHAI BÁO ĐƯỜNG DẪN FRONTEND
 // Khai báo URL và trang tương ứng; sau này bổ sung bảo vệ route theo vai trò.
+
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import ProtectedRoute from "../components/ProtectedRoute";
 import AdminLayout from "../layouts/AdminLayout";
+
 import AuthLayout from "../layouts/AuthLayout";
+
+import MainLayout from "../layouts/MainLayout";
+
+// AUTH
+
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import ResetPassword from "../pages/auth/ResetPassword";
 
 import Profile from "../pages/auth/Profile";
-import ApplyArtisan from "../pages/artisan/ApplyArtisan";
-import MainLayout from "../layouts/MainLayout";
 
+// ARTISAN
+import ApplyArtisan from "../pages/artisan/ApplyArtisan";
+import ArtisanDashboard, {
+  ArtisanDashboardHome,
+} from "../pages/artisan/ArtisanDashboard";
+import ArtisanProfile from "../pages/artisan/ArtisanProfile";
+
+// HOME
 import Home from "../pages/home/Home";
+
+// VILLAGES
 import VillageList from "../pages/villages/VillageList";
 import VillageDetail from "../pages/villages/VillageDetail";
+
+// CRAFTS
+import CraftList from "../pages/crafts/CraftList";
+import CraftDetail from "../pages/crafts/CraftDetail";
+
+// ARTIFACTS
+import ManageArtifacts from "../pages/admin/ManageArtifacts";
+import ArtifactList from "../pages/artifacts/ArtifactList";
+import ArtifactDetail from "../pages/artifacts/ArtifactDetail";
+
+// ADMIN
 import ManageRegions from "../pages/admin/ManageRegions";
 import ManageVillages from "../pages/admin/ManageVillages";
-
 import ManageUsers from "../pages/admin/ManageUsers";
 import ManageArtisanApplications from "../pages/admin/ManageArtisanApplications";
 import Dashboard from "../pages/admin/Dashboard";
 import ManageCrafts from "../pages/admin/ManageCrafts";
-import CraftList from "../pages/crafts/CraftList";
-import CraftDetail from "../pages/crafts/CraftDetail";
-import ManageCraftDirectories from "../pages/admin/ManageCraftDirectories";
+import ContributionForm from "../pages/artisan/ContributionForm";
+
+import ManageContributions from "../pages/admin/ManageContributions";
 // Trang thông báo không đủ quyền
 const Forbidden = () => {
   return <h2>403 - Bạn không có quyền truy cập</h2>;
@@ -44,20 +69,84 @@ const AppRoutes = () => {
         <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
 
-      {/* 3. Giao diện tra cứu làng nghề */}
+      {/* 2. GIAO DIỆN TRA CỨU CÔNG KHAI */}
       <Route element={<MainLayout />}>
-        {/* 2. Trang yêu cầu đăng nhập */}
+        {/* Trang yêu cầu đăng nhập */}
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
         </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} />}>
+          <Route path="/artisan/dashboard" element={<ArtisanDashboard />}>
+            <Route index element={<ArtisanDashboardHome />} />
+            <Route path="personal-profile" element={<Profile />} />
+            <Route path="application" element={<ApplyArtisan />} />
+            <Route path="artisan-profile" element={<ArtisanProfile />} />
+            <Route path="contributions" element={<ContributionForm />} />
+            <Route
+              path="contributions/village/create"
+              element={<ContributionForm type="VILLAGE" />}
+            />
+            <Route
+              path="contributions/craft/create"
+              element={<ContributionForm type="CRAFT" />}
+            />
+            <Route
+              path="contributions/artifact/create"
+              element={<ContributionForm type="ARTIFACT" />}
+            />
+          </Route>
+        </Route>
+
         {/* Trang đăng ký nghệ nhân */}
+
+        {/* NGHỆ NHÂN ĐÓNG GÓP HỒ SƠ */}
+
+        <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} />}>
+          <Route
+            path="/artisan/contributions"
+            element={<Navigate to="/artisan/dashboard/contributions" replace />}
+          />
+          <Route
+            path="/artisan/contributions/craft/create"
+            element={
+              <Navigate
+                to="/artisan/dashboard/contributions/craft/create"
+                replace
+              />
+            }
+          />
+          <Route
+            path="/artisan/contributions/artifact/create"
+            element={
+              <Navigate
+                to="/artisan/dashboard/contributions/artifact/create"
+                replace
+              />
+            }
+          />
+          <Route
+            path="/artisan/contributions/village/create"
+            element={
+              <Navigate
+                to="/artisan/dashboard/contributions/village/create"
+                replace
+              />
+            }
+          />
+        </Route>
+
         <Route element={<ProtectedRoute allowedRoles={["USER", "ARTISAN"]} />}>
           <Route path="/artisan-application" element={<ApplyArtisan />} />
         </Route>
+
         {/* Trang chủ */}
         <Route path="/user" element={<Home basePath="/user" />} />
         <Route path="/artisan" element={<Home basePath="/artisan" />} />
         <Route path="/adminuser" element={<Home basePath="/adminuser" />} />
+
+        {/* TRA CỨU LÀNG NGHỀ */}
+
         {/* USER */}
         <Route
           path="/user/villages"
@@ -67,6 +156,7 @@ const AppRoutes = () => {
           path="/user/villages/:slug"
           element={<VillageDetail backPath="/user/villages" />}
         />
+
         {/* ARTISAN */}
         <Route
           path="/artisan/villages"
@@ -76,6 +166,7 @@ const AppRoutes = () => {
           path="/artisan/villages/:slug"
           element={<VillageDetail backPath="/artisan/villages" />}
         />
+
         {/* ADMIN - Giao diện tra cứu công khai */}
         <Route
           path="/adminuser/villages"
@@ -85,24 +176,22 @@ const AppRoutes = () => {
           path="/adminuser/villages/:slug"
           element={<VillageDetail backPath="/adminuser/villages" />}
         />
+
         {/* TRA CỨU NGHỀ THỦ CÔNG */}
-        {/* Đường dẫn chung từ Navbar */}
         <Route path="/crafts" element={<CraftList craftPath="/crafts" />} />
-        {/* USER */}
         <Route
           path="/user/crafts"
           element={<CraftList craftPath="/user/crafts" />}
         />
-        {/* ARTISAN */}
         <Route
           path="/artisan/crafts"
           element={<CraftList craftPath="/artisan/crafts" />}
         />
-        {/* ADMIN - Giao diện người dùng */}
         <Route
           path="/adminuser/crafts"
           element={<CraftList craftPath="/adminuser/crafts" />}
         />
+
         {/* CHI TIẾT NGHỀ THỦ CÔNG */}
         <Route
           path="/crafts/:id"
@@ -110,7 +199,6 @@ const AppRoutes = () => {
             <CraftDetail craftPath="/crafts" villagePath="/user/villages" />
           }
         />
-        {/* USER */}
         <Route
           path="/user/crafts/:id"
           element={
@@ -120,7 +208,6 @@ const AppRoutes = () => {
             />
           }
         />
-        {/* ARTISAN */}
         <Route
           path="/artisan/crafts/:id"
           element={
@@ -130,7 +217,6 @@ const AppRoutes = () => {
             />
           }
         />
-        {/* ADMIN - Giao diện công khai */}
         <Route
           path="/adminuser/crafts/:id"
           element={
@@ -140,9 +226,13 @@ const AppRoutes = () => {
             />
           }
         />
+
+        {/* TRA CỨU HIỆN VẬT */}
+        <Route path="/artifacts" element={<ArtifactList />} />
+        <Route path="/artifacts/:id" element={<ArtifactDetail />} />
       </Route>
 
-      {/* 4. Chuyển hướng nếu nhập URL số ít */}
+      {/* 3. CHUYỂN HƯỚNG ĐƯỜNG DẪN */}
       <Route
         path="/artisan/village"
         element={<Navigate to="/artisan/villages" replace />}
@@ -155,33 +245,51 @@ const AppRoutes = () => {
         path="/villages"
         element={<Navigate to="/user/villages" replace />}
       />
-      {/* 5. Khu vực quản trị - chỉ ADMIN */}
+
+      {/* 4. KHU VỰC QUẢN TRỊ - CHỈ ADMIN */}
       <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
         <Route path="/admin" element={<AdminLayout />}>
+          {/* Tổng quan */}
           <Route index element={<Dashboard />} />
 
+          {/* Quản lý vùng miền */}
           <Route path="regions" element={<ManageRegions />} />
 
+          {/* Quản lý làng nghề */}
           <Route path="villages" element={<ManageVillages />} />
-          {/*<Route*/}
-          {/*    path="craft-directories"*/}
-          {/*    element={<ManageCraftDirectories />}*/}
-          {/*/>*/}
-          {/* Danh sách nghề thủ công */}
-          <Route path="crafts" element={<ManageCrafts />} />
 
-          {/* Thêm nghề thủ công */}
+          {/* Tạo làng nghề */}
+          <Route path="villages/create" element={<ManageVillages />} />
+
+          {/* Quản lý nghề thủ công */}
+          <Route path="crafts" element={<ManageCrafts />} />
           <Route
             path="crafts/create"
             element={<ManageCrafts mode="create" />}
           />
-
-          {/* Cập nhật nghề thủ công */}
           <Route
             path="crafts/:id/update"
             element={<ManageCrafts mode="update" />}
           />
+
+          {/* Quản lý hiện vật */}
+          <Route path="artifacts" element={<ManageArtifacts />} />
+          <Route
+            path="artifacts/create"
+            element={<ManageArtifacts mode="create" />}
+          />
+          <Route
+            path="artifacts/:id/update"
+            element={<ManageArtifacts mode="update" />}
+          />
+
+          {/* Kiểm duyệt đóng góp của nghệ nhân */}
+
+          <Route path="contributions" element={<ManageContributions />} />
+          {/* Quản lý người dùng */}
           <Route path="users" element={<ManageUsers />} />
+
+          {/* Quản lý đơn đăng ký nghệ nhân */}
           <Route
             path="artisan-applications"
             element={<ManageArtisanApplications />}
@@ -189,10 +297,8 @@ const AppRoutes = () => {
         </Route>
       </Route>
 
-      {/* 6. Xử lý lỗi */}
+      {/* 5. XỬ LÝ LỖI */}
       <Route path="/403" element={<Forbidden />} />
-
-      {/*<Route path="*" element={<Navigate to="/login" replace />} /> */}
     </Routes>
   );
 };

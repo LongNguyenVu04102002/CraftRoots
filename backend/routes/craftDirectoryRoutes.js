@@ -23,8 +23,8 @@ const router = express.Router();
 
 // Lấy danh sách danh mục đang hoạt động
 router.get(
-    "/",
-    getPublicCraftDirectories
+  "/",
+  getPublicCraftDirectories
 );
 
 // ==================================================
@@ -33,42 +33,42 @@ router.get(
 
 // Lấy tất cả danh mục
 router.get(
-    "/admin",
-    authenticate,
-    authorize("ADMIN"),
-    getAdminCraftDirectories
+  "/admin",
+  authenticate,
+  authorize("ADMIN"),
+  getAdminCraftDirectories
 );
 
 // Thêm danh mục
 router.post(
-    "/",
-    authenticate,
-    authorize("ADMIN"),
-    createCraftDirectory
+  "/",
+  authenticate,
+  authorize("ADMIN"),
+  createCraftDirectory
 );
 
 // Cập nhật danh mục
 router.put(
-    "/:id",
-    authenticate,
-    authorize("ADMIN"),
-    updateCraftDirectory
+  "/:id",
+  authenticate,
+  authorize("ADMIN"),
+  updateCraftDirectory
 );
 
 // Ẩn danh mục (xóa mềm)
 router.delete(
-    "/:id",
-    authenticate,
-    authorize("ADMIN"),
-    deleteCraftDirectory
+  "/:id",
+  authenticate,
+  authorize("ADMIN"),
+  deleteCraftDirectory
 );
 
 // Xóa vĩnh viễn danh mục
 router.delete(
-    "/:id/permanent",
-    authenticate,
-    authorize("ADMIN"),
-    permanentlyDeleteCraftDirectory
+  "/:id/permanent",
+  authenticate,
+  authorize("ADMIN"),
+  permanentlyDeleteCraftDirectory
 );
 
 module.exports = router;

@@ -65,24 +65,20 @@ export default function Navbar() {
 
       // Các mục hành động nằm bên dưới
       children: [
-        {
-          key: "profile",
-          label: "Hồ sơ cá nhân",
-          icon: <User size={16} />,
-        },
+        ...(role === "ARTISAN"
+          ? [{ key: "artisan-dashboard", label: "Dashboard", icon: <User size={16} /> }]
+          : [{ key: "profile", label: "Hồ sơ cá nhân", icon: <User size={16} /> }]),
         // Đăng ký và theo dõi đơn nghệ nhân
-        ...(role === "USER" || role === "ARTISAN"
+        ...(role === "USER"
           ? [
               {
                 key: "artisan-application",
-                label:
-                  role === "ARTISAN"
-                    ? "Hồ sơ đăng ký nghệ nhân"
-                    : "Đăng ký nghệ nhân",
+                label: "Đăng ký nghệ nhân",
                 icon: <BadgeCheck size={16} />,
               },
             ]
           : []),
+
         {
           type: "divider",
         },
@@ -97,6 +93,9 @@ export default function Navbar() {
   ];
 
   const handleMenuClick = ({ key }) => {
+    if (key === "artisan-dashboard") {
+      navigate("/artisan/dashboard");
+    }
     if (key === "profile") {
       navigate("/profile");
     }

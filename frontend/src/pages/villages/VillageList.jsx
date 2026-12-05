@@ -17,12 +17,36 @@ export default function VillageList({ artisanMode = false, villagePath }) {
   const [loading, setLoading] = useState(true);
   const [loadingProvinces, setLoadingProvinces] = useState(false);
   const [loadingWards, setLoadingWards] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [pageSizeInput, setPageSizeInput] = useState('10');
 
   const q = searchParams.get('q') || '';
   const regionId = searchParams.get('regionId') || '';
   const province = searchParams.get('province') || '';
   const commune = searchParams.get('commune') || '';
   const detailsBasePath = villagePath || (artisanMode ? '/artisan/villages' : '/user/villages');
+  const totalPages = Math.max(1, Math.ceil(villages.length / pageSize));
+  const visibleVillages = villages.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const handlePageSizeChange = (value) => {
+    setPageSizeInput(value);
+    const parsed = Number(value);
+    if (Number.isSafeInteger(parsed) && parsed > 0) {
+      setPageSize(parsed);
+      setCurrentPage(1);
+    }
+  };
+
+  const normalizePageSizeInput = () => {
+    if (!Number.isSafeInteger(Number(pageSizeInput)) || Number(pageSizeInput) < 1) {
+      setPageSizeInput(String(pageSize));
+    }
+  };
+
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, totalPages));
+  }, [totalPages]);
 
   const updateParams = (next) => {
     const merged = { q, regionId, province, commune, ...next };
@@ -32,6 +56,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
     if (merged.province) clean.province = merged.province;
     if (merged.commune) clean.commune = merged.commune;
     setSearchParams(clean);
+    setCurrentPage(1);
   };
 
   useEffect(() => {
@@ -152,8 +177,8 @@ export default function VillageList({ artisanMode = false, villagePath }) {
             {!province
               ? 'Chọn tỉnh trước'
               : loadingWards
-              ? 'Đang tải xã/phường...'
-              : 'Tất cả xã/phường'}
+                ? 'Đang tải xã/phường...'
+                : 'Tất cả xã/phường'}
           </option>
           {wards.map((w) => (
             <option key={w.code ?? w.name} value={w.name}>
@@ -181,13 +206,13 @@ export default function VillageList({ artisanMode = false, villagePath }) {
             {q.trim()
               ? `Không tìm thấy làng nghề phù hợp với từ khóa "${q.trim()}"${regionId || province || commune ? ' và bộ lọc đã chọn' : ''}.`
               : regionId || province || commune
-              ? 'Không tìm thấy làng nghề phù hợp với bộ lọc địa phương đã chọn.'
-              : 'Chưa có làng nghề nào được công khai.'}
+                ? 'Không tìm thấy làng nghề phù hợp với bộ lọc địa phương đã chọn.'
+                : 'Chưa có làng nghề nào được công khai.'}
           </p>
         </div>
       ) : (
         <div className="cards-grid">
-          {villages.map((village) => (
+          {visibleVillages.map((village) => (
             <Link
               key={village._id || village.slug}
               to={`${detailsBasePath}/${village.slug}`}
@@ -204,6 +229,22 @@ export default function VillageList({ artisanMode = false, villagePath }) {
               </div>
             </Link>
           ))}
+        </div>
+      )}
+      {!loading && villages.length > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginTop: 18, padding: '12px 16px', border: '1px solid var(--border)', borderRadius: 14, background: '#fff', boxShadow: '0 4px 14px rgba(55, 35, 20, .05)' }}>
+          <span style={{ color: 'var(--text-muted)', fontSize: '.9rem' }}>
+            Hiển thị <strong style={{ color: 'var(--text-dark)' }}>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, villages.length)}</strong> / {villages.length} làng nghề
+          </span>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '5px 8px 5px 13px', border: '1px solid var(--border)', borderRadius: 11, background: '#faf7f3', color: 'var(--text-muted)', fontSize: '.88rem' }}>
+            Số mục mỗi trang
+            <input type="number" min="1" step="1" value={pageSizeInput} onChange={(event) => handlePageSizeChange(event.target.value)} onBlur={normalizePageSizeInput} aria-label="Số làng nghề mỗi trang" style={{ width: 68, height: 34, padding: '0 8px', border: '1px solid #dccabb', borderRadius: 8, background: '#fff', textAlign: 'center', fontWeight: 600, color: 'var(--text-dark)' }} />
+          </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 4, border: '1px solid var(--border)', borderRadius: 11, background: '#faf7f3' }}>
+            <button type="button" className="btn-outline" disabled={currentPage <= 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} style={{ minWidth: 74, height: 34, justifyContent: 'center', padding: '0 10px', borderRadius: 8, opacity: currentPage <= 1 ? .5 : 1 }}>Trước</button>
+            <span style={{ minWidth: 88, textAlign: 'center', color: 'var(--text-dark)', fontSize: '.88rem', fontWeight: 600 }}>Trang {currentPage} / {totalPages}</span>
+            <button type="button" className="btn-outline" disabled={currentPage >= totalPages} onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} style={{ minWidth: 74, height: 34, justifyContent: 'center', padding: '0 10px', borderRadius: 8, opacity: currentPage >= totalPages ? .5 : 1 }}>Sau</button>
+          </div>
         </div>
       )}
     </div>

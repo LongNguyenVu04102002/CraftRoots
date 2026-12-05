@@ -12,6 +12,13 @@ const idOf = (value) => String(value?._id ?? value ?? "");
 const listOf = (value) => Array.isArray(value) ? value : [];
 const normalize = (value) => String(value ?? "").normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
+// So khớp từng nguyên liệu/công cụ, không tìm theo chuỗi con.
+const normalizeTag = (value) => normalize(value).replace(/\s+/g, " ");
+const matchesTag = (values, selected) => {
+    const target = normalizeTag(selected);
+    return !target || listOf(values).some((value) =>
+        typeof value === "string" && normalizeTag(value) === target);
+};
 const byName = (a, b) => String(a.name ?? "").localeCompare(String(b.name ?? ""), "vi");
 const sortDirectory = (a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) || byName(a, b);
 
@@ -136,8 +143,15 @@ export default function CraftList({ craftPath = "/crafts" }) {
     const category = params.get("category") || "";
     const regionId = params.get("regionId") || "";
     const villageId = params.get("villageId") || "";
+    const material = (params.get("material") || "").trim();
+    const tool = (params.get("tool") || "").trim();
     const rawPage = Number(params.get("page"));
     const requestedPage = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+
+    // Khi mở danh sách từ thẻ nguyên liệu/công cụ, đưa người dùng về đầu trang.
+    useEffect(() => {
+        if (material || tool) window.scrollTo({ top: 0, behavior: "instant" });
+    }, [material, tool]);
 
     // URL giữ lại bộ lọc khi quay lại từ trang chi tiết.
     const changeFilters = (changes) => {
@@ -210,6 +224,7 @@ export default function CraftList({ craftPath = "/crafts" }) {
     const villageOptions = relatedVillages.filter((v) => !regionId || idOf(v.regionId) === regionId);
     const needle = normalize(q);
     const filtered = publicCrafts.filter((craft) => {
+        if (!matchesTag(craft.materials, material) || !matchesTag(craft.tools, tool)) return false;
         const directoryId = idOf(craft.directoryId);
         const linked = craftVillages(craft);
         if (category && (!selectedDirectoryId || (directoryId !== selectedDirectoryId && idOf(directoryMap.get(directoryId)?.parentId) !== selectedDirectoryId))) return false;
@@ -221,11 +236,13 @@ export default function CraftList({ craftPath = "/crafts" }) {
     const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const page = Math.min(requestedPage, pageCount);
     const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-    const hasFilters = Boolean(q || category || regionId || villageId);
+    const hasFilters = Boolean(q || category || regionId || villageId || material || tool);
     const roots = directoryOptions.filter((d) => !idOf(d.parentId));
     const selectedRootId = idOf(selectedDirectory?.parentId) || selectedDirectoryId;
     const childOptions = selectedRootId ? directoryOptions.filter((d) => idOf(d.parentId) === selectedRootId) : [];
     const filterChips = [
+        material && { key: "material", label: `Nguyên liệu: ${material}`, changes: { material: "" } },
+        tool && { key: "tool", label: `Công cụ: ${tool}`, changes: { tool: "" } },
         q && { key: "q", label: `Từ khóa: ${q}`, changes: { q: "" } },
         category && { key: "category", label: selectedDirectory ? directoryName(selectedDirectoryId) : "Nhóm nghề không khả dụng", changes: { category: "" } },
         regionId && { key: "regionId", label: regionOptions.find((r) => idOf(r) === regionId)?.name || "Vùng miền không khả dụng", changes: { regionId: "", villageId: "" } },
