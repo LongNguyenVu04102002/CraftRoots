@@ -48,7 +48,7 @@ const register = async (req, res) => {
       fullName: fullName.trim(),
       email: normalizedEmail,
       passwordHash: passwordHash,
-      phone: phone,
+      phone: phone?.trim() ?? "",
     });
     //6. Trả kết quả đăng ký
     return res.status(201).json({
@@ -104,7 +104,7 @@ const login = async (req, res) => {
       });
     }
     //1. Lấy dữ liệu từ frontend
-    const { email, password } = req.body;
+    const { email, password, rememberMe = false } = req.body;
 
     //2. Chuẩn hóa email
     const normalizedEmail = email.trim().toLowerCase();
@@ -156,7 +156,9 @@ const login = async (req, res) => {
       .update(refreshToken)
       .digest("hex");
     //Thiết lập thời gian hết hạn 7 ngày
-    const refreshMaxAge = 7 * 24 * 60 * 60 * 1000; //tinh bang mili giay
+    const refreshMaxAge = rememberMe
+      ? 7 * 24 * 60 * 60 * 1000
+      : 8 * 60 * 60 * 1000; //tinh bang mili giay
     const expiresAt = new Date(Date.now() + refreshMaxAge);
     //Lưu thông tin Refresh Token vào MongoDB
     await RefreshToken.create({
@@ -172,7 +174,7 @@ const login = async (req, res) => {
       sameSite: "lax", //Giới hạn 1 số trường hợp gửi cookie giữa các site(có "strict","none" nữa)
       //Khi triển khai khác domain(tên miền), xem lại SameSite, HTTPS và bảo vệ CSRF
       path: "/api/auth", //Cookie đc gửi đến các API thuộc /api/auth tức là có thể áp dụng với /api/auth/123456 ...vv
-      maxAge: refreshMaxAge, // Thời gian sống 7 ngày
+      ...(rememberMe ? { maxAge: refreshMaxAge } : {}), // Thời gian sống 7 ngày
     });
     //10. Trả kết quả đăng nhập
     return res.status(200).json({

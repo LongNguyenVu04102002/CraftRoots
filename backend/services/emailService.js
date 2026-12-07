@@ -122,7 +122,28 @@ const sendResetPasswordEmail = async ({ to, resetUrl, expiresMinutes }) => {
     `,
   });
 };
+
+// 3. Gửi email phản hồi liên hệ
+const sendContactReplyEmail = async ({ to, fullName, subject, adminReply }) => {
+  return await sendEmail({
+    to,
+    subject: "[CraftRoots] Phản hồi liên hệ",
+    text: `Xin chào ${fullName},
+
+Cảm ơn bạn đã gửi liên hệ đến CraftRoots.
+
+Tiêu đề liên hệ: ${subject || "Không có tiêu đề"}
+
+Nội dung phản hồi:
+${adminReply}
+
+Trân trọng,
+Đội ngũ CraftRoots`,
+  });
+};
+
 module.exports = {
   sendEmail,
   sendResetPasswordEmail,
+  sendContactReplyEmail,
 };

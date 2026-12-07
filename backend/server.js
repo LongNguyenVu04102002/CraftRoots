@@ -1,4 +1,3 @@
-
 // FILE KHỞI ĐỘNG BACKEND
 // Nhiệm vụ:
 // - Đọc cấu hình môi trường.
@@ -24,7 +23,7 @@ app.use(
   cors({
     origin: "http://localhost:5173",
     credentials: true,
-  })
+  }),
 );
 
 app.use(express.json());
@@ -78,20 +77,14 @@ app.use("/api/admin/artifacts", adminArtifactRoutes);
 
 const {
   artisanRouter: artisanContributionRoutes,
-  adminRouter: adminContributionRoutes
+  adminRouter: adminContributionRoutes,
 } = require("./routes/contributionRoutes");
 
 // API dành cho nghệ nhân
-app.use(
-    "/api/artisan/contributions",
-    artisanContributionRoutes
-);
+app.use("/api/artisan/contributions", artisanContributionRoutes);
 
 // API kiểm duyệt dành cho ADMIN
-app.use(
-    "/api/admin/contributions",
-    adminContributionRoutes
-);
+app.use("/api/admin/contributions", adminContributionRoutes);
 
 // 9. VILLAGES
 const villageRoutes = require("./routes/villageRoutes");
@@ -108,6 +101,14 @@ app.use("/api/locations", locationRoutes);
 // 12. UPLOAD
 const uploadRoutes = require("./routes/uploadRoutes");
 app.use("/api/upload", uploadRoutes);
+
+// 15. CONTACT
+const contactRoutes = require("./routes/contactRoutes");
+app.use("/api/contacts", contactRoutes);
+
+// 16. ADMIN CONTACT
+const adminContactRoutes = require("./routes/adminContactRoutes");
+app.use("/api/admin/contacts", adminContactRoutes);
 
 // 13. HEALTH CHECK
 app.get("/api/health", (req, res) => {
@@ -126,9 +127,7 @@ const startServer = async () => {
     const PORT = process.env.PORT || 5000;
 
     app.listen(PORT, () => {
-      console.log(
-        `CraftRoots Backend running at http://localhost:${PORT}`
-      );
+      console.log(`CraftRoots Backend running at http://localhost:${PORT}`);
     });
   } catch (error) {
     console.error("Cannot start server:", error.message);

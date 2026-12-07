@@ -12,11 +12,18 @@ const artisanApplicationSchema = new mongoose.Schema({
   },
   introduction: {
     type: String,
+    trim: true,
+    maxlength: 1000,
     default: "",
   },
   experienceYears: {
     type: Number,
     min: 0,
+    max: 80,
+    validate: {
+      validator: Number.isInteger,
+      message: "Số năm kinh nghiệm phải là số nguyên",
+    },
     default: 0,
   },
   //Array vì cung cấp nhiều ảnh sản phẩm từng làm, ảnh xưởng, vv...
@@ -27,6 +34,8 @@ const artisanApplicationSchema = new mongoose.Schema({
   //Ghi chú của ADMIN khi xét duyệt => Lý do duyệt hay từ chối
   reviewNote: {
     type: String,
+    trim: true,
+    maxlength: 500,
     default: "",
   },
   //Thời gian gửi đơn đăng ký
@@ -93,6 +102,9 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true, // tự động xóa khoảng trắng 2 đầu
+      minlength: 2,
+      maxlength: 50,
+      match: /^[\p{L}\p{M}\s.'-]+$/u,
     },
     email: {
       type: String,
@@ -132,9 +144,8 @@ const userSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      //Tác dụng: Lưu trường trong trường hợp user ko điền phone or điền sau
-      //Mục đích: Đảm bảo dữ liệu có giá trị mặc định thống nhất, nếu ko có sẽ là undefined
-      //=> Giúp frontend dễ xử lý hơn
+      trim: true,
+      match: /^(?:0\d{9})?$/,
       default: "",
     },
     avatarUrl: {
