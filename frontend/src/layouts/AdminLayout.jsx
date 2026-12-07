@@ -15,6 +15,7 @@ import {
   Package,
   Users,
   ClipboardCheck,
+  Mail,
 } from "lucide-react";
 
 import { ASSETS_IMAGES } from "../assets/images";
@@ -89,6 +90,10 @@ export default function AdminLayout() {
 
           <NavLink to="/admin/artisan-applications">
             <ClipboardCheck size={17} /> Đơn nghệ nhân
+          </NavLink>
+
+          <NavLink to="/admin/contacts">
+            <Mail size={17} /> Liên hệ
           </NavLink>
         </nav>
 

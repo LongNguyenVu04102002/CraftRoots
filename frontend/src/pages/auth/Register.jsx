@@ -15,11 +15,23 @@ import { useAuth } from "../../contexts/AuthContext";
 
 const validateForm = (values) => {
   const errors = {};
-  if (!values.fullName.trim()) errors.fullName = "Vui lòng nhập họ tên";
+  const fullName = values.fullName.trim();
+  const phone = values.phone.trim();
+  if (!fullName) {
+    errors.fullName = "Vui lòng nhập họ tên";
+  } else if (fullName.length < 2 || fullName.length > 50) {
+    errors.fullName = "Họ tên phải từ 2 đến 50 ký tự";
+  } else if (!/^[\p{L}\p{M}\s.'-]+$/u.test(fullName)) {
+    errors.fullName = "Họ tên không hợp lệ";
+  }
   const email = values.email.trim();
   if (!email) errors.email = "Vui lòng nhập email";
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     errors.email = "Email không hợp lệ";
+  }
+  // Kiểm tra số điện thoại
+  if (phone && !/^0\d{9}$/.test(phone)) {
+    errors.phone = "Số điện thoại phải bắt đầu bằng 0 và gồm 10 chữ số";
   }
   // Đồng bộ với giới hạn bcrypt ở Backend; không trim mật khẩu.
   if (!values.password) errors.password = "Vui lòng nhập mật khẩu";

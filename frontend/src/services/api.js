@@ -14,7 +14,7 @@ const api = axios.create({
 //1. REQUEST INTERCEPTOR
 //Chạy trước mỗi request sử dụng API
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  const token = sessionStorage.getItem("token");
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -34,7 +34,7 @@ api.interceptors.response.use(
     //(Phần thêm) Nhận diện tài khoản bị khóa hoặc vô hiệu hóa
     if (status === 403 && error.response?.data?.code === "ACCOUNT_INACTIVE") {
       // Xóa Access Token cũ
-      localStorage.removeItem("token");
+      sessionStorage.removeItem("token");
 
       // Thông báo cho AuthContext
       window.dispatchEvent(new Event("craftroots:account-inactive"));
@@ -61,7 +61,7 @@ api.interceptors.response.use(
         //refresh token thất bại throw lỗi ở authService.js Backend
         if (refreshError.status === 401) {
           //Refresh Token hết hạn or bị thu hồi
-          localStorage.removeItem("token"); //Xóa Access Token cũ
+          sessionStorage.removeItem("token"); //Xóa Access Token cũ
         }
         return Promise.reject(refreshError); //Đẩy lỗi ra ngoài để React xử lý
       }

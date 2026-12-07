@@ -52,6 +52,10 @@ import ManageCrafts from "../pages/admin/ManageCrafts";
 import ContributionForm from "../pages/artisan/ContributionForm";
 
 import ManageContributions from "../pages/admin/ManageContributions";
+import ManageContacts from "../pages/admin/ManageContacts";
+// CONTACT
+import Contact from "../pages/contact/Contact";
+
 // Trang thông báo không đủ quyền
 const Forbidden = () => {
   return <h2>403 - Bạn không có quyền truy cập</h2>;
@@ -144,7 +148,8 @@ const AppRoutes = () => {
         <Route path="/user" element={<Home basePath="/user" />} />
         <Route path="/artisan" element={<Home basePath="/artisan" />} />
         <Route path="/adminuser" element={<Home basePath="/adminuser" />} />
-
+        {/* Trang liên hệ công khai */}
+        <Route path="/contact" element={<Contact />} />
         {/* TRA CỨU LÀNG NGHỀ */}
 
         {/* USER */}
@@ -294,6 +299,8 @@ const AppRoutes = () => {
             path="artisan-applications"
             element={<ManageArtisanApplications />}
           />
+          {/* Quản lý liên hệ */}
+          <Route path="contacts" element={<ManageContacts />} />
         </Route>
       </Route>
 

@@ -418,3 +418,33 @@
     transition: none;
   }
 }
+/* Remember me */
+.auth-layout .auth-login-options {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.auth-layout .auth-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  color: var(--auth-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.auth-layout .auth-remember input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--auth-primary);
+  cursor: pointer;
+}
+
+.auth-layout .auth-remember:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

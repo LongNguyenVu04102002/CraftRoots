@@ -1,6 +1,6 @@
 const API_URL = "http://localhost:5000/api/auth";
 //1.Gọi API đăng nhập
-const loginUser = async (email, password) => {
+const loginUser = async (email, password, rememberMe = false) => {
   const response = await fetch(`${API_URL}/login`, {
     method: "POST",
     credentials: "include", //cho phép trình duyệt nhận và gửi cookie trong request khác origin
@@ -12,6 +12,7 @@ const loginUser = async (email, password) => {
       //chuyển object JS thành chuỗi JSON
       email,
       password,
+      rememberMe,
     }),
   });
   const result = await response.json(); // đọc và chuyển chuỗi JSON thành object JS
@@ -54,7 +55,7 @@ const refreshAccessToken = async () => {
   }
   //Lưu Access Token mới
   const newToken = result.data.token; // Access Token mới do Backend tạo trả về
-  localStorage.setItem("token", newToken); //Ghi đè Access Token cũ bằng token mới
+  sessionStorage.setItem("token", newToken); //Ghi đè Access Token cũ bằng token mới
   // Refresh Token ko bị thay đổi ở hiện tại vì chưa triển khai Refresh Token Rotation
   return newToken;
 };

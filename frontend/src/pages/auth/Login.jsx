@@ -27,6 +27,7 @@ const Login = () => {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -53,8 +54,9 @@ const Login = () => {
       const data = await loginUser(
         form.email.trim().toLowerCase(),
         form.password,
+        rememberMe,
       );
-      localStorage.setItem("token", data.token);
+      sessionStorage.setItem("token", data.token);
       signIn(data.user);
       showAuthSuccess("Đăng nhập thành công!");
 
@@ -154,7 +156,18 @@ const Login = () => {
             </p>
           )}
         </div>
-        <div className="auth-form-actions">
+        <div className="auth-form-actions auth-login-options">
+          <label className="auth-remember">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              disabled={loading}
+            />
+
+            <span>Ghi nhớ đăng nhập</span>
+          </label>
+
           <Link className="auth-link" to="/forgot-password">
             Quên mật khẩu?
           </Link>

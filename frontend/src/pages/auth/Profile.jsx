@@ -286,10 +286,13 @@ const Profile = () => {
                     message: "Vui lòng nhập họ tên",
                   },
                   {
+                    transform: (value) => value?.trim(),
+                    min: 2,
                     max: 50,
-                    message: "Họ tên không được vượt quá 50 ký tự",
+                    message: "Họ tên phải từ 2 đến 50 ký tự",
                   },
                   {
+                    transform: (value) => value?.trim(),
                     pattern: /^[\p{L}\p{M}\s.'-]+$/u,
                     message: "Họ tên không hợp lệ",
                   },
@@ -308,6 +311,12 @@ const Profile = () => {
                 validateTrigger="onBlur"
                 rules={[
                   {
+                    pattern: /^(?:0\d{9})?$/,
+                    message:
+                      "Số điện thoại phải bắt đầu bằng 0 và gồm 10 chữ số",
+                  },
+                  {
+                    transform: (value) => value?.trim(),
                     pattern: /^(?:0\d{9})?$/,
                     message:
                       "Số điện thoại phải bắt đầu bằng 0 và gồm 10 chữ số",
@@ -392,6 +401,22 @@ const Profile = () => {
                   {
                     min: 8,
                     message: "Mật khẩu phải có ít nhất 8 ký tự",
+                  },
+                  {
+                    validator(_, value) {
+                      if (
+                        value &&
+                        new TextEncoder().encode(value).length > 72
+                      ) {
+                        return Promise.reject(
+                          new Error(
+                            "Mật khẩu không được vượt quá 72 byte UTF-8",
+                          ),
+                        );
+                      }
+
+                      return Promise.resolve();
+                    },
                   },
                 ]}
               >

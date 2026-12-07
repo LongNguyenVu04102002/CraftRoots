@@ -6,7 +6,7 @@ const API_USER_URL = "http://localhost:5000/api/users";
 // 1. Lấy thông tin tài khoản đang đăng nhập
 const getMe = async () => {
   //1. Nếu ko có Access Token thì thử khôi phục
-  if (!localStorage.getItem("token")) {
+  if (!sessionStorage.getItem("token")) {
     await refreshAccessToken();
   }
   //2. Axious tự gửi Access Token
