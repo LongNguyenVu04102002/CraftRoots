@@ -42,7 +42,7 @@ export const AuthProvider = ({ children }) => {
       authVersion.current += 1;
 
       // Xóa Access Token
-      localStorage.removeItem("token");
+      sessionStorage.removeItem("token");
 
       // Xóa trạng thái đăng nhập
       setUser(null);
@@ -109,7 +109,7 @@ export const AuthProvider = ({ children }) => {
           forceSignOut("locked");
         } else if (status === 401) {
           // Không còn phiên hợp lệ
-          localStorage.removeItem("token");
+          sessionStorage.removeItem("token");
           setUser(null);
         } else {
           setAuthError(error.message || "Không thể xác thực");
@@ -138,7 +138,14 @@ export const AuthProvider = ({ children }) => {
     setAuthError("");
     setCheckingAuth(false);
   };
-
+  // Hiển thị thông báo thành công cho Authentication
+  const showAuthSuccess = (title, description = "") => {
+    setAuthNotice({
+      type: "success",
+      title,
+      description,
+    });
+  };
   // ==============================
   // 5. ĐĂNG XUẤT THÔNG THƯỜNG
   // ==============================
@@ -147,9 +154,10 @@ export const AuthProvider = ({ children }) => {
 
     authVersion.current += 1;
 
-    localStorage.removeItem("token");
+    sessionStorage.removeItem("token");
     setUser(null);
     setAuthError("");
+    showAuthSuccess("Đăng xuất thành công!");
   };
 
   // ==============================
@@ -331,6 +339,7 @@ export const AuthProvider = ({ children }) => {
         authError,
         signIn,
         logout,
+        showAuthSuccess,
       }}
     >
       {children}

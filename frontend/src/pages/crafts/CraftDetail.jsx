@@ -67,7 +67,12 @@ const styles = `
 .cr-detail .cd-thumb .cd-placeholder { padding: 0; } .cr-detail .cd-thumb .cd-placeholder span { display: none; }
 .cr-detail button:focus-visible, .cr-detail a:focus-visible { outline: 2px solid var(--cd-accent); outline-offset: 3px; }
 .cr-detail .cd-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.cr-detail .cd-tags li { background: #f7f1ea; border: 1px solid var(--cd-line); border-radius: 9px; padding: 8px 12px; font-size: .88rem; max-width: 100%; overflow-wrap: anywhere; }
+.cr-detail .cd-tags li { max-width: 100%; min-width: 0; }
+.cr-detail .cd-tag-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; background: #f7f1ea; border: 1px solid var(--cd-line); border-radius: 9px; padding: 8px 12px; font-size: .88rem; color: var(--cd-ink); text-decoration: none; overflow-wrap: anywhere; transition: background .15s, border-color .15s, color .15s; }
+.cr-detail .cd-tag-link:hover { background: #f0e1d3; border-color: var(--cd-accent); color: var(--cd-accent); }
+.cr-detail .cd-tag-link span { min-width: 0; }
+.cr-detail .cd-tag-hint { margin: 0 0 12px; color: var(--cd-muted); font-size: .8rem; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .cr-detail .cd-tag-link { transition: none; } }
 .cr-detail .cd-steps { list-style: none; padding: 0; margin: 0; }
 .cr-detail .cd-step { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 14px; position: relative; padding-bottom: 24px; }
 .cr-detail .cd-step:last-child { padding-bottom: 0; }
@@ -124,10 +129,26 @@ function TextSection({ title, icon: Icon, value }) {
     </section>;
 }
 
-function TagSection({ title, icon: Icon, values }) {
-    const items = texts(values);
-    return <section className="cd-panel"><h2><Icon size={20} aria-hidden="true" />{title}</h2>
-        {items.length ? <ul className="cd-tags">{items.map((value, i) => <li key={`${i}-${value}`}>{value}</li>)}</ul> : <p className="cd-empty">Thông tin đang được cập nhật.</p>}
+function TagSection({ title, icon: Icon, values, craftPath, filterKey }) {
+    const items = [...new Set(texts(values))];
+    const label = filterKey === "material" ? "nguyên liệu" : "công cụ";
+    return <section className="cd-panel">
+        <h2><Icon size={20} aria-hidden="true" />{title}</h2>
+        {items.length ? <>
+            <p className="cd-tag-hint">Chọn một {label} để khám phá các nghề cùng sử dụng.</p>
+            <ul className="cd-tags">
+                {items.map((value) => (
+                    <li key={value}>
+                        <Link className="cd-tag-link"
+                              to={`${craftPath}?${filterKey}=${encodeURIComponent(value)}`}
+                              aria-label={`Xem các nghề sử dụng ${label}: ${value}`}
+                              title={`Xem các nghề sử dụng ${value}`}>
+                            <span>{value}</span><ArrowRight size={13} aria-hidden="true" />
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </> : <p className="cd-empty">Thông tin đang được cập nhật.</p>}
     </section>;
 }
 
@@ -210,8 +231,8 @@ export default function CraftDetail({ craftPath = "/crafts", villagePath = "/use
                     </section>
                 </div>
                 <aside className="cd-aside" aria-label="Thông tin nghề và làng nghề liên quan">
-                    <TagSection title="Nguyên liệu" icon={Layers3} values={craft.materials} />
-                    <TagSection title="Công cụ sử dụng" icon={Hammer} values={craft.tools} />
+                    <TagSection title="Nguyên liệu" icon={Layers3} values={craft.materials} craftPath={craftPath} filterKey="material" />
+                    <TagSection title="Công cụ sử dụng" icon={Hammer} values={craft.tools} craftPath={craftPath} filterKey="tool" />
                     <section className="cd-panel"><h2><MapPin size={21} /> Làng nghề liên quan</h2>
                         {result.villageError ? <><p className="cd-empty">Chưa tải được danh sách làng nghề.</p><button type="button" className="btn-outline" style={{ marginTop: 12 }} onClick={() => setReload(n => n + 1)}>Thử lại</button></> : villages.length ? <div className="cd-villages">{villages.map(v => {
                             const content = <><div className="cd-village-photo"><Photo url={imageUrl(v.mainImage || v.thumbnail)} alt={v.name} /></div><div className="cd-village-content"><strong>{v.name}</strong><span>{[v.commune, v.province].filter(Boolean).join(", ")}</span></div>{v.slug && <ArrowRight size={17} />}</>;

@@ -40,7 +40,7 @@ export default function Home({ basePath = '/user' }) {
       //thay đỏi long-vu
     craftService.getPublic().catch(() => []),
     villageService.getAll().catch(() => []),
-    artifactService.getAll?.().catch(() => []) ?? []
+    artifactService.getPublic().catch(() => [])
   ]).then(([cData, vData, aData]) => {
     setCrafts(cData);
     setVillages(vData);
@@ -192,7 +192,11 @@ export default function Home({ basePath = '/user' }) {
         </div>
         <div className="cards-grid">
           {crafts.slice(0, 3).map((item) => (
-            <Link key={item._id} to={`/crafts/${item.slug}`} className="heritage-card">
+              <Link
+                  key={item._id}
+                  to={`/crafts/${item._id}`}
+                  className="heritage-card"
+              >
               <div className="card-thumb">
                 {/*thay đổi*/}
                 <img src={getCraftImage(item)} alt={item.name} />

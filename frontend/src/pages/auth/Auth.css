@@ -1,0 +1,450 @@
+/* =====================================================
+   1. AUTH LAYOUT — NỀN VÀ BỐ CỤC HAI CỘT
+   ===================================================== */
+.auth-layout {
+  --auth-primary: var(--primary, #a84b2b);
+  --auth-primary-dark: var(--primary-dark, #86381d);
+  --auth-text: var(--text-dark, #261810);
+  --auth-muted: var(--text-muted, #6e5747);
+  --auth-border: var(--border, #e7dcd1);
+  --auth-gold: var(--gold, #f6d365);
+  --auth-error: #b43b32;
+  --auth-success: #287340;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  color: var(--auth-text);
+  background:
+    radial-gradient(ellipse at 12% 10%, #eddfd0, transparent 58%),
+    var(--bg-warm, #faf6f1);
+}
+
+.auth-layout *,
+.auth-layout *::before,
+.auth-layout *::after {
+  box-sizing: border-box;
+}
+
+.auth-layout .auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  width: 100%;
+  max-width: 1080px;
+  min-height: 620px;
+  overflow: hidden;
+  border: 1px solid var(--auth-border);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 24px 75px rgba(62, 35, 20, 0.12);
+}
+
+/* =====================================================
+   2. BRAND PANEL — NHẬN DIỆN CRAFTROOTS
+   ===================================================== */
+.auth-layout .auth-brand-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  min-width: 0;
+  padding: 36px 40px;
+  background:
+    radial-gradient(ellipse at 55% 36%, #62402b, transparent 65%),
+    linear-gradient(145deg, #382419, #2c1b13);
+  color: #fff6e7;
+}
+
+.auth-layout .auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--auth-gold);
+}
+
+.auth-layout .auth-brand > svg {
+  flex-shrink: 0;
+}
+.auth-layout .auth-brand > div {
+  display: grid;
+  gap: 4px;
+}
+.auth-layout .auth-brand strong {
+  font-size: 25px;
+  line-height: 1.2;
+}
+.auth-layout .auth-brand span {
+  color: #dfc9b5;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.auth-layout .auth-brand-art {
+  display: block;
+  width: min(100%, 255px);
+  height: auto;
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.auth-layout .auth-brand-copy {
+  display: grid;
+  gap: 13px;
+}
+.auth-layout .auth-brand-copy p {
+  margin: 0;
+}
+.auth-layout .auth-brand-kicker {
+  color: #eac38a;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+}
+.auth-layout .auth-brand-title {
+  font-family: inherit;
+  font-size: clamp(28px, 3vw, 39px);
+  line-height: 1.2;
+  font-weight: 600;
+}
+.auth-layout .auth-brand-description {
+  max-width: 340px;
+  color: #e3cdb8;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.auth-layout .auth-brand-line {
+  width: 44px;
+  height: 2px;
+  margin-top: 5px;
+  background: var(--auth-gold);
+}
+.auth-layout .auth-brand-footer {
+  margin: 0;
+  color: #d0bba7;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   3. FORM PANEL — KHU VỰC OUTLET
+   ===================================================== */
+.auth-layout .auth-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 42px 48px;
+  background: #fff;
+}
+.auth-layout .auth-content-inner {
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+}
+.auth-layout .auth-heading {
+  margin-bottom: 26px;
+}
+.auth-layout .auth-eyebrow {
+  margin: 0 0 10px;
+  color: var(--auth-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.auth-layout .auth-heading h1 {
+  margin: 0 0 10px;
+  font-size: clamp(25px, 3vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+  color: var(--auth-text);
+}
+.auth-layout .auth-heading > p:not(.auth-eyebrow) {
+  margin: 0;
+  color: var(--auth-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+/* =====================================================
+   4. FORM — INPUT, LABEL VÀ ẨN/HIỆN MẬT KHẨU
+   ===================================================== */
+.auth-layout .auth-form {
+  display: grid;
+  gap: 16px;
+}
+.auth-layout .auth-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.auth-layout .auth-field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.auth-layout .auth-field label b {
+  color: var(--auth-error);
+}
+.auth-layout .auth-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 12px;
+  color: var(--auth-muted);
+  background: #fff;
+  border: 1px solid var(--auth-border);
+  border-radius: 9px;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.auth-layout .auth-input > svg {
+  flex-shrink: 0;
+}
+.auth-layout .auth-input > input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--auth-text);
+  font: inherit;
+  font-size: 14px;
+}
+.auth-layout .auth-input > input::placeholder {
+  color: #8b7a70;
+}
+.auth-layout .auth-input:focus-within {
+  border-color: var(--auth-primary);
+  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.1);
+}
+.auth-layout .auth-input.invalid {
+  border-color: var(--auth-error);
+}
+.auth-layout .auth-input.invalid:focus-within {
+  box-shadow: 0 0 0 3px rgba(180, 59, 50, 0.1);
+}
+.auth-layout .auth-input:has(input:disabled) {
+  background: #f8f5f2;
+}
+.auth-layout .auth-password-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--auth-muted);
+  cursor: pointer;
+}
+.auth-layout .auth-password-toggle:hover:not(:disabled) {
+  background: #f4ebe5;
+  color: var(--auth-primary);
+}
+.auth-layout .auth-password-toggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.auth-layout .auth-field-error,
+.auth-layout .auth-field-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.auth-layout .auth-field-error {
+  color: var(--auth-error);
+}
+.auth-layout .auth-field-hint {
+  color: var(--auth-muted);
+}
+
+/* =====================================================
+   5. THÔNG BÁO, NÚT SUBMIT VÀ LIÊN KẾT
+   ===================================================== */
+.auth-layout .auth-error,
+.auth-layout .auth-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.auth-layout .auth-error {
+  background: #fff5f3;
+  color: var(--auth-error);
+  border-color: #efcece;
+}
+.auth-layout .auth-success {
+  background: #f0f7ef;
+  color: var(--auth-success);
+  border-color: #d4e7d4;
+}
+.auth-layout .auth-error > svg,
+.auth-layout .auth-success > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.auth-layout .auth-error p,
+.auth-layout .auth-success p {
+  margin: 4px 0 0;
+}
+.auth-layout .auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--auth-primary);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+.auth-layout .auth-submit:hover:not(:disabled) {
+  background: var(--auth-primary-dark);
+}
+.auth-layout .auth-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.auth-layout .auth-form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.auth-layout .auth-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--auth-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.auth-layout .auth-link:hover {
+  text-decoration: underline;
+}
+.auth-layout .auth-footer {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--auth-border);
+  color: var(--auth-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+.auth-layout .auth-footer p {
+  margin: 0;
+}
+.auth-layout .auth-submit:focus-visible,
+.auth-layout .auth-link:focus-visible,
+.auth-layout .auth-password-toggle:focus-visible {
+  outline: 2px solid var(--auth-primary);
+  outline-offset: 3px;
+}
+
+/* =====================================================
+   6. RESPONSIVE — GIỮ THƯƠNG HIỆU, ƯU TIÊN FORM
+   ===================================================== */
+@media (max-width: 900px) {
+  .auth-layout {
+    padding: 24px;
+  }
+  .auth-layout .auth-brand-panel {
+    padding: 28px;
+  }
+  .auth-layout .auth-content {
+    padding: 32px;
+  }
+}
+@media (max-width: 760px) {
+  .auth-layout {
+    padding: 20px 16px;
+  }
+  .auth-layout .auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 480px;
+    min-height: 0;
+    border-radius: 18px;
+  }
+  .auth-layout .auth-brand-panel {
+    padding: 22px 26px;
+    gap: 0;
+  }
+  .auth-layout .auth-brand-art,
+  .auth-layout .auth-brand-copy,
+  .auth-layout .auth-brand-footer {
+    display: none;
+  }
+  .auth-layout .auth-content {
+    padding: 32px 26px;
+  }
+}
+@media (max-width: 380px) {
+  .auth-layout {
+    padding: 12px;
+  }
+  .auth-layout .auth-content {
+    padding: 25px 18px;
+  }
+  .auth-layout .auth-brand-panel {
+    padding: 20px 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-layout .auth-input,
+  .auth-layout .auth-submit {
+    transition: none;
+  }
+}
+/* Remember me */
+.auth-layout .auth-login-options {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.auth-layout .auth-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  color: var(--auth-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.auth-layout .auth-remember input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--auth-primary);
+  cursor: pointer;
+}
+
+.auth-layout .auth-remember:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

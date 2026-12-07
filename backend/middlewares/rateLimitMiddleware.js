@@ -3,7 +3,7 @@ const { rateLimit } = require("express-rate-limit");
 //1. Giới hạn API Register
 const registerLimiter = rateLimit({
   //Khoảng thời gian: test 1 phút, thực tế nên để 15p
-  windowMs: 60 * 1000,
+  windowMs: 15 * 60 * 1000,
   //Tối đa 5 request trong khoảng thời gian trên
   limit: 5,
   //Trả thông tin giới hạn trong Response Headers
@@ -19,7 +19,7 @@ const registerLimiter = rateLimit({
 //2. Giới hạn API Login
 const loginLimiter = rateLimit({
   //Khoảng thời gian
-  windowMs: 60 * 1000,
+  windowMs: 15 * 60 * 1000,
   limit: 10,
   //Không tính request đăng nhập thành công
   skipSuccessfulRequests: true, //nó dựa trên HTTP status trả về
@@ -44,9 +44,38 @@ const forgotPasswordLimiter = rateLimit({
     message: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
   },
 });
+//4. Giới hạn API Reset Password
+const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+
+  limit: 10,
+
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    message: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
+  },
+});
+//5. Giới hạn API Contact
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    message: "Bạn đã gửi quá nhiều liên hệ. Vui lòng thử lại sau.",
+  },
+});
 
 module.exports = {
   registerLimiter,
   loginLimiter,
   forgotPasswordLimiter,
+  resetPasswordLimiter,
+  contactLimiter,
 };

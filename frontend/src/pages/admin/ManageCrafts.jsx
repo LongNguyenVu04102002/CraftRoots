@@ -102,6 +102,168 @@ function CraftImagePreview({ image, index }) {
     );
 }
 
+// Danh sách nguyên liệu, công cụ và nguồn tư liệu: thêm, sửa hoặc bỏ từng mục.
+function CraftTextListEditor({ field, title, placeholder, singular, values, onChange, description, max = Infinity, maxLength }) {
+    const items = Array.isArray(values) ? values : [];
+    const addItem = () => { if (items.length < max) onChange([...items, ""]); };
+    const updateItem = (index, value) => onChange(items.map((item, i) =>
+        i === index ? value : item
+    ));
+    const removeItem = (index) => onChange(items.filter((_, i) => i !== index));
+
+    return (
+        <section aria-labelledby={`craft-${field}-heading`}
+                 style={{ border: "1px solid var(--border, #e5d5c5)", borderRadius: 12, padding: 14, minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                <h4 id={`craft-${field}-heading`} style={{ margin: 0 }}>{title}</h4>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                    {Number.isFinite(max) ? `${items.length}/${max}` : items.filter(item => typeof item === "string" && item.trim()).length} mục
+                </span>
+            </div>
+            <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "8px 0 12px" }}>
+                {description || `Nhập từng ${singular} được sử dụng trong nghề thủ công.`}
+            </p>
+            <div style={{ display: "grid", gap: 8, maxHeight: 256, overflowY: "auto", padding: 2 }}>
+                {items.map((item, index) => (
+                    <div key={index} style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                        <input
+                            type="text"
+                            aria-label={`${title} ${index + 1}`}
+                            placeholder={placeholder}
+                            maxLength={maxLength}
+                            value={item}
+                            onChange={event => updateItem(index, event.target.value)}
+                            style={{ ...craftBasicControlStyle, flex: "1 1 0" }}
+                        />
+                        <button type="button" className="btn-outline"
+                                aria-label={`Bỏ ${singular} ${index + 1}`}
+                                title={`Bỏ ${singular}`}
+                                onClick={() => removeItem(index)}
+                                style={{ flexShrink: 0, padding: 9, color: "#b42318" }}>
+                            <Trash2 size={16} />
+                        </button>
+                    </div>
+                ))}
+                {items.length === 0 && (
+                    <p style={{ margin: "0 0 6px", fontSize: 13, color: "var(--text-muted)" }}>
+                        Chưa có {singular} nào.
+                    </p>
+                )}
+            </div>
+            <button type="button" className="btn-outline" onClick={addItem} disabled={items.length >= max}
+                    style={{ marginTop: 12, fontSize: 13 }}>
+                <Plus size={15} /> Thêm {singular}
+            </button>
+        </section>
+    );
+}
+
+// Loại bỏ mục trống và mục trùng nhau sau khi cắt khoảng trắng.
+const cleanCraftTextList = (values) => Array.from(new Set(
+    (Array.isArray(values) ? values : [])
+        .filter(value => typeof value === "string")
+        .map(value => value.trim())
+        .filter(Boolean)
+));
+
+// Quy trình chế tác: cùng cấu trúc dữ liệu với biểu mẫu đề xuất của nghệ nhân.
+const MAX_PROCESS_STEPS = 30;
+
+function readCraftSteps(values) {
+    return (Array.isArray(values) ? values : [])
+        .filter(step => step && typeof step === "object")
+        .map((step, index) => ({ step, index }))
+        .sort((a, b) => (Number(a.step.order) || 0) - (Number(b.step.order) || 0) || a.index - b.index)
+        .map(({ step }, index) => ({
+            ...(step._id ? { _id: step._id } : {}),
+            title: typeof step.title === "string" ? step.title : "",
+            description: typeof step.description === "string" ? step.description : "",
+            imageUrl: typeof step.imageUrl === "string" ? step.imageUrl : "",
+            order: index + 1
+        }));
+}
+
+// Mỗi bước có tên, mô tả, ảnh tùy chọn; thứ tự lấy theo vị trí trong form.
+function CraftProcessEditor({ values, onChange }) {
+    const steps = Array.isArray(values) ? values : [];
+    const [stepImageError, setStepImageError] = useState("");
+    const update = (index, patch) => onChange(steps.map((step, i) =>
+        i === index ? { ...step, ...patch } : step
+    ));
+    const move = (index, direction) => {
+        const nextIndex = index + direction;
+        if (nextIndex < 0 || nextIndex >= steps.length) return;
+        const next = [...steps];
+        [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+        onChange(next);
+        setStepImageError("");
+    };
+    const chooseImage = (index, event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        if (!IMAGE_TYPES.has(file.type) || file.size === 0 || file.size > MAX_IMAGE_BYTES) {
+            setStepImageError(`Bước ${index + 1}: chỉ chọn JPG, PNG, WEBP hoặc GIF, tối đa 5 MB/ảnh.`);
+            return;
+        }
+        setStepImageError("");
+        update(index, { imageUrl: file });
+    };
+
+    return (
+        <section aria-labelledby="craft-process-heading" style={{ marginTop: 16, border: "1px solid var(--border, #e5d5c5)", borderRadius: 12, padding: 16, minWidth: 0 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <h4 id="craft-process-heading" style={{ margin: 0 }}>Quy trình chế tác</h4>
+                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{steps.length}/{MAX_PROCESS_STEPS} bước</span>
+            </div>
+            <p style={{ margin: "8px 0 14px", fontSize: 13, color: "var(--text-muted)" }}>
+                Thêm từng bước theo thứ tự thực hiện. Mỗi bước có thể kèm một ảnh minh họa (tối đa 5 MB).
+            </p>
+            {steps.length === 0 && <p style={{ fontSize: 13, color: "var(--text-muted)" }}>Chưa có bước chế tác nào.</p>}
+            <div style={{ display: "grid", gap: 12 }}>
+                {steps.map((step, index) => (
+                    <div key={step._id || index} style={{ border: "1px solid var(--border, #e5d5c5)", borderRadius: 10, padding: 14, display: "grid", gap: 10, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                            <strong>Bước {index + 1}</strong>
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                                <button type="button" className="btn-outline" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`Đưa bước ${index + 1} lên`}>↑ Lên</button>
+                                <button type="button" className="btn-outline" disabled={index === steps.length - 1} onClick={() => move(index, 1)} aria-label={`Đưa bước ${index + 1} xuống`}>↓ Xuống</button>
+                                <button type="button" className="btn-outline" style={{ color: "#b42318" }} onClick={() => { onChange(steps.filter((_, i) => i !== index)); setStepImageError(""); }}>
+                                    <Trash2 size={15} /> Xóa bước
+                                </button>
+                            </div>
+                        </div>
+                        <label style={{ display: "grid", gap: 6, minWidth: 0, fontWeight: 600 }}>
+                            Tên bước *
+                            <input style={craftBasicControlStyle} required maxLength={150} value={step.title} placeholder="Ví dụ: Chuẩn bị nguyên liệu" onChange={event => update(index, { title: event.target.value })} />
+                        </label>
+                        <label style={{ display: "grid", gap: 6, minWidth: 0, fontWeight: 600 }}>
+                            Mô tả bước
+                            <textarea rows={3} maxLength={20000} value={step.description} placeholder="Mô tả cách thực hiện bước này..." onChange={event => update(index, { description: event.target.value })} style={{ ...craftBasicControlStyle, height: "auto", padding: 12, resize: "vertical" }} />
+                        </label>
+                        <label style={{ display: "grid", gap: 6, minWidth: 0, fontWeight: 600 }}>
+                            Ảnh minh họa (không bắt buộc)
+                            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => chooseImage(index, event)} style={{ maxWidth: "100%" }} />
+                        </label>
+                        {step.imageUrl && (
+                            <div style={{ width: 180, maxWidth: "100%" }}>
+                                <div style={{ borderRadius: 8, overflow: "hidden", border: "1px solid var(--border, #e5d5c5)" }}>
+                                    <CraftImagePreview image={step.imageUrl} index={index} />
+                                </div>
+                                <button type="button" className="btn-outline" onClick={() => { update(index, { imageUrl: "" }); setStepImageError(""); }} style={{ marginTop: 8, color: "#b42318" }}><Trash2 size={15} /> Bỏ ảnh</button>
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+            {stepImageError && <p role="alert" style={{ color: "#b42318", fontSize: 13 }}>{stepImageError}</p>}
+            <button type="button" className="btn-outline" disabled={steps.length >= MAX_PROCESS_STEPS} onClick={() => onChange([...steps, { title: "", description: "", imageUrl: "", order: steps.length + 1 }])} style={{ marginTop: 12 }}>
+                <Plus size={15} /> Thêm bước
+            </button>
+        </section>
+    );
+}
+
 // Dữ liệu mặc định của biểu mẫu
 const emptyCraft = {
     name: "",
@@ -434,10 +596,35 @@ function CraftManagement({ mode, editingId }) {
             return;
         }
 
+        const sourceReferences = cleanCraftTextList(form.sourceReferences);
+        if (sourceReferences.length > 30 || sourceReferences.some(value => value.length > 2048)) {
+            setError("Nguồn tư liệu: tối đa 30 mục, mỗi mục không quá 2048 ký tự.");
+            window.scrollTo(0, 0);
+            return;
+        }
+
+        const steps = form.processSteps.map((step, index) => ({
+            ...(step._id ? { _id: step._id } : {}),
+            title: step.title.trim(),
+            description: step.description.trim(),
+            imageUrl: typeof step.imageUrl === "string" ? step.imageUrl.trim() : step.imageUrl,
+            order: index + 1
+        }));
+        const invalidStep = steps.findIndex(step => !step.title);
+        if (invalidStep !== -1) {
+            setError(`Vui lòng nhập tên bước ${invalidStep + 1} trong quy trình chế tác.`);
+            window.scrollTo(0, 0);
+            return;
+        }
+
         const data = {
             ...form,
             name: form.name.trim(),
-            slug: form.slug.trim() || createSlug(form.name)
+            slug: form.slug.trim() || createSlug(form.name),
+            materials: cleanCraftTextList(form.materials),
+            tools: cleanCraftTextList(form.tools),
+            processSteps: steps,
+            sourceReferences
         };
 
         savingRef.current = true;
@@ -458,9 +645,26 @@ function CraftManagement({ mode, editingId }) {
                 const snapshot = [...images];
                 setForm(prev => ({ ...prev, images: snapshot }));
             }
+            // Upload ảnh minh họa từng bước bằng API upload ADMIN hiện tại.
+            // Giữ URL đã upload nếu lưu thất bại, để lần thử lại không tải trùng.
+            for (let index = 0; index < steps.length; index++) {
+                const image = steps[index].imageUrl;
+                if (!image || typeof image === "string") continue;
+                uploading = true;
+                setSaveProgress(`Đang tải ảnh minh họa bước ${index + 1}...`);
+                const url = await uploadCraftImage(image);
+                steps[index] = { ...steps[index], imageUrl: url };
+                setForm(prev => ({
+                    ...prev,
+                    processSteps: prev.processSteps.map((step, i) =>
+                        i === index ? { ...step, imageUrl: url } : step
+                    )
+                }));
+            }
             uploading = false;
             setSaveProgress("Đang lưu nghề thủ công...");
             data.images = images;
+            data.processSteps = steps;
             if (isEditPage) {
 
                 // Cập nhật nghề thủ công
@@ -518,11 +722,11 @@ function CraftManagement({ mode, editingId }) {
 
             history: craft.history || "",
 
-            materials: craft.materials || [],
+            materials: Array.isArray(craft.materials) ? craft.materials : [],
 
-            tools: craft.tools || [],
+            tools: Array.isArray(craft.tools) ? craft.tools : [],
 
-            processSteps: craft.processSteps || [],
+            processSteps: readCraftSteps(craft.processSteps),
 
             images: Array.isArray(craft.images)
                 ? craft.images.filter(
@@ -532,7 +736,9 @@ function CraftManagement({ mode, editingId }) {
                 )
                 : [],
 
-            sourceReferences: craft.sourceReferences || [],
+            sourceReferences: Array.isArray(craft.sourceReferences)
+                ? craft.sourceReferences.filter(value => typeof value === "string")
+                : [],
 
             isPublished: craft.isPublished || false
         });
@@ -1178,6 +1384,47 @@ function CraftManagement({ mode, editingId }) {
                                 boxSizing: "border-box"
                             }}
                         />
+
+                        {/* NGUYÊN LIỆU VÀ CÔNG CỤ SỬ DỤNG */}
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 14, marginTop: 16, minWidth: 0, alignItems: "start" }}>
+                            <CraftTextListEditor
+                                field="materials"
+                                title="Nguyên liệu"
+                                singular="nguyên liệu"
+                                placeholder="Ví dụ: Đất sét"
+                                values={form.materials}
+                                onChange={materials => setForm(prev => ({ ...prev, materials }))}
+                            />
+                            <CraftTextListEditor
+                                field="tools"
+                                title="Công cụ sử dụng"
+                                singular="công cụ"
+                                placeholder="Ví dụ: Bàn xoay"
+                                values={form.tools}
+                                onChange={tools => setForm(prev => ({ ...prev, tools }))}
+                            />
+                        </div>
+
+                        {/* QUY TRÌNH CHẾ TÁC */}
+                        <CraftProcessEditor
+                            values={form.processSteps}
+                            onChange={processSteps => setForm(prev => ({ ...prev, processSteps }))}
+                        />
+
+                        {/* NGUỒN TƯ LIỆU THAM KHẢO */}
+                        <div style={{ marginTop: 16, minWidth: 0 }}>
+                            <CraftTextListEditor
+                                field="source-references"
+                                title="Nguồn tư liệu tham khảo"
+                                singular="nguồn tư liệu"
+                                placeholder="Ví dụ: Tên sách, bài viết hoặc https://..."
+                                description="Nhập từng tên sách, bài viết, tài liệu hoặc đường dẫn website. Nếu muốn người dùng mở được liên kết, hãy nhập URL http:// hoặc https:// thành một mục riêng. Không bắt buộc."
+                                max={30}
+                                maxLength={2048}
+                                values={form.sourceReferences}
+                                onChange={sourceReferences => setForm(prev => ({ ...prev, sourceReferences }))}
+                            />
+                        </div>
 
                         {/* HÌNH ẢNH NGHỀ THỦ CÔNG */}
                         <section aria-labelledby="craft-image-heading" style={{ marginTop: 16, border: "1px solid var(--border, #e5d5c5)", borderRadius: 12, padding: 16, minWidth: 0 }}>

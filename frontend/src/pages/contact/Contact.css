@@ -1,0 +1,366 @@
+/* =====================================================
+   Contact.css — CraftRoots
+   1. Bố cục và Breadcrumb
+   2. Tiêu đề trang
+   3. Card giới thiệu
+   4. Form liên hệ
+   5. Validation và trạng thái
+   6. Responsive
+===================================================== */
+
+/* 1. BỐ CỤC VÀ BREADCRUMB */
+
+.contact-page {
+  padding: 30px 0 64px;
+  background: var(--bg-warm);
+  color: var(--text-dark);
+}
+
+.contact-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 26px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.contact-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.contact-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.contact-breadcrumb svg {
+  flex-shrink: 0;
+}
+
+.contact-content {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 28px;
+  margin-top: 26px;
+}
+
+/* 2. TIÊU ĐỀ TRANG */
+
+.contact-heading {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+
+.contact-heading-icon {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #f2ddd1;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.contact-heading h1 {
+  margin: 0 0 5px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.contact-heading p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* 3. CARD GIỚI THIỆU */
+
+.contact-info {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #38271c;
+  color: #fff8ef;
+  box-shadow: 0 6px 24px rgba(70, 40, 20, 0.08);
+}
+
+.contact-image {
+  display: block;
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+}
+
+.contact-info-body {
+  padding: 28px;
+}
+
+.contact-info-body > h2 {
+  margin: 0 0 12px;
+  color: var(--gold);
+  font-size: 22px;
+  line-height: 1.4;
+}
+
+.contact-info-body p {
+  margin: 0;
+  color: #e1d0c1;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.contact-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.contact-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.contact-info-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(246, 211, 101, 0.12);
+  color: var(--gold);
+}
+
+.contact-info-item h3 {
+  margin: 0 0 5px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff8ef;
+}
+
+.contact-info-item p {
+  font-size: 13px;
+}
+
+.contact-slogan {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  color: #e1d0c1;
+  font-size: 13px;
+  font-style: italic;
+}
+
+/* 4. FORM LIÊN HỆ */
+
+.contact-page .contact-form {
+  min-width: 0;
+  padding: 30px;
+  gap: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgba(70, 40, 20, 0.05);
+}
+
+.contact-form-heading {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.contact-form-heading h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.contact-form-heading p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.contact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.contact-field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.contact-form input,
+.contact-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #dfd5cb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--text-dark);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  outline: none;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.contact-form input::placeholder,
+.contact-form textarea::placeholder {
+  color: #978a80;
+}
+
+.contact-form input:focus,
+.contact-form textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.1);
+}
+
+.contact-form textarea {
+  min-height: 150px;
+  resize: vertical;
+}
+
+.contact-form .btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  width: 100%;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.contact-form .btn-primary:focus-visible {
+  outline: 3px solid #d4a18c;
+  outline-offset: 3px;
+}
+
+/* 5. VALIDATION VÀ TRẠNG THÁI */
+
+.contact-field label span,
+.contact-form-heading span,
+.contact-field-error {
+  color: #b42318;
+}
+
+.contact-field-error {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.contact-form .input-error,
+.contact-form .input-error:focus {
+  border-color: #b42318;
+}
+
+.contact-form .input-error:focus {
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.08);
+}
+
+.contact-submit-error {
+  padding: 12px 14px;
+  border: 1px solid #f2cccc;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b42318;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.contact-form input:disabled,
+.contact-form textarea:disabled {
+  background: #f8f6f3;
+  cursor: not-allowed;
+}
+
+.contact-form button:disabled {
+  background: var(--primary);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* 6. RESPONSIVE */
+
+@media (max-width: 900px) {
+  .contact-content {
+    gap: 20px;
+  }
+
+  .contact-info-body,
+  .contact-page .contact-form {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .contact-content {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-heading-icon {
+    width: 68px;
+    height: 68px;
+  }
+
+  .contact-heading h1 {
+    font-size: 23px;
+  }
+
+  .contact-image {
+    height: 200px;
+  }
+}
+
+@media (max-width: 480px) {
+  .contact-page {
+    padding: 24px 0 40px;
+  }
+
+  .contact-heading {
+    gap: 12px;
+  }
+
+  .contact-heading-icon {
+    width: 56px;
+    height: 56px;
+  }
+
+  .contact-heading h1 {
+    font-size: 21px;
+  }
+
+  .contact-info-body,
+  .contact-page .contact-form {
+    padding: 20px;
+  }
+
+  .contact-form input,
+  .contact-form textarea {
+    font-size: 16px;
+  }
+}

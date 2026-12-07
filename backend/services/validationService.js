@@ -1,4 +1,5 @@
 const bcrypt = require("bcryptjs");
+const { z } = require("zod");
 
 //I. Kiểm tra dữ liệu đăng ký
 const validateRegister = (data) => {
@@ -14,6 +15,14 @@ const validateRegister = (data) => {
     typeof confirmPassword !== "string"
   )
     return "Vui lòng nhập đầy đủ thông tin bắt buộc";
+  // Validate fullName
+  if (fullName.trim().length < 2 || fullName.trim().length > 50) {
+    return "Họ tên phải từ 2 đến 50 ký tự";
+  }
+
+  if (!/^[\p{L}\p{M}\s.'-]+$/u.test(fullName.trim())) {
+    return "Họ tên không hợp lệ";
+  }
   //Validate email format
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(email.trim())) {
@@ -24,12 +33,18 @@ const validateRegister = (data) => {
     return "Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte UTF-8";
   //Check confirmPassword
   if (password !== confirmPassword) return "Mật khẩu xác nhận không khớp";
-
+  // Validate phone (không bắt buộc)
+  if (
+    phone !== undefined &&
+    (typeof phone !== "string" || !/^(?:0\d{9})?$/.test(phone.trim()))
+  ) {
+    return "Số điện thoại phải bắt đầu bằng 0 và gồm 10 chữ số";
+  }
   return null;
 };
 //II. Kiểm tra dữ liệu đăng nhập
 const validateLogin = (data) => {
-  const { email, password } = data || {};
+  const { email, password, rememberMe } = data || {};
   //Validate data
   if (
     typeof email !== "string" ||
@@ -38,34 +53,48 @@ const validateLogin = (data) => {
     !password
   )
     return "Vui lòng nhập email và mật khẩu";
-
+  if (rememberMe !== undefined && typeof rememberMe !== "boolean") {
+    return "Giá trị ghi nhớ đăng nhập không hợp lệ";
+  }
   // nếu ko có lỗi
   //services chỉ có trách nhiệm kiểm tra và thông báo kết quả, ko tự trả HTTP 400, ko tự gọi next() và ko lưu db
   return null;
 };
 
 //III. Kiểm tra dữ liệu lúc ấn cập nhật hồ sơ
+const updateProfileSchema = z
+  .object({
+    //1. Kiểm tra họ tên
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Họ tên phải có ít nhất 2 ký tự")
+      .max(50, "Họ tên không được vượt quá 50 ký tự")
+      .regex(
+        /^[\p{L}\p{M}\s.'-]+$/u,
+        "Họ tên không được chứa số hoặc ký tự đặc biệt không hợp lệ",
+      )
+      .optional(),
+    //2. Kiểm tra số điện thoại
+    phone: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || /^0\d{9}$/.test(value), {
+        message: "Số điện thoại phải bắt đầu bằng 0 và gồm 10 chữ số",
+      })
+      .optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "Không có dữ liệu cập nhật",
+  });
+//hàm controller sẽ gọi
 const validateUpdateProfile = (data) => {
-  const { fullName, phone, avatarUrl } = data || {};
-  //Kiểm tra fullName
-  if (fullName !== undefined) {
-    if (typeof fullName !== "string" || !fullName.trim()) {
-      return "Họ tên không hợp lệ";
-    }
+  const result = updateProfileSchema.safeParse(data);
+
+  if (!result.success) {
+    return result.error.issues[0].message;
   }
-  //Kiểm tra phone
-  if (phone !== undefined) {
-    if (typeof phone !== "string") {
-      return "Số điện thoại không hợp lệ";
-    }
-  }
-  //Kiểm tra avatarUrl
-  if (avatarUrl !== undefined) {
-    if (typeof avatarUrl !== "string") {
-      return "Đường dẫn ảnh không hợp lệ";
-    }
-  }
-  //nếu ko có lỗi
+
   return null;
 };
 
@@ -208,6 +237,49 @@ const validateResetPassword = (data) => {
 
   return null;
 };
+//IX. Kiểm tra dữ liệu liên hệ
+const validateContact = (data) => {
+  const { fullName, email, subject = "", message } = data || {};
+  const errors = {};
+
+  //1. fullName
+  if (typeof fullName !== "string" || !fullName.trim()) {
+    errors.fullName = "Vui lòng nhập họ và tên";
+  } else if (fullName.trim().length < 2 || fullName.trim().length > 50) {
+    errors.fullName = "Họ tên phải từ 2 đến 50 ký tự";
+  }
+  //2. email
+  if (typeof email !== "string" || !email.trim()) {
+    errors.email = "Vui lòng nhập email";
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    errors.email = "Email không hợp lệ";
+  }
+  //3. subject
+  if (typeof subject !== "string" || subject.trim().length > 120) {
+    errors.subject = "Tiêu đề không được vượt quá 120 ký tự";
+  }
+  //4. message
+  if (typeof message !== "string" || !message.trim()) {
+    errors.message = "Vui lòng nhập nội dung liên hệ";
+  } else if (message.trim().length < 10 || message.trim().length > 2000) {
+    errors.message = "Nội dung phải từ 10 đến 2000 ký tự";
+  }
+
+  return errors;
+};
+//X. Kiểm tra nội dung phản hồi liên hệ
+const validateContactReply = (data) => {
+  const { adminReply } = data || {};
+  const errors = {};
+
+  if (typeof adminReply !== "string" || !adminReply.trim()) {
+    errors.adminReply = "Vui lòng nhập nội dung phản hồi";
+  } else if (adminReply.trim().length > 2000) {
+    errors.adminReply = "Nội dung phản hồi không được vượt quá 2000 ký tự";
+  }
+
+  return errors;
+};
 
 module.exports = {
   validateRegister,
@@ -218,4 +290,6 @@ module.exports = {
   validateReviewArtisanApplication,
   validateForgotPassword,
   validateResetPassword,
+  validateContact,
+  validateContactReply,
 };
