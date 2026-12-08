@@ -78,11 +78,13 @@ const ResetPassword = () => {
 
     // Reset đã thành công. Kết thúc trạng thái đăng nhập ở trình duyệt này
     // để không giữ user/token cũ. Không coi lỗi logout là lỗi reset mật khẩu.
-    signIn(null);
-    sessionStorage.removeItem("token");
     let logoutFailed = false;
+
     try {
-      await logout();
+      // Chỉ logout khi có phiên đăng nhập trong tab
+      if (sessionStorage.getItem("token")) {
+        await logout();
+      }
     } catch {
       logoutFailed = true;
     } finally {

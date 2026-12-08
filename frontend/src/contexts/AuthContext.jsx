@@ -24,6 +24,8 @@ export const AuthProvider = ({ children }) => {
 
   const authVersion = useRef(0);
   // Lưu Role của lần render trước
+  // Kênh đồng bộ phiên giữa các tab
+  const authChannelRef = useRef(null);
   const previousRoleRef = useRef(null);
   const navigate = useNavigate();
   const [authNotice, setAuthNotice] = useState(null);
@@ -31,6 +33,7 @@ export const AuthProvider = ({ children }) => {
   const userId = user?._id ?? user?.id;
   const currentRole = user?.role;
 
+  const initialAuthRequestRef = useRef(null);
   // ==============================
   // 2. BUỘC ĐĂNG XUẤT
   // ==============================
@@ -79,18 +82,54 @@ export const AuthProvider = ({ children }) => {
 
     return () => clearTimeout(timer);
   }, [authNotice]);
+  // Đồng bộ phiên đăng nhập giữa các tab
+  useEffect(() => {
+    // Kiểm tra trình duyệt có hỗ trợ không
+    if (typeof BroadcastChannel === "undefined") return;
 
+    // Tạo kênh giao tiếp chung
+    const channel = new BroadcastChannel("craftroots-auth");
+
+    authChannelRef.current = channel;
+
+    // Lắng nghe tín hiệu từ tab khác
+    channel.onmessage = (event) => {
+      if (event.data?.type !== "AUTH_CHANGED") return;
+
+      // Xóa Access Token của phiên cũ
+      sessionStorage.removeItem("token");
+
+      // Khởi động lại quá trình xác thực
+      window.location.reload();
+    };
+
+    // Dọn dẹp khi AuthProvider unmount
+    return () => {
+      channel.close();
+      authChannelRef.current = null;
+    };
+  }, []);
   // ==============================
   // 3. KIỂM TRA PHIÊN BAN ĐẦU
   // ==============================
   useEffect(() => {
     let active = true;
     const version = authVersion.current;
-
+    // Kiểm tra tab có Access Token từ trước hay không
+    const hadToken = !!sessionStorage.getItem("token");
     const checkAuth = async () => {
+      // Tạo request nếu chưa có request cho phiên này
+      if (initialAuthRequestRef.current?.version !== version) {
+        initialAuthRequestRef.current = {
+          version,
+          promise: getMe(),
+        };
+      }
+      // Dùng chung request đang chạy
+      const request = initialAuthRequestRef.current;
       try {
         // getMe tự Refresh Token nếu cần
-        const data = await getMe();
+        const data = await request.promise;
 
         if (active && version === authVersion.current) {
           setUser(data);
@@ -108,13 +147,23 @@ export const AuthProvider = ({ children }) => {
         if (code === "ACCOUNT_INACTIVE") {
           forceSignOut("locked");
         } else if (status === 401) {
-          // Không còn phiên hợp lệ
-          sessionStorage.removeItem("token");
-          setUser(null);
+          if (hadToken) {
+            // Đã có Token nhưng phiên không còn hợp lệ
+            forceSignOut("session");
+          } else {
+            // Không tìm thấy phiên đăng nhập hợp lệ
+            sessionStorage.removeItem("token");
+            setUser(null);
+            setAuthError("");
+          }
         } else {
           setAuthError(error.message || "Không thể xác thực");
         }
       } finally {
+        // Dọn dẹp request sau khi hoàn thành
+        if (initialAuthRequestRef.current === request) {
+          initialAuthRequestRef.current = null;
+        }
         if (active && version === authVersion.current) {
           setCheckingAuth(false);
         }
@@ -137,6 +186,12 @@ export const AuthProvider = ({ children }) => {
     setUser(newUser);
     setAuthError("");
     setCheckingAuth(false);
+    // Thông báo các tab khác khi đăng nhập thành công
+    if (newUser) {
+      authChannelRef.current?.postMessage({
+        type: "AUTH_CHANGED",
+      });
+    }
   };
   // Hiển thị thông báo thành công cho Authentication
   const showAuthSuccess = (title, description = "") => {
@@ -150,13 +205,42 @@ export const AuthProvider = ({ children }) => {
   // 5. ĐĂNG XUẤT THÔNG THƯỜNG
   // ==============================
   const logout = async () => {
-    await logoutUser();
+    const token = sessionStorage.getItem("token");
+    const version = authVersion.current;
+
+    try {
+      await logoutUser(token);
+    } catch (error) {
+      // Chỉ xử lý nếu trạng thái đăng nhập chưa thay đổi
+      if (version === authVersion.current) {
+        if (
+          error.code === "SESSION_MISMATCH" ||
+          error.code === "SESSION_INVALIDATED"
+        ) {
+          forceSignOut("session");
+        }
+      }
+
+      throw error;
+    }
+
+    // Bỏ qua kết quả logout cũ nếu vừa chuyển phiên
+    if (version !== authVersion.current) {
+      throw new Error("Phiên đăng nhập đã thay đổi");
+    }
 
     authVersion.current += 1;
 
     sessionStorage.removeItem("token");
     setUser(null);
     setAuthError("");
+    setCheckingAuth(false);
+
+    // Thông báo các tab khác đã thay đổi phiên
+    authChannelRef.current?.postMessage({
+      type: "AUTH_CHANGED",
+    });
+
     showAuthSuccess("Đăng xuất thành công!");
   };
 
@@ -168,15 +252,29 @@ export const AuthProvider = ({ children }) => {
       forceSignOut("locked");
     };
 
+    const handleSessionInvalidated = () => {
+      forceSignOut("session");
+    };
+
     window.addEventListener(
       "craftroots:account-inactive",
       handleAccountInactive,
+    );
+
+    window.addEventListener(
+      "craftroots:session-invalidated",
+      handleSessionInvalidated,
     );
 
     return () => {
       window.removeEventListener(
         "craftroots:account-inactive",
         handleAccountInactive,
+      );
+
+      window.removeEventListener(
+        "craftroots:session-invalidated",
+        handleSessionInvalidated,
       );
     };
   }, [forceSignOut]);
@@ -186,7 +284,7 @@ export const AuthProvider = ({ children }) => {
   // ==============================
   useEffect(() => {
     // Chưa đăng nhập => không kiểm tra
-    if (!userId) return;
+    if (checkingAuth) return;
 
     let active = true;
 
@@ -207,6 +305,17 @@ export const AuthProvider = ({ children }) => {
 
         // 2. Bỏ qua kết quả nếu phiên đã thay đổi
         if (!active || version !== authVersion.current) {
+          return;
+        }
+        // Khôi phục phiên cho tab đang là khách
+        if (!userId) {
+          setUser(data);
+          setAuthError("");
+          return;
+        }
+
+        // Không đồng bộ nhầm tài khoản
+        if (responseUserId !== userId) {
           return;
         }
 
@@ -256,7 +365,11 @@ export const AuthProvider = ({ children }) => {
         }
         // Phiên hết hiệu lực
         else if (status === 401) {
-          forceSignOut("session");
+          if (userId) {
+            forceSignOut("session");
+          } else {
+            setAuthError("");
+          }
         }
       } finally {
         inFlight = false;
@@ -264,7 +377,9 @@ export const AuthProvider = ({ children }) => {
     };
 
     // Kiểm tra mỗi 15 giây
-    const intervalId = window.setInterval(checkAccountStatus, 15000);
+    const intervalId = userId
+      ? window.setInterval(checkAccountStatus, 15000)
+      : null;
 
     // Kiểm tra khi người dùng quay lại tab
     window.addEventListener("focus", checkAccountStatus);
@@ -326,7 +441,7 @@ export const AuthProvider = ({ children }) => {
           "Bạn hiện sử dụng CraftRoots với vai trò người dùng thông thường.",
       });
     }
-  }, [userId, currentRole]);
+  }, [userId, checkingAuth, currentRole]);
   // ==============================
   // 8. CUNG CẤP CONTEXT
   // ==============================

@@ -4,6 +4,7 @@
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const User = require("../models/User");
+const RefreshToken = require("../models/RefreshToken");
 
 //1. Middleware xác thực JWT và gắn thông tin user vào request
 const authenticate = async (req, res, next) => {
@@ -75,11 +76,37 @@ const authenticate = async (req, res, next) => {
         message: "Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.",
       });
     }
-    //6. Gắn user vào req
+    //6. Kiểm tra định dạng Session ID
+    if (
+      typeof decoded.sid !== "string" ||
+      !mongoose.Types.ObjectId.isValid(decoded.sid)
+    ) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_INVALIDATED",
+        message: "Phiên đăng nhập không hợp lệ",
+      });
+    }
+    //7. Kiểm tra phiên đăng nhập trong MongoDB
+    const session = await RefreshToken.exists({
+      _id: decoded.sid,
+      userId: user._id,
+      authVersion: user.authVersion ?? 0,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    });
+    //8. Phiên không tồn tại, hết hạn hoặc đã bị thu hồi
+    if (!session) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_REVOKED",
+        message: "Phiên đăng nhập đã kết thúc",
+      });
+    }
+    //9. Gắn user vào req
     //sau bước Xác minh JWT và tìm user thành công, backend đã biết người gửi request là ai, có quyền truy cập API hay ko
     //Nhưng biến user chỉ tồn tại trong middleware này, muốn các controller khác dùng thì cần gắn vào req.user
     req.user = user; //có thể tái sử dụng trong các controller khác
-    //7. gọi next() - nếu ko gọi thì request sẽ bị treo ở middleware, ko đi tiếp đến controller
     next();
   } catch (error) {
     //error lấy từ jwt.verify nếu token ko hợp lệ or hết hạn throw ra error

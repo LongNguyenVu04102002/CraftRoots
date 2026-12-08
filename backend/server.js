@@ -32,7 +32,8 @@ app.use(express.urlencoded({ extended: true }));
 
 // 2. Static uploads
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
+// 2.1 Ảnh dữ liệu mẫu(Kiểm tra folder uploads trước, ko có => static thứ 2)
+app.use("/uploads", express.static(path.join(__dirname, "seeds", "images")));
 // 3. AUTH
 const authRoutes = require("./routes/authRoutes");
 app.use("/api/auth", authRoutes);

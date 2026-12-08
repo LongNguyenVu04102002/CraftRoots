@@ -2,7 +2,7 @@
 // Khai báo URL và trang tương ứng; sau này bổ sung bảo vệ route theo vai trò.
 
 import { Routes, Route, Navigate } from "react-router-dom";
-
+import GuestRoute from "../components/GuestRoute";
 import ProtectedRoute from "../components/ProtectedRoute";
 import AdminLayout from "../layouts/AdminLayout";
 
@@ -67,8 +67,13 @@ const AppRoutes = () => {
       <Route path="/" element={<Navigate to="/login" replace />} />
       {/* 1. Authentication */}
       <Route element={<AuthLayout />}>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        {/* Chỉ cho phép khách truy cập */}
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
+
+        {/* Khôi phục mật khẩu */}
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
       </Route>

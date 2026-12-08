@@ -16,58 +16,114 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = sessionStorage.getItem("token");
 
+  // Ngăn request retry bị ghi đè bằng token của phiên khác
+  if (
+    config._retry &&
+    (!token || config.headers.Authorization !== `Bearer ${token}`)
+  ) {
+    const error = new Error("Phiên đăng nhập đã thay đổi");
+    error.status = 409;
+    error.code = "AUTH_CHANGED";
+    throw error;
+  }
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
   return config;
 });
+// Thông báo phiên đăng nhập không còn hợp lệ
+const notifySessionInvalidated = (code) => {
+  sessionStorage.removeItem("token");
 
+  window.dispatchEvent(
+    new CustomEvent("craftroots:session-invalidated", {
+      detail: { code },
+    }),
+  );
+};
 //2. REPONSE INTERCEPTOR
 //  api.interceptors.response là đoạn code xử lý response hoặc lỗi sau khi request được thực hiện.
 api.interceptors.response.use(
-  (response) => response, //Request thành công trả response
-  //Nếu request lỗi
-  async (error) => {
-    const originalRequest = error.config; //config chứa method, url
-    const status = error.response?.status; // dấu ?. giúp ko gặp lỗi đọc undefined(mất mạng)
-    //(Phần thêm) Nhận diện tài khoản bị khóa hoặc vô hiệu hóa
-    if (status === 403 && error.response?.data?.code === "ACCOUNT_INACTIVE") {
-      // Xóa Access Token cũ
-      sessionStorage.removeItem("token");
+  (response) => response,
 
-      // Thông báo cho AuthContext
-      window.dispatchEvent(new Event("craftroots:account-inactive"));
+  async (error) => {
+    const originalRequest = error.config;
+    const status = error.response?.status;
+    const code = error.response?.data?.code;
+
+    //1. Lấy Access Token đã gửi trong request ban đầu
+    const authorization = originalRequest?.headers?.Authorization;
+
+    const sentToken = authorization?.startsWith("Bearer ")
+      ? authorization.slice(7)
+      : null;
+
+    //2. Bỏ qua lỗi từ request thuộc phiên đăng nhập cũ
+    if (
+      originalRequest?.requiresAuth &&
+      sentToken !== sessionStorage.getItem("token")
+    ) {
+      const staleError = new Error("Phiên đăng nhập đã thay đổi");
+      staleError.status = 409;
+      staleError.code = "AUTH_CHANGED";
+
+      return Promise.reject(staleError);
+    }
+
+    //3. Xử lý tài khoản bị khóa hoặc vô hiệu hóa
+    if (status === 403 && code === "ACCOUNT_INACTIVE") {
+      if (sentToken && sessionStorage.getItem("token") === sentToken) {
+        sessionStorage.removeItem("token");
+
+        window.dispatchEvent(new Event("craftroots:account-inactive"));
+      }
 
       return Promise.reject(error);
     }
-    //Chỉ thử Refresh cho API được đánh dấu cần xác thực
+
+    //4. Chỉ refresh khi Access Token hết hạn
     if (
-      status === 401 && //backend từ chối xác thực
-      originalRequest?.requiresAuth && //API được đánh dấu cần xác thực
-      !originalRequest._retry // này là cờ tự thêm để tránh lặp vô hạn khi Refresh Token hết hạn
+      status === 401 &&
+      code === "TOKEN_EXPIRED" &&
+      originalRequest?.requiresAuth &&
+      sentToken &&
+      !originalRequest._retry
     ) {
-      //Request đã bắt đầu thử refresh token, đánh dấu cờ để tránh lặp vô hạn
       originalRequest._retry = true;
 
       try {
-        // trường hợp refresh token thành công
-        //gọi API refresh token để lấy access token mới
-        const newToken = await refreshAccessToken();
+        const newToken = await refreshAccessToken(sentToken);
 
-        originalRequest.headers.Authorization = `Bearer ${newToken}`; //Gắn token mới vào request cũ
-        return api(originalRequest); //Gửi lại request ban đầu khi đã nhận Access Token mới
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+
+        // Gửi lại request ban đầu
+        return api(originalRequest);
       } catch (refreshError) {
-        //refresh token thất bại throw lỗi ở authService.js Backend
-        if (refreshError.status === 401) {
-          //Refresh Token hết hạn or bị thu hồi
-          sessionStorage.removeItem("token"); //Xóa Access Token cũ
+        if (
+          refreshError.status === 401 &&
+          sessionStorage.getItem("token") === sentToken
+        ) {
+          notifySessionInvalidated(refreshError.code || "SESSION_INVALIDATED");
         }
-        return Promise.reject(refreshError); //Đẩy lỗi ra ngoài để React xử lý
+
+        return Promise.reject(refreshError);
       }
     }
-    //Chuẩn hóa lỗi để React xử lý
-    error.status = status;
+
+    //5. Xử lý các lỗi 401 không thể khôi phục bằng refresh
+    if (
+      status === 401 &&
+      originalRequest?.requiresAuth &&
+      sentToken &&
+      sessionStorage.getItem("token") === sentToken
+    ) {
+      notifySessionInvalidated(code || "SESSION_INVALIDATED");
+    }
+    //6. Chuẩn hóa lỗi để React xử lý
+    error.status = status ?? error.status;
+    error.code = code ?? error.code;
     error.message = error.response?.data?.message || error.message;
 
     return Promise.reject(error);

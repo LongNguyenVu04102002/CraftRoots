@@ -318,7 +318,14 @@ const Register = () => {
       <footer className="auth-footer">
         <p>
           Đã có tài khoản?{" "}
-          <Link className="auth-link" to="/login">
+          <Link
+            className="auth-link"
+            to="/login"
+            onClick={(event) => {
+              if (loading) event.preventDefault();
+            }}
+            aria-disabled={loading}
+          >
             Đăng nhập
           </Link>
         </p>

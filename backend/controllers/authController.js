@@ -5,6 +5,7 @@ const jwt = require("jsonwebtoken");
 //Module có sẵn của Node.js, tạo chuỗi token ngẫu nhiên và băm token
 const crypto = require("crypto");
 const RefreshToken = require("../models/RefreshToken");
+const mongoose = require("mongoose");
 // import validation từ services
 const {
   validateRegister,
@@ -136,14 +137,7 @@ const login = async (req, res) => {
         message: "Tài khoản không được phép đăng nhập",
       });
     }
-    //7. Tạo JWT 3 tham số jwt.sign(payload, secretOrPrivateKey, options);
-    //Tạo accessToken
-    const accessToken = jwt.sign(
-      { userId: user._id.toString(), authVersion: user.authVersion ?? 0 }, //dữ liệu muốn chứa trong token, cần chuyển toString vì _id là kiểu ObjectId
-      process.env.JWT_SECRET, //khóa bí mật dùng để ký token,
-      { expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || "15m" }, //option tùy chọn chọn số ngày sống của token 1d = 1 day, 15m = 15minutes, 1h = 1 hour
-      //Chưa đưa ROLE vào để middleware có thể lấy quyền mới nhất từ MongoDB, tránh phụ thuộc vào role cũ trong JWT
-    );
+
     //8. Cập nhật thời gian đăng nhập gần nhất (user.lastLoginAt đã set trong model)
     user.lastLoginAt = new Date();
     await user.save();
@@ -160,13 +154,46 @@ const login = async (req, res) => {
       ? 7 * 24 * 60 * 60 * 1000
       : 8 * 60 * 60 * 1000; //tinh bang mili giay
     const expiresAt = new Date(Date.now() + refreshMaxAge);
-    //Lưu thông tin Refresh Token vào MongoDB
-    await RefreshToken.create({
+    //Lưu phiên đăng nhập(sid) vào MongoDB
+    const session = await RefreshToken.create({
       userId: user._id,
       tokenHash: tokenHash,
       expiresAt: expiresAt,
       authVersion: user.authVersion ?? 0,
     });
+    //Tạo Access Token liên kết với phiên đăng nhập(sid)
+    const accessToken = jwt.sign(
+      {
+        userId: user._id.toString(),
+        authVersion: user.authVersion ?? 0,
+        sid: session._id.toString(),
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || "15m" },
+    );
+    // Thu hồi phiên đăng nhập cũ của trình duyệt
+    const oldRefreshToken = req.cookies?.refreshToken;
+
+    if (typeof oldRefreshToken === "string" && oldRefreshToken) {
+      // Băm Refresh Token cũ để tìm trong MongoDB
+      const oldTokenHash = crypto
+        .createHash("sha256")
+        .update(oldRefreshToken)
+        .digest("hex");
+
+      // Thu hồi đúng phiên đăng nhập cũ
+      await RefreshToken.updateOne(
+        {
+          tokenHash: oldTokenHash,
+          revokedAt: null,
+        },
+        {
+          $set: {
+            revokedAt: new Date(),
+          },
+        },
+      );
+    }
     //Gửi Refresh Token về trình duyệt(client) qua cookie
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true, //JS Frontend ko thể đọc trực tiếp qua cookie (document.cookie="" rỗng)
@@ -249,9 +276,46 @@ const refreshAccessToken = async (req, res) => {
         message: "Phiên đăng nhập không còn hợp lệ",
       });
     }
+    // Kiểm tra Access Token cũ nếu Frontend gửi lên
+    const authHeader = req.headers.authorization;
+    if (authHeader !== undefined) {
+      let decoded;
+      try {
+        if (!authHeader.startsWith("Bearer ")) {
+          throw new Error("Authorization không hợp lệ");
+        }
+        const oldAccessToken = authHeader.slice(7); // Cắt phần "Bearer "
+        decoded = jwt.verify(oldAccessToken, process.env.JWT_SECRET, {
+          algorithms: ["HS256"],
+          ignoreExpiration: true,
+        });
+      } catch (error) {
+        return res.status(401).json({
+          success: false,
+          code: "SESSION_INVALIDATED",
+          message: "Access Token cũ không hợp lệ",
+        });
+      }
+      // Kiểm tra Access Token và Refresh Token thuộc cùng phiên
+      if (
+        decoded.sid !== storedToken._id.toString() ||
+        decoded.userId !== user._id.toString() ||
+        (decoded.authVersion ?? 0) !== (user.authVersion ?? 0)
+      ) {
+        return res.status(401).json({
+          success: false,
+          code: "SESSION_MISMATCH",
+          message: "Phiên đăng nhập đã thay đổi",
+        });
+      }
+    }
     //5. Tạo Access Token mới
     const accessToken = jwt.sign(
-      { userId: user._id.toString(), authVersion: user.authVersion ?? 0 }, //payload
+      {
+        userId: user._id.toString(),
+        authVersion: user.authVersion ?? 0,
+        sid: storedToken._id.toString(), // xác thực phiên
+      }, //payload
       process.env.JWT_SECRET, //chu ky or JWT_SECRET
       { expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || "15m" }, //Thời gian sống
     );
@@ -270,22 +334,78 @@ const refreshAccessToken = async (req, res) => {
 
 const logout = async (req, res) => {
   try {
-    //vì logout nên ta phải thu hồi refresh token tránh dùng refresh token để vào lại
-    //1. Lấy Refresh Token từ cookie
+    //1. Lấy Access Token từ Authorization Header
+    const authHeader = req.headers.authorization;
+
+    let decoded;
+
+    try {
+      if (typeof authHeader !== "string" || !authHeader.startsWith("Bearer ")) {
+        throw new Error("Access Token không hợp lệ");
+      }
+
+      decoded = jwt.verify(authHeader.slice(7), process.env.JWT_SECRET, {
+        algorithms: ["HS256"],
+        ignoreExpiration: true,
+      });
+    } catch {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_INVALIDATED",
+        message: "Không thể xác định phiên đăng nhập",
+      });
+    }
+
+    //2. Kiểm tra định danh phiên và tài khoản
+    if (
+      typeof decoded.sid !== "string" ||
+      !mongoose.Types.ObjectId.isValid(decoded.sid) ||
+      typeof decoded.userId !== "string" ||
+      !mongoose.Types.ObjectId.isValid(decoded.userId)
+    ) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_INVALIDATED",
+        message: "Phiên đăng nhập không hợp lệ",
+      });
+    }
+
+    //3. Tìm phiên thuộc Access Token
+    const session = await RefreshToken.findOne({
+      _id: decoded.sid,
+      userId: decoded.userId,
+    });
+
+    //4. Kiểm tra Refresh Token Cookie hiện tại
     const refreshToken = req.cookies?.refreshToken;
-    //2. Nếu có thì thu hồi trong DB
+
     if (refreshToken) {
-      //Băm Refresh Token để so sánh trong DB
       const tokenHash = crypto
         .createHash("sha256")
         .update(refreshToken)
         .digest("hex");
-      //3. Cập nhật trạng thái thu hồi
-      await RefreshToken.updateOne(
-        { tokenHash: tokenHash, revokedAt: null },
-        { $set: { revokedAt: new Date() } }, // thu hồi ngay hiện tại => API Refresh sẽ ko tìm thấy token hợp lệ nữa=> Ko thể tạo Access Token mới
-      );
+
+      // Cookie đang thuộc một phiên đăng nhập khác
+      if (!session || session.tokenHash !== tokenHash) {
+        return res.status(409).json({
+          success: false,
+          code: "SESSION_MISMATCH",
+          message: "Phiên đăng nhập đã thay đổi",
+        });
+      }
     }
+
+    //5. Thu hồi đúng phiên đăng nhập
+    await RefreshToken.updateOne(
+      {
+        _id: decoded.sid,
+        userId: decoded.userId,
+        revokedAt: null,
+      },
+      {
+        $set: { revokedAt: new Date() },
+      },
+    );
     //4. Xóa cookie ở trình duyệt
     res.clearCookie("refreshToken", {
       // cần các thuộc tính phải phù hợp với lúc tạo mới tìm đc như path,...

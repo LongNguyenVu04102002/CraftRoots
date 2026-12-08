@@ -186,7 +186,14 @@ const Login = () => {
       <footer className="auth-footer">
         <p>
           Chưa có tài khoản?{" "}
-          <Link className="auth-link" to="/register">
+          <Link
+            className="auth-link"
+            to="/register"
+            onClick={(event) => {
+              if (loading) event.preventDefault();
+            }}
+            aria-disabled={loading}
+          >
             Đăng ký
           </Link>
         </p>

@@ -448,3 +448,150 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+/* =====================================================
+   7. AUTH LAYOUT — MOTION FOR REACT
+   ===================================================== */
+
+/* Nội dung bên trong Brand Panel */
+.auth-layout .auth-brand-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+}
+
+/* =====================================================
+   8. DESKTOP
+   ===================================================== */
+/* Không sử dụng lớp nền riêng trên mobile */
+.auth-layout .auth-brand-surface {
+  display: none;
+}
+@media (min-width: 901px) {
+  /* Khung cố định, không thay đổi khi chuyển form */
+  .auth-layout .auth-shell {
+    position: relative;
+    display: block;
+
+    height: clamp(600px, calc(100dvh - 64px), 760px);
+    min-height: 0;
+
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* Panel thương hiệu được điều khiển bởi Motion */
+  .auth-layout .auth-brand-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    width: 50%;
+    height: 100%;
+
+    padding: 0;
+    background: none;
+
+    z-index: 3;
+    isolation: isolate;
+
+    pointer-events: none;
+  }
+
+  /* Lớp nền được Motion điều khiển bằng clip-path */
+  .auth-layout .auth-brand-surface {
+    display: block;
+    position: absolute;
+    inset: 0;
+
+    background:
+      radial-gradient(ellipse at 55% 36%, #62402b, transparent 65%),
+      linear-gradient(145deg, #382419, #2c1b13);
+
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Nội dung thương hiệu không bị nghiêng */
+  .auth-layout .auth-brand-inner {
+    height: 100%;
+    padding: 36px clamp(40px, 5vw, 64px);
+  }
+
+  /* Form mặc định nằm bên phải */
+  .auth-layout .auth-content {
+    position: absolute;
+    top: 0;
+    right: 0;
+
+    width: 50%;
+    height: 100%;
+    min-height: 0;
+
+    align-items: flex-start;
+
+    /* Chừa khoảng cách an toàn với panel nghiêng */
+    padding: 32px 36px 32px 58px;
+  }
+
+  /* Form Register nằm bên trái */
+  .auth-layout .auth-content.auth-content-left {
+    right: auto;
+    left: 0;
+
+    padding: 32px 58px 32px 36px;
+  }
+
+  /* Căn giữa form và cho phép cuộn khi cần */
+  .auth-layout .auth-content-inner {
+    margin-block: auto;
+
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+
+    padding: 4px;
+  }
+}
+
+/* =====================================================
+   9. RESPONSIVE — MOBILE VÀ TABLET
+   ===================================================== */
+
+@media (max-width: 900px) {
+  .auth-layout .auth-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    max-width: 480px;
+    height: auto;
+    min-height: 0;
+  }
+
+  .auth-layout .auth-brand-panel {
+    position: relative;
+    width: 100%;
+    padding: 22px 26px;
+  }
+
+  .auth-layout .auth-brand-inner {
+    gap: 0;
+  }
+
+  /* Ưu tiên không gian nhập liệu trên màn hình nhỏ */
+  .auth-layout .auth-brand-copy,
+  .auth-layout .auth-brand-footer,
+  .auth-layout .auth-brand-art {
+    display: none;
+  }
+
+  .auth-layout .auth-content {
+    position: relative;
+    width: 100%;
+    padding: 30px 26px;
+  }
+}

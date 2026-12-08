@@ -41,36 +41,66 @@ const registerUser = async (values) => {
 };
 
 //3. Làm mới Access Token
-const refreshAccessToken = async () => {
+const refreshAccessToken = async (
+  oldToken = sessionStorage.getItem("token"),
+) => {
+  // Không refresh nếu phiên trong tab đã thay đổi
+  if (sessionStorage.getItem("token") !== oldToken) {
+    const error = new Error("Phiên đăng nhập đã thay đổi");
+    error.status = 409;
+    error.code = "AUTH_CHANGED";
+    throw error;
+  }
+
   const response = await fetch(`${API_URL}/refresh`, {
     method: "POST",
-    credentials: "include", //browser tự gửi Refresh Token trong cookie lên backend
+    credentials: "include",
+    headers: oldToken ? { Authorization: `Bearer ${oldToken}` } : {},
   });
 
   const result = await response.json();
+
   if (!response.ok || !result.data?.token) {
     const error = new Error(result.message || "Không thể làm mới Access Token");
+
     error.status = response.status;
+    error.code = result.code;
     throw error;
   }
-  //Lưu Access Token mới
-  const newToken = result.data.token; // Access Token mới do Backend tạo trả về
-  sessionStorage.setItem("token", newToken); //Ghi đè Access Token cũ bằng token mới
-  // Refresh Token ko bị thay đổi ở hiện tại vì chưa triển khai Refresh Token Rotation
+
+  // Kiểm tra lại trước khi lưu Access Token mới
+  if (sessionStorage.getItem("token") !== oldToken) {
+    const error = new Error("Phiên đăng nhập đã thay đổi");
+    error.status = 409;
+    error.code = "AUTH_CHANGED";
+    throw error;
+  }
+
+  const newToken = result.data.token;
+  sessionStorage.setItem("token", newToken);
+
   return newToken;
 };
 
 //4. Gọi API đăng xuất
-const logoutUser = async () => {
+const logoutUser = async (token = sessionStorage.getItem("token")) => {
   const response = await fetch(`${API_URL}/logout`, {
     method: "POST",
     credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
 
   const result = await response.json();
+
   if (!response.ok) {
-    throw new Error(result.message || "Đăng xuất thất bại");
+    const error = new Error(result.message || "Đăng xuất thất bại");
+
+    error.status = response.status;
+    error.code = result.code;
+
+    throw error;
   }
+
   return result;
 };
 

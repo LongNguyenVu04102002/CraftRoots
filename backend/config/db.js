@@ -8,7 +8,7 @@ dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const mongoose = require("mongoose");
 
-const connectDB = async () => {
+const connectDB = async (uri = process.env.MONGO_URI, options = {}) => {
   try {
     // Kiểm tra có chuỗi kết nối MongoDB hay chưa
     if (!process.env.MONGO_URI) {
@@ -16,13 +16,12 @@ const connectDB = async () => {
     }
 
     // Kết nối MongoDB
-    await mongoose.connect(process.env.MONGO_URI);
+    await mongoose.connect(uri, options);
 
     console.log("=================================");
     console.log("MongoDB connected successfully!");
     console.log("Database:", mongoose.connection.name);
     console.log("=================================");
-
   } catch (error) {
     console.error("MongoDB connection failed:", error.message);
 
