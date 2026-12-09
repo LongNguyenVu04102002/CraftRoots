@@ -15,7 +15,7 @@ const path = require("path");
 const cookieParser = require("cookie-parser");
 
 const connectDB = require("./config/db");
-
+const Artisan = require("./models/Artisan");
 const app = express();
 
 // 1. Middleware
@@ -124,6 +124,7 @@ app.get("/api/health", (req, res) => {
 const startServer = async () => {
   try {
     await connectDB();
+    await Artisan.init();
 
     const PORT = process.env.PORT || 5000;
 

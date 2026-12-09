@@ -1,9 +1,33 @@
+const mongoose = require("mongoose");
+
 const User = require("../models/User");
+const Artisan = require("../models/Artisan");
+
 const {
   validateArtisanApplication,
   validateReviewArtisanApplication,
 } = require("../services/validationService");
 
+const { createOrRestoreArtisanProfile } = require("../services/artisanService");
+// Kiểm tra tài khoản hiện đang bị thu hồi quyền nghệ nhân
+const hasRevokedArtisanAccess = (user) => {
+  return (
+    user.role === "USER" &&
+    Boolean(
+      user.artisanRevokedAt ||
+      user.artisanAccess?.source ||
+      user.artisanAccess?.grantedAt ||
+      user.artisanApplication?.status === "APPROVED",
+    )
+  );
+};
+
+// Điều kiện tài khoản chưa từng được cấp quyền nghệ nhân
+const neverGrantedArtisanFilter = {
+  artisanRevokedAt: null,
+  "artisanAccess.source": null,
+  "artisanAccess.grantedAt": null,
+};
 //USER: gửi đơn đăng ký thành ARTISAN
 const applyForArtisan = async (req, res) => {
   try {
@@ -27,13 +51,15 @@ const applyForArtisan = async (req, res) => {
         _id: userId,
         role: "USER",
         accountStatus: "ACTIVE",
-        // Chỉ cho phép gửi lần đầu hoặc gửi lại khi bị từ chối
+        //Chặn người từng bị thu hồi quyền
+        ...neverGrantedArtisanFilter,
         $or: [
           {
             "artisanApplication.status": {
               $in: ["NOT_REQUESTED", "REJECTED"],
             },
           },
+          // hỗ trợ dữ liệu cũ chưa có field status
           {
             "artisanApplication.status": {
               $exists: false,
@@ -63,6 +89,18 @@ const applyForArtisan = async (req, res) => {
     ).select("fullName email role artisanApplication");
     // 6. Không tìm thấy tài khoản đủ điều kiện
     if (!updatedUser) {
+      const currentUser = await User.findById(userId)
+        .select("role artisanRevokedAt artisanAccess artisanApplication.status")
+        .lean();
+      // Tài khoản đã bị thu hồi quyền nghệ nhân
+      if (currentUser && hasRevokedArtisanAccess(currentUser)) {
+        return res.status(409).json({
+          success: false,
+          code: "ARTISAN_ACCESS_REVOKED",
+          message:
+            "Bạn đã bị thu hồi quyền nghệ nhân. Vui lòng liên hệ quản trị viên để được xem xét cấp lại quyền.",
+        });
+      }
       return res.status(409).json({
         success: false,
         message:
@@ -86,6 +124,7 @@ const applyForArtisan = async (req, res) => {
     });
   }
 };
+
 // USER: Xem trạng thái đơn đăng ký nghệ nhân của mình
 const getMyArtisanApplication = async (req, res) => {
   try {
@@ -99,6 +138,9 @@ const getMyArtisanApplication = async (req, res) => {
       message: "Lấy thông tin đơn đăng ký thành công",
       data: {
         role: user.role,
+
+        isArtisanRevoked: hasRevokedArtisanAccess(user),
+        artisanRevokedAt: user.artisanRevokedAt ?? null,
 
         artisanApplication: application || {
           status: "NOT_REQUESTED",
@@ -140,7 +182,9 @@ const updateArtisanProfile = async (req, res) => {
         $set: {
           "artisanApplication.introduction": introduction.trim(),
           "artisanApplication.experienceYears": experienceYears,
-          "artisanApplication.evidenceUrls": evidenceUrls.map((url) => url.trim()),
+          "artisanApplication.evidenceUrls": evidenceUrls.map((url) =>
+            url.trim(),
+          ),
         },
       },
       { new: true, runValidators: true },
@@ -149,7 +193,8 @@ const updateArtisanProfile = async (req, res) => {
     if (!updatedUser) {
       return res.status(409).json({
         success: false,
-        message: "Chỉ nghệ nhân đã được duyệt hồ sơ mới có thể cập nhật hồ sơ nghề",
+        message:
+          "Chỉ nghệ nhân đã được duyệt hồ sơ mới có thể cập nhật hồ sơ nghề",
       });
     }
 
@@ -160,7 +205,10 @@ const updateArtisanProfile = async (req, res) => {
     });
   } catch (error) {
     console.error("Update Artisan Profile Error:", error);
-    return res.status(500).json({ success: false, message: "Lỗi server khi cập nhật hồ sơ nghệ nhân" });
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi server khi cập nhật hồ sơ nghệ nhân",
+    });
   }
 };
 
@@ -276,24 +324,55 @@ const reviewArtisanApplication = async (req, res) => {
         grantNote: reviewNote.trim(),
       };
     }
-    // 6. Cập nhật có điều kiện
-    const updatedUser = await User.findOneAndUpdate(
-      {
-        _id: userId,
-        role: "USER",
-        accountStatus: "ACTIVE",
-        "artisanApplication.status": "PENDING",
-      },
-      {
-        $set: updates,
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
-    ).select(
-      "fullName email role accountStatus artisanApplication artisanAccess",
-    );
+    // 6. Cập nhật User và Artisan trong cùng Transaction
+    let updatedUser = null;
+
+    await mongoose.connection.transaction(async (session) => {
+      // 6.1. Cập nhật tài khoản và trạng thái đơn
+      updatedUser = await User.findOneAndUpdate(
+        {
+          _id: userId,
+          role: "USER",
+          accountStatus: "ACTIVE",
+          "artisanApplication.status": "PENDING",
+
+          // Không được cấp lại quyền thông qua duyệt đơn
+          ...(decision === "APPROVED" ? neverGrantedArtisanFilter : {}),
+        },
+        {
+          $set: updates,
+        },
+        {
+          new: true,
+          runValidators: true,
+          session,
+        },
+      ).select(
+        "fullName email avatarUrl role accountStatus artisanApplication artisanAccess",
+      );
+
+      // Không tìm thấy tài khoản đủ điều kiện
+      if (!updatedUser) return;
+
+      // 6.2. Chỉ tạo hồ sơ Artisan khi duyệt đơn
+      if (decision === "APPROVED") {
+        const existingProfile = await Artisan.exists({
+          userId: updatedUser._id,
+        }).session(session);
+
+        if (existingProfile) {
+          const error = new Error(
+            "Tài khoản đã có hồ sơ nghệ nhân. Vui lòng sử dụng chức năng cấp lại quyền",
+          );
+
+          error.code = "ARTISAN_PROFILE_EXISTS";
+          throw error;
+        }
+
+        // Tạo hồ sơ Artisan trong cùng Transaction
+        await createOrRestoreArtisanProfile(updatedUser, session);
+      }
+    });
     //7. Không cập nhật được
     if (!updatedUser) {
       const exists = await User.exists({ _id: userId });
@@ -321,6 +400,13 @@ const reviewArtisanApplication = async (req, res) => {
       },
     });
   } catch (error) {
+    // Tài khoản đã có hồ sơ nghệ nhân
+    if (error.code === "ARTISAN_PROFILE_EXISTS") {
+      return res.status(409).json({
+        success: false,
+        message: error.message,
+      });
+    }
     console.error("Review Artisan Application Error:", error);
 
     return res.status(500).json({

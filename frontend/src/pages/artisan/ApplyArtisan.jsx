@@ -54,6 +54,7 @@ const ApplyArtisan = () => {
   const artisanAccess = applicationInfo?.artisanAccess ?? null;
 
   const currentRole = applicationInfo?.role;
+  const isArtisanRevoked = applicationInfo?.isArtisanRevoked === true;
 
   //c. State quản lý quá trình gọi API
   const [loading, setLoading] = useState(true);
@@ -95,6 +96,7 @@ const ApplyArtisan = () => {
         // Thoát chế độ chỉnh sửa nếu không còn đủ điều kiện
         if (
           data.role !== "USER" ||
+          data.isArtisanRevoked ||
           data.artisanApplication?.status !== "REJECTED"
         ) {
           setIsEditingRejected(false);
@@ -102,6 +104,7 @@ const ApplyArtisan = () => {
         // Không giữ lỗi gửi đơn cũ khi đã chuyển sang giao diện trạng thái
         if (
           data.role !== "USER" ||
+          data.isArtisanRevoked ||
           !["NOT_REQUESTED", "REJECTED"].includes(
             data.artisanApplication.status,
           )
@@ -152,12 +155,7 @@ const ApplyArtisan = () => {
   // Mở Form chỉnh sửa đơn bị từ chối
   const handleEditRejected = () => {
     // 1. Kiểm tra điều kiện
-    if (
-      currentRole !== "USER" ||
-      application?.status !== "REJECTED" ||
-      submitting ||
-      loading
-    ) {
+    if (!canEditRejected || submitting || loading) {
       return;
     }
 
@@ -318,21 +316,16 @@ const ApplyArtisan = () => {
   const showGrantedAccess =
     currentRole === "ARTISAN" && (isDirectGrant || !isApproved);
 
-  //3. Đã được duyệt đơn nhưng hiện không còn quyền
-  const isRevokedApplication = currentRole === "USER" && isApproved;
+  //3. Kiểm tra quyền chỉnh sửa đơn
+  const canEditRejected =
+    currentRole === "USER" && !isArtisanRevoked && isRejected;
 
-  //4. Từng được cấp quyền trực tiếp nhưng đã mất quyền
-  const isRevokedDirect =
-    currentRole === "USER" && isDirectGrant && !isApproved;
-
-  //5. Kiểm tra quyền chỉnh sửa đơn
-  const canEditRejected = currentRole === "USER" && isRejected;
-
-  //6. Kiểm tra điều kiện hiển thị Form
+  //4. Kiểm tra điều kiện hiển thị Form
   const showApplicationForm =
     currentRole === "USER" &&
+    !isArtisanRevoked &&
     (status === "NOT_REQUESTED" || (canEditRejected && isEditingRejected));
-  //6. Tên trạng thái hiển thị trên giao diện
+  //5. Tên trạng thái hiển thị trên giao diện
   const statusLabels = {
     NOT_REQUESTED: "Chưa đăng ký",
     PENDING: "Đang chờ xét duyệt",
@@ -426,16 +419,6 @@ const ApplyArtisan = () => {
 
         {/* CỘT PHẢI */}
         <div className="apply-artisan-card">
-          {/* Quyền cấp trực tiếp trước đây không còn hiệu lực */}
-          {!loading && !error && isRevokedDirect && (
-            <div className="apply-artisan-review-note revoked">
-              <h3>Thông tin quyền nghệ nhân</h3>
-              <p>
-                Quyền nghệ nhân được cấp trực tiếp trước đây không còn hiệu lực.
-                Bạn hiện đang có vai trò USER.
-              </p>
-            </div>
-          )}
           {/* TRƯỜNG HỢP 1: Đang tải dữ liệu */}
           {loading ? (
             <p>Đang tải thông tin đơn đăng ký...</p>
@@ -687,7 +670,7 @@ const ApplyArtisan = () => {
                 Kiểm tra trạng thái
               </button>
             </div>
-          ) : status === "PENDING" ? (
+          ) : status === "PENDING" && !isArtisanRevoked ? (
             /* TRƯỜNG HỢP 5: Đang chờ xét duyệt */
             <div className="apply-artisan-status">
               {/* Icon trạng thái */}
@@ -722,20 +705,20 @@ const ApplyArtisan = () => {
                 Kiểm tra trạng thái
               </button>
             </div>
-          ) : isApproved || isRejected ? (
+          ) : isArtisanRevoked || isApproved || isRejected ? (
             /* TRƯỜNG HỢP 6: Kết quả xét duyệt hoặc thu hồi quyền */
             <div className="apply-artisan-status">
               {/* 1. Icon trạng thái */}
               <div
                 className={`apply-artisan-status-icon ${
-                  isRevokedApplication
+                  isArtisanRevoked
                     ? "pending"
                     : isApproved
                       ? "approved"
                       : "rejected"
                 }`}
               >
-                {isRevokedApplication ? (
+                {isArtisanRevoked ? (
                   <ShieldAlert size={38} />
                 ) : isApproved ? (
                   <CircleCheck size={38} />
@@ -746,7 +729,7 @@ const ApplyArtisan = () => {
 
               {/* 2. Tiêu đề */}
               <h2 className="apply-artisan-status-title">
-                {isRevokedApplication
+                {isArtisanRevoked
                   ? "Quyền nghệ nhân đã bị thu hồi"
                   : isApproved
                     ? "Đơn đăng ký đã được phê duyệt"
@@ -755,26 +738,28 @@ const ApplyArtisan = () => {
 
               {/* 3. Mô tả */}
               <p className="apply-artisan-status-description">
-                {isRevokedApplication
-                  ? "Hồ sơ đăng ký trước đây của bạn đã được phê duyệt. Tuy nhiên, hiện tại bạn chỉ có quyền sử dụng hệ thống với vai trò người dùng thông thường."
+                {isArtisanRevoked
+                  ? "Quyền nghệ nhân của bạn đã bị thu hồi. Bạn không thể gửi lại đơn đăng ký. Vui lòng liên hệ quản trị viên để được xem xét cấp lại quyền."
                   : isApproved
                     ? "Chúc mừng! Hồ sơ đăng ký nghệ nhân của bạn đã được quản trị viên chấp thuận."
                     : "Bạn có thể bổ sung thông tin theo phản hồi của quản trị viên và gửi lại đơn."}
               </p>
 
               {/* Quyền hiện tại khác với kết quả xét duyệt cũ */}
-              {isRevokedApplication && (
+              {isArtisanRevoked && (
                 <p className="apply-artisan-status-description">
                   Vai trò hiện tại: <strong>USER</strong>
                 </p>
               )}
 
-              {/* 4. Tiến trình xét duyệt */}
-              <ApplicationTimeline status={status} />
-
-              {/* 4.1. Thông tin hồ sơ đã gửi */}
-              <ApplicationDetails application={application} />
-
+              {(isApproved || isRejected) && (
+                <>
+                  {/* 4. Tiến trình xét duyệt */}
+                  <ApplicationTimeline status={status} />
+                  {/* 4.1. Thông tin hồ sơ đã gửi */}
+                  <ApplicationDetails application={application} />
+                </>
+              )}
               {/* 5. Phản hồi của quản trị viên */}
               {(application?.reviewNote || isRejected) && (
                 <div

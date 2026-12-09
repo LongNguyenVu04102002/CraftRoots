@@ -2,19 +2,24 @@
 // cho phép người dùng xem, chỉnh sửa hồ sơ: họ tên, số điện thoại, ảnh đại diện
 // sử dụng userController.js, userRoutes.js, userService.js
 // gửi đơn trở thành nghệ nhân và xử lý đơn đăng ký (phối hợp Admin).
+const mongoose = require("mongoose");
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const {
   validateUpdateProfile,
   validateChangePassword,
 } = require("../services/validationService");
+const {
+  createOrRestoreArtisanProfile,
+  suspendArtisanProfile,
+} = require("../services/artisanService");
 const RefreshToken = require("../models/RefreshToken");
 //phần xử lý upload ảnh
 const fs = require("fs/promises"); //tạo thư mục, xóa file
 const path = require("path"); //ghép path
 const { randomUUID } = require("crypto"); //tạo tên ngẫu nhiên
 const sharp = require("sharp"); //kiểm tra, resize và chuyển định dạng hình ảnh
-
+const RULES = require("../constants/validationRules");
 //Lấy thông tin tài khoản
 const getMe = (req, res) => {
   //đã qua middleware authenticate nên req.user đã có thông tin user
@@ -645,10 +650,13 @@ const changeUserRole = async (req, res) => {
       const isDirectGrant = applicationStatus !== "APPROVED";
 
       //10.4. Validate ghi chú cấp quyền
-      if (typeof grantNote !== "string" || grantNote.trim().length > 500) {
+      if (
+        typeof grantNote !== "string" ||
+        grantNote.trim().length > RULES.GRANT_NOTE_MAX_LENGTH
+      ) {
         return res.status(400).json({
           success: false,
-          message: "Ghi chú cấp quyền không được vượt quá 500 ký tự",
+          message: `Ghi chú cấp quyền không được vượt quá ${RULES.GRANT_NOTE_MAX_LENGTH} ký tự`,
         });
       }
 
@@ -670,6 +678,10 @@ const changeUserRole = async (req, res) => {
 
         grantNote: grantNote.trim(),
       };
+    }
+    //10.7. Lưu thời điểm thu hồi quyền nghệ nhân
+    if (user.role === "ARTISAN" && newRole === "USER") {
+      updates.artisanRevokedAt = new Date();
     }
     //11. Tạo điều kiện cập nhật
     const updateFilter = {
@@ -701,19 +713,33 @@ const changeUserRole = async (req, res) => {
       }
     }
 
-    // Cập nhật dữ liệu trong MongoDB
-    const updatedUser = await User.findOneAndUpdate(
-      updateFilter,
-      {
-        $set: updates,
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
-    ).select(
-      "fullName email phone avatarUrl role accountStatus artisanApplication.status artisanAccess updatedAt",
-    );
+    // Cập nhật User và Artisan trong cùng Transaction
+    let updatedUser = null;
+    await mongoose.connection.transaction(async (session) => {
+      //1. Cập nhật Role và thông tin tài khoản
+      updatedUser = await User.findOneAndUpdate(
+        updateFilter,
+        { $set: updates },
+        { new: true, runValidators: true, session },
+      ).select(
+        "fullName email phone avatarUrl role accountStatus " +
+          "artisanApplication.status " +
+          "artisanApplication.introduction " +
+          "artisanApplication.experienceYears " +
+          "artisanAccess artisanRevokedAt updatedAt",
+      );
+      // 2. Tài khoản không còn đủ điều kiện cập nhật
+      if (!updatedUser) return;
+      // 3. Cấp hoặc khôi phục quyền nghệ nhân
+      if (newRole === "ARTISAN") {
+        await createOrRestoreArtisanProfile(updatedUser, session);
+      }
+      // 4. Thu hồi quyền nghệ nhân
+      else if (newRole === "USER") {
+        await suspendArtisanProfile(updatedUser._id, session);
+      }
+    });
+
     if (!updatedUser) {
       return res.status(409).json({
         success: false,

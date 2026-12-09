@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
 const { z } = require("zod");
-
+const RULES = require("../constants/validationRules");
 //I. Kiểm tra dữ liệu đăng ký
 const validateRegister = (data) => {
   const { fullName, email, password, confirmPassword, phone } = data || {};
@@ -16,11 +16,14 @@ const validateRegister = (data) => {
   )
     return "Vui lòng nhập đầy đủ thông tin bắt buộc";
   // Validate fullName
-  if (fullName.trim().length < 2 || fullName.trim().length > 50) {
-    return "Họ tên phải từ 2 đến 50 ký tự";
+  if (
+    fullName.trim().length < RULES.NAME_MIN_LENGTH ||
+    fullName.trim().length > RULES.NAME_MAX_LENGTH
+  ) {
+    return `Họ tên phải từ ${RULES.NAME_MIN_LENGTH} đến ${RULES.NAME_MAX_LENGTH} ký tự`;
   }
 
-  if (!/^[\p{L}\p{M}\s.'-]+$/u.test(fullName.trim())) {
+  if (!RULES.NAME_REGEX.test(fullName.trim())) {
     return "Họ tên không hợp lệ";
   }
   //Validate email format
@@ -68,10 +71,16 @@ const updateProfileSchema = z
     fullName: z
       .string()
       .trim()
-      .min(2, "Họ tên phải có ít nhất 2 ký tự")
-      .max(50, "Họ tên không được vượt quá 50 ký tự")
+      .min(
+        RULES.NAME_MIN_LENGTH,
+        `Họ tên phải có ít nhất ${RULES.NAME_MIN_LENGTH} ký tự`,
+      )
+      .max(
+        RULES.NAME_MAX_LENGTH,
+        `Họ tên không được vượt quá ${RULES.NAME_MAX_LENGTH} ký tự`,
+      )
       .regex(
-        /^[\p{L}\p{M}\s.'-]+$/u,
+        RULES.NAME_REGEX,
         "Họ tên không được chứa số hoặc ký tự đặc biệt không hợp lệ",
       )
       .optional(),
@@ -129,26 +138,33 @@ const validateArtisanApplication = (data) => {
   //2. Kiểm tra phần introduction
   if (
     typeof introduction !== "string" ||
-    introduction.trim().length < 20 ||
-    introduction.trim().length > 1000
+    introduction.trim().length < RULES.INTRODUCTION_MIN_LENGTH ||
+    introduction.trim().length > RULES.INTRODUCTION_MAX_LENGTH
   ) {
-    return "Phần giới thiệu phải có từ 20 đến 1000 ký tự";
+    return `Phần giới thiệu phải có từ ${RULES.INTRODUCTION_MIN_LENGTH} đến ${RULES.INTRODUCTION_MAX_LENGTH} ký tự`;
   }
   //3. Kiểm tra experienceYears
   if (
     !Number.isInteger(experienceYears) ||
-    experienceYears < 0 ||
-    experienceYears > 80
+    experienceYears < RULES.EXPERIENCE_MIN ||
+    experienceYears > RULES.EXPERIENCE_MAX
   ) {
     return "Số năm kinh nghiệm không hợp lệ, Vui lòng nhập lại!";
   }
   // 4. Kiểm tra evidenceUrls
-  if (!Array.isArray(evidenceUrls) || evidenceUrls.length > 5) {
-    return "Danh sách minh chứng không hợp lệ hoặc vượt quá 5 ảnh";
+  if (
+    !Array.isArray(evidenceUrls) ||
+    evidenceUrls.length > RULES.EVIDENCE_MAX_COUNT
+  ) {
+    return `Danh sách minh chứng không hợp lệ hoặc vượt quá ${RULES.EVIDENCE_MAX_COUNT} ảnh`;
   }
   //5. Kiểm tra từng đường dẫn ảnh
   for (const url of evidenceUrls) {
-    if (typeof url !== "string" || !url.trim() || url.length > 500) {
+    if (
+      typeof url !== "string" ||
+      !url.trim() ||
+      url.length > RULES.EVIDENCE_URL_MAX_LENGTH
+    ) {
       return "Đường dẫn minh chứng không hợp lệ";
     }
     try {
@@ -177,8 +193,11 @@ const validateReviewArtisanApplication = (data) => {
     return "Quyết định phải là APPROVED hoặc REJECTED";
   }
   // 3. Kiểm tra ghi chú của ADMIN
-  if (typeof reviewNote !== "string" || reviewNote.trim().length > 500) {
-    return "Ghi chú xét duyệt không được vượt quá 500 ký tự";
+  if (
+    typeof reviewNote !== "string" ||
+    reviewNote.trim().length > RULES.REVIEW_NOTE_MAX_LENGTH
+  ) {
+    return `Ghi chú xét duyệt không được vượt quá ${RULES.REVIEW_NOTE_MAX_LENGTH} ký tự`;
   }
   // 4. Nếu từ chối đơn thì bắt buộc ghi lý do
   if (decision === "REJECTED" && !reviewNote.trim()) {

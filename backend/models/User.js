@@ -3,7 +3,7 @@
 // trạng thái tài khoản và thông tin đăng ký trở thành nghệ nhân.
 
 const mongoose = require("mongoose");
-
+const RULES = require("../constants/validationRules");
 const artisanApplicationSchema = new mongoose.Schema({
   status: {
     type: String,
@@ -13,13 +13,13 @@ const artisanApplicationSchema = new mongoose.Schema({
   introduction: {
     type: String,
     trim: true,
-    maxlength: 1000,
+    maxlength: RULES.INTRODUCTION_MAX_LENGTH,
     default: "",
   },
   experienceYears: {
     type: Number,
-    min: 0,
-    max: 80,
+    min: RULES.EXPERIENCE_MIN,
+    max: RULES.EXPERIENCE_MAX,
     validate: {
       validator: Number.isInteger,
       message: "Số năm kinh nghiệm phải là số nguyên",
@@ -35,7 +35,7 @@ const artisanApplicationSchema = new mongoose.Schema({
   reviewNote: {
     type: String,
     trim: true,
-    maxlength: 500,
+    maxlength: RULES.REVIEW_NOTE_MAX_LENGTH,
     default: "",
   },
   //Thời gian gửi đơn đăng ký
@@ -87,7 +87,7 @@ const artisanAccessSchema = new mongoose.Schema(
     grantNote: {
       type: String,
       trim: true,
-      maxlength: 500,
+      maxlength: RULES.GRANT_NOTE_MAX_LENGTH,
       default: "",
     },
   },
@@ -102,9 +102,9 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true, // tự động xóa khoảng trắng 2 đầu
-      minlength: 2,
-      maxlength: 50,
-      match: /^[\p{L}\p{M}\s.'-]+$/u,
+      minlength: RULES.NAME_MIN_LENGTH,
+      maxlength: RULES.NAME_MAX_LENGTH,
+      match: RULES.NAME_REGEX,
     },
     email: {
       type: String,
@@ -180,6 +180,13 @@ const userSchema = new mongoose.Schema(
     artisanAccess: {
       type: artisanAccessSchema,
       default: () => ({}),
+    },
+    artisanRevokedAt: {
+      // Thời điểm thu hồi quyền nghệ nhân gần nhất
+      // null: Chưa từng bị thu hồi quyền
+      // Date: Đã từng bị thu hồi quyền
+      type: Date,
+      default: null,
     },
     lastLoginAt: {
       // lần cuối đăng nhập
