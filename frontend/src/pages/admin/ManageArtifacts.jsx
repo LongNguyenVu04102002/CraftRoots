@@ -1,6 +1,9 @@
+import AdminStatCard from "../../components/admin/AdminStatCard";
+import { Package, Eye, EyeOff } from "lucide-react";
+import { useToast } from "../../contexts/ToastContext";
 // QUẢN LÝ HIỆN VẬT - ADMIN
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   Plus,
   Pencil,
@@ -145,7 +148,7 @@ function Pagination({ page, pageSize, total, onPage, onSize }) {
     (_, i) => start + i,
   );
   return (
-    <div className="ar-pagination">
+    <div className="ar-pagination admin-pagination admin-heritage-pagination">
       <span aria-live="polite">
         {total
           ? `Hiển thị ${(current - 1) * pageSize + 1}–${Math.min(current * pageSize, total)} / ${total}`
@@ -165,7 +168,7 @@ function Pagination({ page, pageSize, total, onPage, onSize }) {
         </label>
       )}
       {pages > 1 && (
-        <nav aria-label="Phân trang hiện vật">
+        <nav className="admin-pagination-buttons" aria-label="Phân trang hiện vật">
           <button
             type="button"
             className="btn-outline"
@@ -305,9 +308,8 @@ function DeleteDialog({ item, busy, onClose, onConfirm }) {
   );
 }
 function ArtifactAdminList() {
+  const { showToast } = useToast();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [notice, setNotice] = useState(location.state?.artifactNotice || "");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -380,14 +382,13 @@ function ArtifactAdminList() {
     busyRef.current = true;
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       await fn();
       setToDelete(null);
-      setNotice(message);
+      showToast({ title: message });
       await load();
     } catch (e) {
-      setError(errorText(e));
+      showToast({ type: "warning", title: errorText(e) });
       setToDelete(null);
     } finally {
       busyRef.current = false;
@@ -396,9 +397,9 @@ function ArtifactAdminList() {
   };
   if (loading && !items.length && !error) return <Loading />;
   return (
-    <div className="container page-wrap ar-page">
+    <div className="admin-page admin-heritage-page ar-page">
       <style>{artifactStyles}</style>
-      <div className="ar-heading">
+      <div className="ar-heading admin-page-heading">
         <div>
           <h1>Quản lý hiện vật</h1>
           <p className="ar-muted">
@@ -414,26 +415,14 @@ function ArtifactAdminList() {
           <Plus size={17} /> Thêm hiện vật
         </button>
       </div>
-      {notice && (
-        <div className="ar-success" role="status">
-          {notice}
-        </div>
-      )}
       <ErrorNotice message={error} onRetry={load} />
-      <div className="ar-stats">
-        {[
-          ["Tổng hiện vật", items.length],
-          ["Đã bật công khai", items.filter((x) => x.isPublished).length],
-          ["Chưa công khai", items.filter((x) => !x.isPublished).length],
-        ].map(([label, value]) => (
-          <div className="form-card ar-panel ar-stat" key={label}>
-            <span className="ar-muted">{label}</span>
-            <strong>{value}</strong>
-          </div>
-        ))}
+      <div className="admin-stat-grid">
+        <AdminStatCard label="Tổng hiện vật" value={loading ? "…" : error && !items.length ? "—" : items.length} icon={Package} />
+        <AdminStatCard label="Đã bật công khai" value={loading ? "…" : error && !items.length ? "—" : items.filter((x) => x.isPublished).length} icon={Eye} tone="success" />
+        <AdminStatCard label="Chưa công khai" value={loading ? "…" : error && !items.length ? "—" : items.filter((x) => !x.isPublished).length} icon={EyeOff} tone="neutral" />
       </div>
-      <div className="form-card ar-panel">
-        <label className="ar-search">
+      <div className="admin-filter-card admin-heritage-filters">
+        <label className="admin-search">
           <Search size={18} />
           <input
             value={search}
@@ -491,8 +480,8 @@ function ArtifactAdminList() {
           </span>
         </div>
       </div>
-      <div className="form-card ar-panel ar-table-wrap">
-        <table>
+      <div className="admin-table-wrapper admin-heritage-table-wrapper ar-table-wrap">
+        <table className="admin-table">
           <thead>
             <tr>
               {[
@@ -532,7 +521,7 @@ function ArtifactAdminList() {
                   <td>{x.villageId?.name || "—"}</td>
                   <td>
                     <span
-                      className={`ar-status ${x.isPublished && x.isVisiblePublicly !== false ? "is-published" : ""}`}
+                      className={`admin-publication-badge ${x.isPublished && x.isVisiblePublicly !== false ? "is-published" : ""}`}
                     >
                       {x.isPublished
                         ? x.isVisiblePublicly === false
@@ -612,6 +601,7 @@ function ArtifactAdminList() {
   );
 }
 function ArtifactForm({ id, mode }) {
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const edit = mode === "update";
   const [form, setForm] = useState(empty);
@@ -758,14 +748,8 @@ function ArtifactForm({ id, mode }) {
       };
       if (edit) await artifactService.update(id, data);
       else await artifactService.create(data);
-      navigate(LIST, {
-        replace: true,
-        state: {
-          artifactNotice: edit
-            ? "Cập nhật hiện vật thành công."
-            : "Thêm hiện vật thành công.",
-        },
-      });
+      showToast({ title: edit ? "Cập nhật hiện vật thành công." : "Thêm hiện vật thành công." });
+      navigate(LIST, { replace: true });
     } catch (e) {
       setError(errorText(e, "Không lưu được hiện vật."));
     } finally {
@@ -798,9 +782,9 @@ function ArtifactForm({ id, mode }) {
   );
   if (loading) return <Loading />;
   return (
-    <div className="container page-wrap ar-page">
+    <div className="admin-page admin-heritage-page ar-page">
       <style>{artifactStyles}</style>
-      <div className="ar-heading">
+      <div className="ar-heading admin-page-heading">
         <div>
           <h1>{edit ? "Cập nhật hiện vật" : "Thêm hiện vật"}</h1>
           <p className="ar-muted">

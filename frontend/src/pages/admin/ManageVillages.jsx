@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import AdminStatCard from "../../components/admin/AdminStatCard";
+import { MapPin, Eye, EyeOff } from "lucide-react";
+import { useToast } from "../../contexts/ToastContext";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -28,6 +31,26 @@ const emptyVillage = {
 };
 
 export default function ManageVillages() {
+  const { showToast } = useToast();
+  const [stats, setStats] = useState(null);
+  const [statsError, setStatsError] = useState(false);
+  const statsRequest = useRef(0);
+  const loadStats = async () => {
+    const request = ++statsRequest.current;
+    setStatsError(false);
+    try {
+      const data = await villageService.getPublicationStats();
+      if (request === statsRequest.current) setStats(data);
+    } catch {
+      if (request !== statsRequest.current) return;
+      setStats(null);
+      setStatsError(true);
+    }
+  };
+  useEffect(() => {
+    void loadStats();
+    return () => { statsRequest.current += 1; };
+  }, []);
   const location = useLocation();
   const navigate = useNavigate();
   const isCreateRoute = location.pathname === "/admin/villages/create";
@@ -257,9 +280,10 @@ export default function ManageVillages() {
     try {
       if (editingId) await villageService.update(editingId, form);
       else await villageService.create(form);
+      showToast({ title: editingId ? "Cập nhật làng nghề thành công" : "Thêm làng nghề thành công" });
       resetForm();
       if (isCreating) navigate("/admin/villages", { replace: true });
-      await loadData();
+      await Promise.all([loadData(), loadStats()]);
     } catch (err) {
       setError(err.response?.data?.message || "Lưu làng nghề thất bại.");
     }
@@ -285,11 +309,10 @@ export default function ManageVillages() {
   const handleToggleStatus = async (village) => {
     try {
       await villageService.setPublished(village._id, !village.isPublished);
-      await loadData();
+      showToast({ title: village.isPublished ? "Đã ẩn làng nghề" : "Đã công khai làng nghề" });
+      await Promise.all([loadData(), loadStats()]);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Không đổi được trạng thái công khai.",
-      );
+      showToast({ type: "warning", title: err.response?.data?.message || "Không đổi được trạng thái công khai." });
     }
   };
 
@@ -297,9 +320,10 @@ export default function ManageVillages() {
     if (!window.confirm(`Ẩn/xóa mềm làng nghề “${village.name}”?`)) return;
     try {
       await villageService.remove(village._id);
-      await loadData();
+      showToast({ title: "Đã xóa làng nghề" });
+      await Promise.all([loadData(), loadStats()]);
     } catch (err) {
-      setError(err.response?.data?.message || "Xóa làng nghề thất bại.");
+      showToast({ type: "warning", title: err.response?.data?.message || "Xóa làng nghề thất bại." });
     }
   };
 
@@ -552,19 +576,11 @@ export default function ManageVillages() {
     return <Loading />;
 
   return (
-    <div className="container page-wrap">
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 16,
-          marginBottom: 22,
-        }}
-      >
+    <div className="admin-page admin-heritage-page">
+      <div className="admin-page-heading">
         <div>
-          <h1 style={{ margin: 0 }}>Quản lý Làng nghề Truyền thống</h1>
-          <p style={{ margin: "7px 0 0", color: "var(--text-muted)" }}>
+          <h1>Quản lý Làng nghề Truyền thống</h1>
+          <p>
             Tìm kiếm và lọc làng nghề theo vùng, tỉnh và trạng thái.
           </p>
         </div>
@@ -573,27 +589,14 @@ export default function ManageVillages() {
         </button>
       </div>
 
-      <div
-        className="filter-bar"
-        style={{
-          display: "grid",
-          gridTemplateColumns:
-            "minmax(200px, 1.4fr) repeat(4, minmax(140px, 1fr))",
-          gap: 10,
-          marginBottom: 18,
-        }}
-      >
-        <label
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "0 12px",
-            border: "1px solid var(--border)",
-            borderRadius: 9,
-            background: "#fff",
-          }}
-        >
+      <div className="admin-stat-grid">
+        <AdminStatCard label="Tổng số làng nghề" value={stats?.total} icon={MapPin} />
+        <AdminStatCard label="Đang công khai" value={stats?.published} icon={Eye} tone="success" />
+        <AdminStatCard label="Chưa công khai" value={stats?.hidden} icon={EyeOff} tone="neutral" />
+      </div>
+      {statsError && <p className="admin-filter-meta" role="status">Không tải được thống kê. <button type="button" className="btn-outline" onClick={loadStats}>Thử lại</button></p>}
+      <div className="admin-filter-card admin-heritage-filters admin-village-filters">
+        <label className="admin-search">
           <Search size={17} color="var(--text-muted)" />
           <input
             aria-label="Tìm làng nghề"
@@ -603,13 +606,7 @@ export default function ManageVillages() {
               setSearch(event.target.value);
               setCurrentPage(1);
             }}
-            style={{
-              width: "100%",
-              minWidth: 0,
-              padding: "11px 0",
-              border: 0,
-              outline: 0,
-            }}
+
           />
         </label>
         <select
@@ -748,36 +745,26 @@ export default function ManageVillages() {
           <RotateCcw size={14} /> Xóa bộ lọc
         </button>
       </div>
-      <div className="form-card" style={{ padding: 0, overflowX: "auto" }}>
-        <table
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            textAlign: "left",
-          }}
+      <div className="admin-table-wrapper admin-heritage-table-wrapper">
+        <table className="admin-table"
         >
           <thead>
             <tr
-              style={{
-                background: "#f5efe9",
-                borderBottom: "1px solid var(--border)",
-              }}
             >
-              <th style={{ padding: "12px 16px" }}>Ảnh</th>
-              <th style={{ padding: "12px 16px" }}>Tên làng nghề</th>
-              <th style={{ padding: "12px 16px" }}>Tỉnh/Thành - Xã/Phường</th>
-              <th style={{ padding: "12px 16px" }}>Vùng miền</th>
-              <th style={{ padding: "12px 16px" }}>Trạng thái</th>
-              <th style={{ padding: "12px 16px" }}>Thao tác</th>
+              <th>Ảnh</th>
+              <th>Tên làng nghề</th>
+              <th>Tỉnh/Thành - Xã/Phường</th>
+              <th>Vùng miền</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {visibleVillages.map((village) => (
               <tr
                 key={village._id}
-                style={{ borderBottom: "1px solid var(--border)" }}
               >
-                <td style={{ padding: "12px 16px" }}>
+                <td>
                   {village.mainImage ? (
                     <img
                       src={village.thumbnail}
@@ -795,21 +782,21 @@ export default function ManageVillages() {
                     "—"
                   )}
                 </td>
-                <td style={{ padding: "12px 16px", fontWeight: 600 }}>
+                <td style={{ fontWeight: 600 }}>
                   {village.name}
                 </td>
-                <td style={{ padding: "12px 16px" }}>
+                <td>
                   {[village.province, village.commune]
                     .filter(Boolean)
                     .join(" — ") || "—"}
                 </td>
-                <td style={{ padding: "12px 16px" }}>
+                <td>
                   {village.regionId?.name || "—"}
                 </td>
-                <td style={{ padding: "12px 16px" }}>
-                  {village.isPublished ? "Đang công khai" : "Đang ẩn"}
+                <td>
+                  <span className={`admin-publication-badge ${village.isPublished ? "is-published" : ""}` }>{village.isPublished ? "Đang công khai" : "Đang ẩn"}</span>
                 </td>
-                <td style={{ padding: "12px 16px" }}>
+                <td>
                   <div style={{ display: "flex", gap: 8 }}>
                     <button
                       type="button"
@@ -852,21 +839,7 @@ export default function ManageVillages() {
         )}
       </div>
       {villages.length > 0 && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 14,
-            marginTop: 16,
-            padding: "12px 16px",
-            border: "1px solid var(--border)",
-            borderRadius: 14,
-            background: "#fff",
-            boxShadow: "0 4px 14px rgba(55, 35, 20, .05)",
-          }}
-        >
+        <div className="admin-pagination admin-heritage-pagination">
           <span style={{ color: "var(--text-muted)", fontSize: ".9rem" }}>
             Hiển thị{" "}
             <strong style={{ color: "var(--text-dark)" }}>
@@ -910,17 +883,7 @@ export default function ManageVillages() {
               }}
             />
           </label>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: 4,
-              border: "1px solid var(--border)",
-              borderRadius: 11,
-              background: "#faf7f3",
-            }}
-          >
+          <div className="admin-pagination-buttons">
             <button
               type="button"
               className="btn-outline"

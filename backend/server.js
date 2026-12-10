@@ -111,6 +111,10 @@ app.use("/api/contacts", contactRoutes);
 const adminContactRoutes = require("./routes/adminContactRoutes");
 app.use("/api/admin/contacts", adminContactRoutes);
 
+// 17. ADMIN DASHBOARD
+const adminDashboardRoutes = require("./routes/adminDashboardRoutes");
+app.use("/api/admin/dashboard", adminDashboardRoutes);
+
 // 13. HEALTH CHECK
 app.get("/api/health", (req, res) => {
   res.status(200).json({

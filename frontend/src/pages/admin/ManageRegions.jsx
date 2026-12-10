@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import AdminStatCard from "../../components/admin/AdminStatCard";
+import { Eye, EyeOff, Search } from "lucide-react";
+import { useToast } from "../../contexts/ToastContext";
+import { useEffect, useRef, useState } from 'react';
 import { Map, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { regionService } from '../../services/regionService';
 import Loading from '../../components/Loading';
@@ -6,6 +9,30 @@ import Loading from '../../components/Loading';
 const emptyRegion = { name: '', slug: '', description: '' };
 
 export default function ManageRegions() {
+  const { showToast } = useToast();
+  const [stats, setStats] = useState(null);
+  const [statsError, setStatsError] = useState(false);
+  const statsRequest = useRef(0);
+  const loadStats = async () => {
+    const request = ++statsRequest.current;
+    setStatsError(false);
+    try {
+      const all = await regionService.getAll();
+      if (!Array.isArray(all)) throw new Error("Dữ liệu thống kê không hợp lệ");
+      const published = all.filter((item) => item.isPublished).length;
+      if (request === statsRequest.current) {
+        setStats({ total: all.length, published, hidden: all.length - published });
+      }
+    } catch {
+      if (request !== statsRequest.current) return;
+      setStats(null);
+      setStatsError(true);
+    }
+  };
+  useEffect(() => {
+    void loadStats();
+    return () => { statsRequest.current += 1; };
+  }, []);
   const [regions, setRegions] = useState([]);
   const [form, setForm] = useState(emptyRegion);
   const [editingId, setEditingId] = useState(null);
@@ -72,8 +99,9 @@ export default function ManageRegions() {
     try {
       if (editingId) await regionService.update(editingId, form);
       else await regionService.create(form);
+      showToast({ title: editingId ? "Cập nhật vùng miền thành công" : "Thêm vùng miền thành công" });
       closeForm();
-      await loadData();
+      await Promise.all([loadData(), loadStats()]);
     } catch (err) {
       setError(err.response?.data?.message || 'Không lưu được vùng miền. Kiểm tra slug có bị trùng không.');
     }
@@ -82,9 +110,10 @@ export default function ManageRegions() {
   const togglePublished = async (region) => {
     try {
       await regionService.setPublished(region._id, !region.isPublished);
-      await loadData();
+      showToast({ title: region.isPublished ? "Đã ẩn vùng miền" : "Đã công khai vùng miền" });
+      await Promise.all([loadData(), loadStats()]);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không cập nhật được trạng thái vùng miền.');
+      showToast({ type: "warning", title: err.response?.data?.message || 'Không cập nhật được trạng thái vùng miền.' });
     }
   };
 
@@ -92,23 +121,30 @@ export default function ManageRegions() {
     if (!window.confirm(`Xóa mềm vùng miền “${region.name}”?`)) return;
     try {
       await regionService.remove(region._id);
-      await loadData();
+      showToast({ title: "Đã xóa vùng miền" });
+      await Promise.all([loadData(), loadStats()]);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không xóa được vùng miền. Nếu còn làng nghề thuộc vùng này, hãy chuyển làng sang vùng khác trước.');
+      showToast({ type: "warning", title: err.response?.data?.message || 'Không xóa được vùng miền. Nếu còn làng nghề thuộc vùng này, hãy chuyển làng sang vùng khác trước.' });
     }
   };
 
   if (loading && regions.length === 0) return <Loading />;
 
   return (
-    <div className="container page-wrap">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 22 }}>
-        <div><h1 style={{ margin: 0 }}>Quản lý vùng miền</h1><p style={{ margin: '7px 0 0', color: 'var(--text-muted)' }}>Quản lý thông tin và trạng thái công khai của các vùng văn hóa.</p></div>
+    <div className="admin-page admin-heritage-page">
+      <div className="admin-page-heading">
+        <div><h1>Quản lý vùng miền</h1><p>Quản lý thông tin và trạng thái công khai của các vùng văn hóa.</p></div>
         <button type="button" className="btn-primary" onClick={() => { setForm(emptyRegion); setEditingId(null); setShowForm(!showForm); }}><Plus size={17} /> {showForm ? 'Đóng biểu mẫu' : 'Thêm vùng miền'}</button>
       </div>
 
-      <div className="filter-bar" style={{ marginBottom: 18 }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}><Map size={17} color="var(--text-muted)" /><input aria-label="Tìm vùng miền" placeholder="Tìm theo tên hoặc mô tả..." value={search} onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }} style={{ width: '100%', padding: 10, border: 0, outline: 0 }} /></label>
+      <div className="admin-stat-grid">
+        <AdminStatCard label="Tổng số vùng miền" value={stats?.total} icon={Map} />
+        <AdminStatCard label="Đang công khai" value={stats?.published} icon={Eye} tone="success" />
+        <AdminStatCard label="Chưa công khai" value={stats?.hidden} icon={EyeOff} tone="neutral" />
+      </div>
+      {statsError && <p className="admin-filter-meta" role="status">Không tải được thống kê. <button type="button" className="btn-outline" onClick={loadStats}>Thử lại</button></p>}
+      <div className="admin-filter-card admin-heritage-filters">
+        <label className="admin-search"><Search size={17} /><input aria-label="Tìm vùng miền" placeholder="Tìm theo tên hoặc mô tả..." value={search} onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }} /></label>
       </div>
 
       {error && <div role="alert" className="alert-error" style={{ marginBottom: 16 }}>{error}</div>}
@@ -122,19 +158,19 @@ export default function ManageRegions() {
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}><button type="button" className="btn-outline" onClick={closeForm}>Hủy</button><button type="submit" className="btn-primary">{editingId ? 'Lưu cập nhật' : 'Tạo vùng miền'}</button></div>
       </form>}
 
-      <div className="form-card" style={{ padding: 0, overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-          <thead><tr style={{ background: '#f5efe9', borderBottom: '1px solid var(--border)' }}><th style={{ padding: '12px 16px' }}>Vùng miền</th><th style={{ padding: '12px 16px' }}>Slug</th><th style={{ padding: '12px 16px' }}>Trạng thái</th><th style={{ padding: '12px 16px' }}>Thao tác</th></tr></thead>
-          <tbody>{visibleRegions.map((region) => <tr key={region._id} style={{ borderBottom: '1px solid var(--border)' }}>
-            <td style={{ padding: '12px 16px' }}><strong>{region.name}</strong><div style={{ color: 'var(--text-muted)', fontSize: '.88rem', marginTop: 4 }}>{region.description || 'Chưa có mô tả'}</div></td>
-            <td style={{ padding: '12px 16px' }}>{region.slug}</td><td style={{ padding: '12px 16px' }}>{region.isPublished ? 'Đang công khai' : 'Đang ẩn'}</td>
-            <td style={{ padding: '12px 16px' }}><div style={{ display: 'flex', gap: 8 }}><button type="button" className="btn-outline" onClick={() => editRegion(region)}><Pencil size={14} /> Sửa</button><button type="button" className="btn-outline" onClick={() => togglePublished(region)}>{region.isPublished ? 'Ẩn' : 'Công khai'}</button><button type="button" className="btn-outline" style={{ color: '#c62828', borderColor: '#f5c2c7' }} onClick={() => deleteRegion(region)}><Trash2 size={14} /> Xóa</button></div></td>
+      <div className="admin-table-wrapper admin-heritage-table-wrapper">
+        <table className="admin-table">
+          <thead><tr><th>Vùng miền</th><th>Slug</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <tbody>{visibleRegions.map((region) => <tr key={region._id} >
+            <td><strong>{region.name}</strong><div style={{ color: 'var(--text-muted)', fontSize: '.88rem', marginTop: 4 }}>{region.description || 'Chưa có mô tả'}</div></td>
+            <td>{region.slug}</td><td><span className={`admin-publication-badge ${region.isPublished ? "is-published" : ""}` }>{region.isPublished ? 'Đang công khai' : 'Đang ẩn'}</span></td>
+            <td><div style={{ display: 'flex', gap: 8 }}><button type="button" className="btn-outline" onClick={() => editRegion(region)}><Pencil size={14} /> Sửa</button><button type="button" className="btn-outline" onClick={() => togglePublished(region)}>{region.isPublished ? 'Ẩn' : 'Công khai'}</button><button type="button" className="btn-outline" style={{ color: '#c62828', borderColor: '#f5c2c7' }} onClick={() => deleteRegion(region)}><Trash2 size={14} /> Xóa</button></div></td>
           </tr>)}</tbody>
         </table>
         {!loading && regions.length === 0 && <p style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>Không tìm thấy vùng miền.</p>}
       </div>
       {regions.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginTop: 16, padding: '12px 16px', border: '1px solid var(--border)', borderRadius: 14, background: '#fff', boxShadow: '0 4px 14px rgba(55, 35, 20, .05)' }}>
+        <div className="admin-pagination admin-heritage-pagination">
           <span style={{ color: 'var(--text-muted)', fontSize: '.9rem' }}>
             Hiển thị <strong style={{ color: 'var(--text-dark)' }}>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, regions.length)}</strong> / {regions.length} vùng
           </span>
@@ -142,7 +178,7 @@ export default function ManageRegions() {
             Số mục mỗi trang
             <input type="number" min="1" step="1" value={pageSizeInput} onChange={(event) => handlePageSizeChange(event.target.value)} onBlur={normalizePageSizeInput} aria-label="Số vùng mỗi trang" style={{ width: 68, height: 34, padding: '0 8px', border: '1px solid #dccabb', borderRadius: 8, background: '#fff', textAlign: 'center', fontWeight: 600, color: 'var(--text-dark)' }} />
           </label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 4, border: '1px solid var(--border)', borderRadius: 11, background: '#faf7f3' }}>
+          <div className="admin-pagination-buttons">
             <button type="button" className="btn-outline" disabled={currentPage <= 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} style={{ minWidth: 74, height: 34, justifyContent: 'center', padding: '0 10px', borderRadius: 8, opacity: currentPage <= 1 ? .5 : 1 }}>Trước</button>
             <span style={{ minWidth: 88, textAlign: 'center', color: 'var(--text-dark)', fontSize: '.88rem', fontWeight: 600 }}>Trang {currentPage} / {totalPages}</span>
             <button type="button" className="btn-outline" disabled={currentPage >= totalPages} onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} style={{ minWidth: 74, height: 34, justifyContent: 'center', padding: '0 10px', borderRadius: 8, opacity: currentPage >= totalPages ? .5 : 1 }}>Sau</button>

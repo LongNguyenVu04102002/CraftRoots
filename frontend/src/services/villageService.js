@@ -30,6 +30,22 @@ const normalize = (village) => ({
 const unwrapList = (response) => (response.data?.data || []).map(normalize);
 
 export const villageService = {
+  // Chỉ lấy 1 bản ghi mỗi truy vấn; dùng pagination.total của Backend.
+  getPublicationStats: async () => {
+    const count = async (isPublished) => {
+      const response = await api.get("/admin/villages", {
+        requiresAuth: true,
+        params: { page: 1, limit: 1, isPublished },
+      });
+      const total = response.data?.pagination?.total;
+      if (!Number.isSafeInteger(total) || total < 0) {
+        throw new Error("Không đọc được tổng số làng nghề");
+      }
+      return total;
+    };
+    const [published, hidden] = await Promise.all([count("true"), count("false")]);
+    return { total: published + hidden, published, hidden };
+  },
   getAll: (params = {}) => {
     const admin = params.includeInactive === "true" || params.admin === true;
     const query = {

@@ -1,0 +1,453 @@
+/* ================= 1. ADMIN DESIGN TOKENS ================= */
+.admin-shell,
+.admin-card-scope {
+  --admin-primary: var(--primary, #a84b2b);
+  --admin-primary-dark: var(--primary-dark, #86381d);
+  --admin-text: var(--text-dark, #261810);
+  --admin-muted: var(--text-muted, #6e5747);
+  --admin-border: var(--border, #e7dcd1);
+  --admin-bg: var(--bg-warm, #faf6f1);
+  --admin-surface: #fff;
+  --admin-page-width: 1200px;
+  --admin-gap: 18px;
+  --admin-radius: 12px;
+  --admin-shadow: 0 3px 12px rgba(63, 36, 20, 0.045);
+  --admin-heading-size: 32px;
+  --admin-description-size: 14px;
+  --admin-success: #26834b;
+  --admin-danger: #bd4438;
+  --admin-warning: #a46a17;
+  --admin-info: #245f9c;
+  --admin-table-header-bg: #f3eae1;
+}
+
+/* ================= 2. PAGE CONTAINER ================= */
+.admin-main > .admin-page {
+  width: 100%;
+  max-width: var(--admin-page-width);
+  min-width: 0;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 40px 20px 64px;
+  background: transparent;
+  color: var(--admin-text);
+}
+
+/* ================= 3. PAGE HEADING ================= */
+.admin-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.admin-page-heading h1 {
+  margin: 0 0 7px;
+  font-size: var(--admin-heading-size);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  color: var(--admin-text);
+}
+.admin-page-heading p {
+  margin: 0;
+  font-size: var(--admin-description-size);
+  line-height: 1.6;
+  color: var(--admin-muted);
+}
+.admin-page-heading > svg {
+  width: 52px;
+  height: 52px;
+  padding: 12px;
+  flex-shrink: 0;
+  color: var(--admin-primary);
+  background: #f2e4da;
+  border: 1px solid #e9d8cb;
+  border-radius: 14px;
+}
+
+/* ================= 4. PAGE RESPONSIVE ================= */
+@media (max-width: 1200px) {
+  .admin-main > .admin-page { padding: 24px 16px 40px; }
+  .admin-shell { --admin-heading-size: 28px; }
+}
+@media (max-width: 768px) {
+  .admin-main > .admin-page { padding: 16px 0 32px; }
+  .admin-shell { --admin-heading-size: 22px; }
+  .admin-page-heading { gap: 12px; margin-bottom: 18px; }
+  .admin-page-heading > svg { width: 42px; height: 42px; padding: 9px; }
+}
+
+
+/* ================= 5. STATISTICS ================= */
+
+:is(.admin-page, .admin-card-scope) .admin-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--admin-stat-columns, 3), minmax(0, 1fr));
+  gap: var(--admin-gap);
+  margin-bottom: var(--admin-gap);
+}
+
+:is(.admin-page, .admin-card-scope) .admin-stat-card {
+  --stat-color: var(--admin-primary);
+  --stat-bg: #f4e7df;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 116px;
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid var(--admin-border);
+  border-left: 4px solid var(--stat-color);
+  border-radius: var(--admin-radius);
+  box-shadow: var(--admin-shadow);
+}
+
+:is(.admin-page, .admin-card-scope) .admin-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+:is(.admin-page, .admin-card-scope) .admin-stat-top > span:first-child {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--admin-muted);
+  overflow-wrap: anywhere;
+}
+
+:is(.admin-page, .admin-card-scope) .admin-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--stat-bg);
+  color: var(--stat-color);
+}
+
+:is(.admin-page, .admin-card-scope) .admin-stat-card > strong {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+  color: var(--stat-color, var(--admin-primary));
+}
+
+/* ================= 6. SEARCH & FILTERS ================= */
+
+.admin-page .admin-filter-card {
+  background: #fff;
+  padding: 18px 20px;
+  margin-bottom: var(--admin-gap);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  box-shadow: var(--admin-shadow);
+}
+
+.admin-page .admin-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.admin-page .admin-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 14px 10px 42px;
+  background: #fff;
+  color: var(--admin-text);
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.admin-page .admin-search input:focus {
+  border-color: var(--admin-primary);
+  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.1);
+}
+
+.admin-page .admin-filter-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-page .admin-filter-row select {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.admin-page .admin-reset-button {
+  min-height: 40px;
+  padding: 9px 15px;
+  background: #f8f2ec;
+  color: var(--admin-muted);
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.admin-page .admin-reset-button:hover:not(:disabled) {
+  background: #efe2d8;
+  color: var(--admin-primary-dark);
+}
+
+.admin-page .admin-search > svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--admin-muted);
+  pointer-events: none;
+}
+
+.admin-page .admin-filter-row select:focus {
+  outline: none;
+  border-color: var(--admin-primary);
+  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.1);
+}
+
+.admin-page .admin-filter-meta {
+  margin: 10px 0 0;
+  min-height: 18px;
+  color: var(--admin-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ================= 7. TABLE ================= */
+
+.admin-page .admin-table-wrapper {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  box-shadow: var(--admin-shadow);
+  /* Overflow do từng trang quyết định. */
+}
+
+.admin-page .admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-page .admin-table th,
+.admin-page .admin-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #eee7e1;
+  vertical-align: middle;
+}
+
+.admin-page .admin-table th {
+  background: var(--admin-table-header-bg);
+  color: #694b3b;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-page .admin-table th:first-child {
+  border-top-left-radius: var(--admin-radius);
+}
+
+.admin-page .admin-table th:last-child {
+  border-top-right-radius: var(--admin-radius);
+}
+
+.admin-page .admin-table tbody tr:hover {
+  background: #fdf9f5;
+}
+
+.admin-page .admin-table-empty {
+  text-align: center;
+  color: var(--admin-muted);
+  padding: 40px 16px !important;
+}
+
+.admin-page .admin-table td {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--admin-text);
+}
+
+.admin-page .admin-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ================= 8. PAGINATION ================= */
+
+.admin-page :is(.admin-pagination, .app-pagination) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: -1px;
+  padding: 16px 20px;
+  background: #fff;
+  border: 1px solid var(--admin-border);
+  border-radius: 0 0 var(--admin-radius) var(--admin-radius);
+  box-shadow: var(--admin-shadow);
+}
+
+.admin-page :is(.admin-pagination-info, .app-pagination-info) span {
+  font-weight: 600;
+  color: #35251d;
+}
+
+.admin-page :is(.admin-pagination-info, .app-pagination-info) p {
+  margin: 5px 0 0;
+  color: #887970;
+  font-size: 13px;
+}
+
+.admin-page :is(.admin-pagination-buttons, .app-pagination-buttons) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-page :is(.admin-pagination-buttons, .app-pagination-buttons) button {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--admin-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.admin-page :is(.admin-pagination-buttons, .app-pagination-buttons) button:hover:not(:disabled) {
+  background: #f4ebe5;
+  border-color: #a84b2b;
+  color: #a84b2b;
+}
+
+.admin-page :is(.admin-pagination-buttons, .app-pagination-buttons) button.is-active,
+.admin-page :is(.admin-pagination-buttons, .app-pagination-buttons) button.is-active:hover {
+  background: #a84b2b;
+  border-color: #a84b2b;
+  color: white;
+  font-weight: 600;
+}
+
+.admin-page :is(.admin-pagination-buttons, .app-pagination-buttons) button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-page .admin-pagination-ellipsis {
+  min-width: 24px;
+  text-align: center;
+  color: #887970;
+  user-select: none;
+}
+
+/* ================= 9. LIST RESPONSIVE ================= */
+
+@media (max-width: 1190px) {
+  :is(.admin-page, .admin-card-scope) .admin-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-page .admin-table th,
+  .admin-page .admin-table td {
+    padding: 12px 10px;
+  }
+}
+
+@media (max-width: 700px) {
+  :is(.admin-page, .admin-card-scope) .admin-stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-page .admin-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-page :is(.admin-pagination, .app-pagination) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-page :is(.admin-pagination-buttons, .app-pagination-buttons) {
+    justify-content: center;
+  }
+}
+
+/* Pagination component: current page indicator */
+.admin-page .app-pagination-current {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; height: 36px; padding: 0 10px;
+  border: 1px solid var(--admin-primary); border-radius: 8px;
+  background: var(--admin-primary); color: #fff; font-size: 13px; font-weight: 600;
+}
+
+
+/* ================= 10. REUSABLE CARD TONES ================= */
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-success { --stat-color: var(--admin-success); --stat-bg: #e8f3e8; }
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-neutral { --stat-color: #64748b; --stat-bg: #edf0f4; }
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-warning { --stat-color: var(--admin-warning); --stat-bg: #fff3d6; }
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-danger { --stat-color: var(--admin-danger); --stat-bg: #fce8e5; }
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-info { --stat-color: var(--admin-info); --stat-bg: #eaf2ff; }
+
+/* ================= 11. HERITAGE LISTS ================= */
+.admin-heritage-page .admin-page-heading { flex-wrap: wrap; }
+.admin-heritage-page .admin-page-heading h1 { margin: 0 0 7px; }
+.admin-heritage-page .admin-page-heading p { margin: 0; }
+.admin-heritage-page .admin-heritage-filters { min-width: 0; }
+.admin-heritage-page .admin-heritage-filters > .admin-search:only-child { margin-bottom: 0; }
+.admin-heritage-page .admin-village-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.admin-heritage-page .admin-village-filters > .admin-search { grid-column: 1 / -1; margin: 0; }
+.admin-heritage-page .admin-heritage-filters select { width: 100%; min-width: 0; min-height: 40px; padding: 9px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: #fff; font: inherit; font-size: 14px; color: var(--admin-text); }
+.admin-heritage-page .admin-heritage-filters select:focus { outline: none; border-color: var(--admin-primary); box-shadow: 0 0 0 3px rgba(168,75,43,.1); }
+.admin-heritage-page .admin-heritage-filters select:disabled { cursor: not-allowed; background: #f8f5f1; color: #8b817b; }
+.admin-heritage-page .admin-heritage-table-wrapper { overflow-x: auto; padding: 0; }
+.admin-heritage-page .admin-heritage-table-wrapper .admin-table { min-width: 740px; }
+.admin-heritage-page .admin-table td { overflow-wrap: anywhere; }
+.admin-heritage-page .admin-table td:last-child > div { flex-wrap: wrap; }
+.admin-heritage-page .admin-table .btn-outline { white-space: nowrap; }
+.admin-heritage-page .admin-heritage-pagination { margin: 16px 0 24px; border-radius: var(--admin-radius); }
+.admin-page .admin-pagination-buttons button[aria-current="page"] { background: var(--admin-primary); color: white; border-color: var(--admin-primary); font-weight: 600; }
+.admin-heritage-page .admin-pagination button { justify-content: center; }
+.admin-page .admin-publication-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; background: #edf0f4; color: #53616b; }
+.admin-page .admin-publication-badge::before { content: ""; width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: currentColor; }
+.admin-page .admin-publication-badge.is-published, .admin-page .admin-review-approved { color: #28754e; background: #e5f3e9; }
+.admin-page .admin-review-pending { color: #92600b; background: #fff3d6; }
+.admin-page .admin-review-rejected { color: #a43a30; background: #fff0ed; }
+.admin-card-scope .admin-directory-toolbar { padding: 14px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius); background: #fff; }
+@media (max-width: 1190px) { .admin-heritage-page .admin-village-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .admin-heritage-page .admin-village-filters { grid-template-columns: minmax(0, 1fr); } }

@@ -18,7 +18,7 @@ import {
 import "./ManageArtisanApplications.css";
 
 import Pagination from "../../components/Pagination";
-import NotificationToast from "../../components/NotificationToast";
+import { useToast } from "../../contexts/ToastContext";
 
 export default function ManageArtisanApplications() {
   //1. Danh sách đơn đăng ký
@@ -60,7 +60,7 @@ export default function ManageArtisanApplications() {
   const [reviewConflict, setReviewConflict] = useState(false);
 
   //9. Thông báo sau khi xét duyệt
-  const [adminNotice, setAdminNotice] = useState(null);
+  const { showToast } = useToast();
 
   //10. Tham chiếu đến Modal
   const dialogRef = useRef(null);
@@ -293,7 +293,7 @@ export default function ManageArtisanApplications() {
       );
 
       //5. Thông báo thành công
-      setAdminNotice({
+      showToast({
         type: "success",
 
         title:
@@ -337,20 +337,10 @@ export default function ManageArtisanApplications() {
       setReviewing(false);
     }
   };
-  //23. Tự động ẩn thông báo sau 5 giây
-  useEffect(() => {
-    if (!adminNotice) return;
-
-    const timer = setTimeout(() => {
-      setAdminNotice(null);
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [adminNotice]);
   return (
-    <div className="manage-applications-page">
+    <div className="admin-page manage-applications-page">
       {/* 1. Tiêu đề */}
-      <div className="manage-applications-heading">
+      <div className="admin-page-heading manage-applications-heading">
         <div>
           <h1>Quản lý đơn đăng ký nghệ nhân</h1>
 
@@ -360,22 +350,25 @@ export default function ManageArtisanApplications() {
         <ClipboardCheck size={28} />
       </div>
       {/* 2. Tổng số đơn đăng ký */}
-      <div className="manage-applications-summary">
-        <span>
-          {loading
-            ? "Đang cập nhật..."
-            : statusFilter === "ALL"
-              ? "Tổng số đơn đăng ký"
-              : `Số đơn ${statusLabels[statusFilter].toLowerCase()}`}
-        </span>
+      <div className="admin-stat-card manage-applications-summary">
+        <div className="admin-stat-top">
+          <span>
+            {loading
+              ? "Đang cập nhật..."
+              : statusFilter === "ALL"
+                ? "Tổng số đơn đăng ký"
+                : `Số đơn ${statusLabels[statusFilter].toLowerCase()}`}
+          </span>
+          <span className="admin-stat-icon"><ClipboardCheck size={22} /></span>
+        </div>
 
         <strong>{pagination.total}</strong>
       </div>
       {/* 3. Bộ lọc đơn đăng ký */}
-      <div className="manage-applications-filters">
+      <div className="admin-filter-card manage-applications-filters">
         <label htmlFor="applicationStatusFilter">Trạng thái đơn đăng ký</label>
 
-        <div className="manage-applications-filter-row">
+        <div className="admin-filter-row manage-applications-filter-row">
           <select
             id="applicationStatusFilter"
             value={statusFilter}
@@ -392,7 +385,7 @@ export default function ManageArtisanApplications() {
 
           <button
             type="button"
-            className="manage-applications-reset"
+            className="admin-reset-button manage-applications-reset"
             onClick={() => handleFilterChange("PENDING")}
           >
             Reset
@@ -416,8 +409,8 @@ export default function ManageArtisanApplications() {
 
       {/* 4. Bảng danh sách đơn đăng ký */}
       {!error && (
-        <div className="manage-applications-table-wrapper" aria-busy={loading}>
-          <table className="manage-applications-table">
+        <div className="admin-table-wrapper manage-applications-table-wrapper" aria-busy={loading}>
+          <table className="admin-table manage-applications-table">
             <thead>
               <tr>
                 <th>STT</th>
@@ -504,7 +497,7 @@ export default function ManageArtisanApplications() {
               {/* Chưa có dữ liệu */}
               {applications.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="manage-applications-empty">
+                  <td colSpan={6} className="admin-table-empty manage-applications-empty">
                     {loading
                       ? "Đang tải danh sách đơn đăng ký..."
                       : "Không có đơn đăng ký nào"}
@@ -837,15 +830,7 @@ export default function ManageArtisanApplications() {
           </form>
         </dialog>
       )}
-      {/* 7. Thông báo sau khi xét duyệt */}
-      {adminNotice && (
-        <NotificationToast
-          type={adminNotice.type}
-          title={adminNotice.title}
-          description={adminNotice.description}
-          onClose={() => setAdminNotice(null)}
-        />
-      )}
+
     </div>
   );
 }
