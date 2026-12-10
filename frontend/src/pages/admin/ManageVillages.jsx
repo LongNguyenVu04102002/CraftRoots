@@ -783,10 +783,12 @@ export default function ManageVillages() {
                       src={village.thumbnail}
                       alt={village.name}
                       style={{
-                        width: 56,
-                        height: 42,
+                        width: "var(--image-admin-width)",
+                        height: "var(--image-admin-height)",
                         objectFit: "cover",
-                        borderRadius: 6,
+                        objectPosition: "center",
+                        borderRadius: 8,
+                        background: "var(--image-bg)",
                       }}
                     />
                   ) : (
