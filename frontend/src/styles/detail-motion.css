@@ -1,0 +1,30 @@
+/* 20.10 — Chỉ áp dụng lên component chi tiết, không đụng motion.css/content-motion.css. */
+.cr-crossfade { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
+.cr-crossfade-layer { position: absolute; inset: 0; opacity: 0; background: var(--image-bg, #efe6da); display: grid; place-items: center; }
+.cr-crossfade-layer.is-visible { opacity: 1; }
+.cr-crossfade-layer.is-entering { animation: crImageCrossfade 300ms ease-out both; }
+.cr-crossfade-layer img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cr-crossfade-loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: .85rem; color: var(--text-muted, #786557); }
+.cr-crossfade > .ar-no-image { position: absolute; inset: 0; align-content: center; }
+@keyframes crImageCrossfade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Header công khai z-index 50; thanh đọc nằm trên header và không chặn thao tác. */
+.cr-reading-progress { position: fixed; inset: 0 0 auto; height: 3px; z-index: 51; pointer-events: none; background: var(--primary, #a84b2b); transform: scaleX(0); transform-origin: left; visibility: hidden; }
+
+/* Mở/đóng nội dung có chiều cao động, không đo chiều cao cố định. */
+.cr-accordion .cr-accordion-heading,
+.cr-detail .cd-panel.cr-accordion .cr-accordion-heading,
+.ar-page .ar-panel.cr-accordion .cr-accordion-heading { margin: 0; display: block; font-size: 1.2rem; line-height: 1.4; }
+.cr-accordion-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.cr-accordion-title { display: flex; align-items: center; gap: 9px; min-width: 0; overflow-wrap: anywhere; }
+.cr-accordion-trigger:focus-visible { outline: 2px solid var(--primary, #a84b2b); outline-offset: 4px; border-radius: 4px; }
+.cr-accordion-chevron { flex-shrink: 0; color: var(--primary, #a84b2b); transition: transform 240ms ease; }
+.cr-accordion[data-open="true"] .cr-accordion-chevron { transform: rotate(180deg); }
+.cr-accordion-body { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 280ms ease, opacity 200ms ease; }
+.cr-accordion[data-open="true"] .cr-accordion-body { grid-template-rows: 1fr; opacity: 1; }
+.cr-accordion-inner { min-height: 0; overflow: hidden; }
+.cr-accordion-content { padding: 14px 3px 3px; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .cr-crossfade-layer.is-entering { animation: none; }
+  .cr-accordion-body, .cr-accordion-chevron { transition: none; }
+}

@@ -1,3 +1,4 @@
+import useModalExit from "../../components/motion/useModalExit";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { Eye } from "lucide-react";
 import { useToast } from "../../contexts/ToastContext";
@@ -57,6 +58,7 @@ const sorted = (items) => [...items].sort((a, b) =>
 export default function ManageCraftDirectories({ onClose, onChanged }) {
   const { showToast } = useToast();
     const dialogRef = useRef(null);
+    const exitModal = useModalExit(dialogRef);
     const editorRef = useRef(null);
     const confirmRef = useRef(null);
     const busyRef = useRef(false);
@@ -111,7 +113,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
         return true;
     };
     const finish = () => { busyRef.current = false; setBusy(false); };
-    const requestClose = () => { if (!busyRef.current) onClose?.(); };
+    const requestClose = () => { if (!busyRef.current) exitModal(() => onClose?.()); };
     const byId = new Map(directories.map(item => [getId(item._id), item]));
     const roots = sorted(directories.filter(item => !getId(item.parentId)));
     const childrenOf = (id) => sorted(directories.filter(item => getId(item.parentId) === getId(id)));

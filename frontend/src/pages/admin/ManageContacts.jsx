@@ -1,3 +1,4 @@
+import useModalExit from "../../components/motion/useModalExit";
 // QUẢN LÝ TIN NHẮN LIÊN HỆ
 import { useEffect, useState, useRef } from "react";
 import {
@@ -88,6 +89,7 @@ export default function ManageContacts() {
   const [selectedContact, setSelectedContact] = useState(null);
 
   const dialogRef = useRef(null);
+  const exitModal = useModalExit(dialogRef);
 
   // 7. Quản lý nội dung phản hồi
   const [adminReply, setAdminReply] = useState("");
@@ -201,7 +203,7 @@ export default function ManageContacts() {
   const handleCloseModal = () => {
     if (replying) return;
 
-    setSelectedContact(null);
+    exitModal(() => setSelectedContact(null));
   };
   // Kiểm tra liên hệ có được phép phản hồi không
   const canReply =
@@ -247,7 +249,7 @@ export default function ManageContacts() {
       await replyAdminContact(selectedContact._id, adminReply.trim());
 
       // 4. Đóng Modal
-      setSelectedContact(null);
+      exitModal(() => setSelectedContact(null));
 
       // 5. Hiển thị thông báo thành công
       showToast({

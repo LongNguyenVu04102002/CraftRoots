@@ -1,3 +1,4 @@
+import useModalExit from "../../components/motion/useModalExit";
 // QUẢN LÝ TÀI KHOẢN
 import { useEffect, useState, useRef } from "react";
 import {
@@ -103,6 +104,12 @@ export default function ManageUsers() {
   const [roleTarget, setRoleTarget] = useState(null);
   const [roleLoading, setRoleLoading] = useState(false);
   const [roleError, setRoleError] = useState("");
+  const detailOverlayRef = useRef(null);
+  const statusOverlayRef = useRef(null);
+  const roleOverlayRef = useRef(null);
+  const exitDetail = useModalExit(detailOverlayRef);
+  const exitStatus = useModalExit(statusOverlayRef);
+  const exitRole = useModalExit(roleOverlayRef);
 
   // Lý do cấp quyền trực tiếp
   const [grantNote, setGrantNote] = useState("");
@@ -219,6 +226,9 @@ export default function ManageUsers() {
       active = false;
     };
   }, [detailUserId]);
+  const closeDetail = () => exitDetail(() => setDetailUserId(null));
+  const closeStatus = () => exitStatus(() => setStatusTarget(null));
+  const closeRole = () => exitRole(() => setRoleTarget(null));
   // Đóng Modal bằng phím Escape
   useEffect(() => {
     // Modal chưa mở thì không cần lắng nghe
@@ -226,7 +236,7 @@ export default function ManageUsers() {
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        setDetailUserId(null);
+        exitDetail(() => setDetailUserId(null));
       }
     };
 
@@ -237,7 +247,7 @@ export default function ManageUsers() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [detailUserId]);
+  }, [detailUserId, exitDetail]);
   //Hàm xử lý chuyển trang
   const handlePageChange = (newPage) => {
     //Ko chuyển trang khi đang cập nhật
@@ -371,7 +381,7 @@ export default function ManageUsers() {
         description: `Đã cập nhật trạng thái tài khoản ${statusTarget.fullName}.`,
       });
       //3. Đóng Modal khi thành công
-      setStatusTarget(null);
+      closeStatus();
       //4. Quay về trang đầu
       setPagination((prev) => ({
         ...prev,
@@ -427,7 +437,7 @@ export default function ManageUsers() {
       });
 
       //5. Đóng Modal
-      setRoleTarget(null);
+      closeRole();
 
       //6. Quay về trang đầu
       setPagination((prev) => ({
@@ -813,10 +823,11 @@ export default function ManageUsers() {
       {detailUserId && (
         <div
           className="manage-users-modal-overlay"
+          ref={detailOverlayRef}
           onMouseDown={(e) => {
             // Nhấn ra ngoài Modal để đóng
             if (e.target === e.currentTarget) {
-              setDetailUserId(null);
+              closeDetail();
             }
           }}
         >
@@ -836,7 +847,7 @@ export default function ManageUsers() {
 
               <button
                 type="button"
-                onClick={() => setDetailUserId(null)}
+                onClick={closeDetail}
                 aria-label="Đóng chi tiết tài khoản"
               >
                 <X size={20} />
@@ -965,7 +976,7 @@ export default function ManageUsers() {
 
             {/* Footer Modal */}
             <div className="manage-users-modal-footer">
-              <button type="button" onClick={() => setDetailUserId(null)}>
+              <button type="button" onClick={closeDetail}>
                 Đóng
               </button>
             </div>
@@ -974,7 +985,7 @@ export default function ManageUsers() {
       )}
       {/* ================= MODAL KHÓA / MỞ KHÓA ================= */}
       {statusTarget && (
-        <div className="manage-users-modal-overlay">
+        <div className="manage-users-modal-overlay" ref={statusOverlayRef}>
           <section
             className={`manage-users-status-confirm ${
               statusTarget.accountStatus === "LOCKED"
@@ -1026,7 +1037,7 @@ export default function ManageUsers() {
               <button
                 type="button"
                 disabled={statusLoading}
-                onClick={() => setStatusTarget(null)}
+                onClick={closeStatus}
               >
                 Hủy
               </button>
@@ -1049,7 +1060,7 @@ export default function ManageUsers() {
       )}
       {/* ================= MODAL THAY ĐỔI ROLE ================= */}
       {roleTarget && (
-        <div className="manage-users-modal-overlay">
+        <div className="manage-users-modal-overlay" ref={roleOverlayRef}>
           <section
             className="manage-users-status-confirm"
             role="dialog"
@@ -1157,7 +1168,7 @@ export default function ManageUsers() {
               <button
                 type="button"
                 disabled={roleLoading}
-                onClick={() => setRoleTarget(null)}
+                onClick={closeRole}
               >
                 {roleBlockReason || roleConflict ? "Đóng" : "Hủy"}
               </button>

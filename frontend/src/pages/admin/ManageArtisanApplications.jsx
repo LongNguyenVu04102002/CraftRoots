@@ -1,3 +1,4 @@
+import useModalExit from "../../components/motion/useModalExit";
 // QUẢN LÝ ĐƠN ĐĂNG KÝ NGHỆ NHÂN
 import { useState, useEffect, useRef } from "react";
 
@@ -64,6 +65,7 @@ export default function ManageArtisanApplications() {
 
   //10. Tham chiếu đến Modal
   const dialogRef = useRef(null);
+  const exitModal = useModalExit(dialogRef);
   //6. Lấy danh sách đơn đăng ký nghệ nhân
   useEffect(() => {
     let active = true;
@@ -179,7 +181,7 @@ export default function ManageArtisanApplications() {
     // Không đóng khi đang gửi request
     if (reviewing) return;
 
-    setSelectedUser(null);
+    exitModal(() => setSelectedUser(null));
   };
   //13. Điều khiển Modal
   useEffect(() => {
@@ -318,7 +320,7 @@ export default function ManageArtisanApplications() {
       });
 
       //6. Đóng Modal
-      setSelectedUser(null);
+      exitModal(() => setSelectedUser(null));
 
       //7. Quay về trang đầu và tải lại danh sách
       setLoading(true);

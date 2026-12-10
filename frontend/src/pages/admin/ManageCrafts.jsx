@@ -1,3 +1,4 @@
+import useModalExit from "../../components/motion/useModalExit";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { Hammer, Eye, EyeOff } from "lucide-react";
 import { useToast } from "../../contexts/ToastContext";
@@ -590,6 +591,12 @@ function CraftManagement({ mode, editingId }) {
   const [showForm, setShowForm] = useState(isCreatePage);
   const [error, setError] = useState("");
   const [craftToDelete, setCraftToDelete] = useState(null);
+  const deleteOverlayRef = useRef(null);
+  const exitDelete = useModalExit(deleteOverlayRef);
+  const deleteBusyRef = useRef(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const finishDelete = () => exitDelete(() => setCraftToDelete(null));
+  const closeDelete = () => { if (!deleteBusyRef.current) finishDelete(); };
   const [showDirectoryModal, setShowDirectoryModal] = useState(false);
   const [directoriesLoading, setDirectoriesLoading] = useState(true);
   const [directoryError, setDirectoryError] = useState("");
@@ -1047,26 +1054,31 @@ function CraftManagement({ mode, editingId }) {
 
   // Mở hộp thoại xác nhận xóa
   const handleDelete = (craft) => {
-    if (savingRef.current) return;
+    if (savingRef.current || deleteBusyRef.current) return;
     setCraftToDelete(craft);
   };
 
   // Thực hiện xóa sau khi người dùng xác nhận
   const confirmDelete = async () => {
-    if (!craftToDelete) return;
+    if (!craftToDelete || deleteBusyRef.current) return;
+    deleteBusyRef.current = true;
+    setDeleteBusy(true);
 
     try {
       await craftService.remove(craftToDelete._id);
       showToast({ title: "Đã xóa nghề thủ công" });
 
-      // Đóng hộp thoại xác nhận
-      setCraftToDelete(null);
+      // Đóng hộp thoại xác nhận sau animation
+      finishDelete();
 
       // Tải lại danh sách sau khi xóa
       await loadCrafts();
     } catch (err) {
       showToast({ type: "warning", title: err.response?.data?.message || "Không thể xóa nghề thủ công." });
-      setCraftToDelete(null);
+      finishDelete();
+    } finally {
+      deleteBusyRef.current = false;
+      setDeleteBusy(false);
     }
   };
 
@@ -2387,7 +2399,8 @@ function CraftManagement({ mode, editingId }) {
             ========================== */}
       {craftToDelete && (
         <div
-          onClick={() => setCraftToDelete(null)}
+          ref={deleteOverlayRef}
+          onClick={closeDelete}
           style={{
             position: "fixed",
             inset: 0,
@@ -2485,7 +2498,8 @@ function CraftManagement({ mode, editingId }) {
               <button
                 type="button"
                 className="btn-outline"
-                onClick={() => setCraftToDelete(null)}
+                onClick={closeDelete}
+                disabled={deleteBusy}
                 style={{
                   flex: 1,
                   justifyContent: "center",
@@ -2498,6 +2512,7 @@ function CraftManagement({ mode, editingId }) {
               <button
                 type="button"
                 onClick={confirmDelete}
+                disabled={deleteBusy}
                 style={{
                   flex: 1,
                   display: "inline-flex",

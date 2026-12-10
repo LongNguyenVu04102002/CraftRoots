@@ -1,3 +1,4 @@
+import useModalExit from "../../components/motion/useModalExit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BadgeCheck, Eye, Pencil, RefreshCw, Users, UserCheck, Clock3, MessageSquareMore, CircleCheck, CircleX, ShieldBan, X } from "lucide-react";
 import { message } from "antd";
@@ -51,6 +52,7 @@ export default function ManageArtisans() {
   const [editingAdminFields, setEditingAdminFields] = useState(false);
   const [adminEdit, setAdminEdit] = useState(blankAdminEdit);
   const dialogRef = useRef(null);
+  const exitModal = useModalExit(dialogRef);
 
   const loadProfiles = useCallback(async () => {
     const id = ++requestId.current;
@@ -95,8 +97,10 @@ export default function ManageArtisans() {
 
   const closeDetails = () => {
     if (busyId) return;
-    setSelected(null);
-    setEditingAdminFields(false);
+    exitModal(() => {
+      setSelected(null);
+      setEditingAdminFields(false);
+    });
   };
 
   const handleReview = async (decision) => {
@@ -112,7 +116,7 @@ export default function ManageArtisans() {
       message.success(decision === "APPROVED"
         ? "Đã duyệt hồ sơ. Thông tin mới được công khai."
         : "Đã yêu cầu bổ sung. Nghệ nhân có 2 ngày để cập nhật.");
-      setSelected(null);
+      exitModal(() => setSelected(null));
       await loadProfiles();
     } catch (err) {
       message.error(err.response?.data?.message || err.message || "Không xử lý được hồ sơ.");

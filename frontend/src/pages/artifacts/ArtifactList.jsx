@@ -11,10 +11,12 @@ import {
   MapPin,
   X,
   ImageOff,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
-import Loading from "../../components/Loading";
+import SkeletonCardGrid from "../../components/motion/SkeletonCardGrid";
+import PublicListPagination, {
+  DEFAULT_PAGE_SIZE,
+  readPageSize,
+} from "../../components/PublicListPagination";
 import {
   artifactService,
   artifactImageUrl,
@@ -42,8 +44,6 @@ const artifactStyles = `
 .ar-page .ar-image { position: relative; aspect-ratio: 4/3; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: #efe6da; }
 .ar-page .ar-image img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; display: block; object-position: center; }
 .ar-page .ar-no-image { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: #92765e; padding: 6px; text-align: center; }
-.ar-page .ar-pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--ar-muted); font-size: 13px; margin: 14px 0 24px; }
-.ar-page .ar-pagination nav { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
 .ar-page .ar-empty { text-align: center; color: var(--ar-muted); padding: 28px 12px; }
 .ar-page .ar-gallery { grid-template-columns: repeat(auto-fill,minmax(min(100%,310px),1fr)); }
 .ar-page .ar-card { display: flex; flex-direction: column; color: inherit; text-decoration: none; min-width: 0; }
@@ -147,84 +147,36 @@ function ErrorNotice({ message, onRetry }) {
     </div>
   ) : null;
 }
-function Pagination({ page, pageSize, total, onPage }) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  const current = Math.max(1, Math.min(page, pages));
-  const start = Math.max(1, Math.min(current - 2, pages - 4));
-  const numbers = Array.from(
-    { length: Math.min(pages, 5) },
-    (_, i) => start + i,
-  );
-  return (
-    <div className="ar-pagination">
-      <span aria-live="polite">
-        {total
-          ? `Hiển thị ${(current - 1) * pageSize + 1}–${Math.min(current * pageSize, total)} / ${total}`
-          : "Hiển thị 0 hiện vật"}
-      </span>
-      {pages > 1 && (
-        <nav aria-label="Phân trang hiện vật">
-          <button
-            type="button"
-            className="btn-outline"
-            disabled={current === 1}
-            aria-label="Trang trước"
-            onClick={() => onPage(current - 1)}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          {start > 1 && (
-            <>
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={() => onPage(1)}
-              >
-                1
-              </button>
-              {start > 2 && <span>…</span>}
-            </>
-          )}
-          {numbers.map((n) => (
-            <button
-              key={n}
-              type="button"
-              className={n === current ? "btn-primary" : "btn-outline"}
-              aria-current={n === current ? "page" : undefined}
-              onClick={() => onPage(n)}
-            >
-              {n}
-            </button>
-          ))}
-          {numbers.at(-1) < pages && (
-            <>
-              {numbers.at(-1) < pages - 1 && <span>…</span>}
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={() => onPage(pages)}
-              >
-                {pages}
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            className="btn-outline"
-            disabled={current === pages}
-            aria-label="Trang sau"
-            onClick={() => onPage(current + 1)}
-          >
-            <ChevronRight size={16} />
-          </button>
-        </nav>
-      )}
-    </div>
-  );
-}
 export default function ArtifactList({ artifactPath = "/artifacts" }) {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
+  const [searchInput, setSearchInput] = useState(q);
+  const [isComposing, setIsComposing] = useState(false);
+
+  // Đồng bộ khi URL thay đổi
+  useEffect(() => {
+    setSearchInput(q);
+  }, [q]);
+
+  // Chờ người dùng nhập xong rồi cập nhật URL
+  useEffect(() => {
+    if (isComposing || searchInput === q) return;
+
+    const timer = setTimeout(() => {
+      const next = new URLSearchParams(params);
+
+      if (searchInput) {
+        next.set("q", searchInput);
+      } else {
+        next.delete("q");
+      }
+
+      next.delete("page");
+      setParams(next, { replace: true });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchInput, q, isComposing, params, setParams]);
   const craftId = params.get("craftId") || "";
   const villageId = params.get("villageId") || "";
   const material = params.get("material") || "";
@@ -233,7 +185,7 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
   const [error, setError] = useState("");
   const rawPage = Number(params.get("page"));
   const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
-  const pageSize = 9;
+  const pageSize = readPageSize(params.get("pageSize"));
   const load = async () => {
     setLoading(true);
     setError("");
@@ -258,7 +210,21 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
     next.delete("page");
     setParams(next, { replace });
   };
+  const changePage = (n) => {
+    const next = new URLSearchParams(params);
+    if (n > 1) next.set("page", String(n));
+    else next.delete("page");
+    setParams(next);
+  };
+  const changePageSize = (size) => {
+    const next = new URLSearchParams(params);
+    next.delete("page");
+    if (size === DEFAULT_PAGE_SIZE) next.delete("pageSize");
+    else next.set("pageSize", String(size));
+    setParams(next, { replace: true });
+  };
   const reset = () => {
+    setSearchInput("");
     const next = new URLSearchParams(params);
     ["q", "craftId", "villageId", "material", "page"].forEach((key) =>
       next.delete(key),
@@ -293,180 +259,213 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
     page,
     Math.max(1, Math.ceil(filtered.length / pageSize)),
   );
-  if (loading) return <Loading />;
   return (
-    <main className="container page-wrap ar-page">
+    <div className="heritage-list-page ar-page">
       <style>{artifactStyles}</style>
-      <div className="ar-heading">
-        <div>
-          <h1>Khám phá hiện vật & tác phẩm thủ công</h1>
-          <p className="ar-muted">
-            Tìm hiểu câu chuyện, chất liệu và giá trị văn hóa đằng sau từng hiện
-            vật.
-          </p>
+      <div className="heritage-list-hero">
+        <div className="container heritage-list-hero-inner">
+          <div className="ar-heading">
+            <div>
+              <span className="heritage-eyebrow">
+                Không gian trưng bày di sản
+              </span>
+              <h1>
+                Khám phá <span className="heritage-title-accent">hiện vật</span>{" "}
+                & tác phẩm thủ công
+              </h1>
+              <p className="ar-muted">
+                Tìm hiểu câu chuyện, chất liệu và giá trị văn hóa đằng sau từng
+                hiện vật.
+              </p>
+            </div>
+          </div>
+          <label className="ar-search" style={{ maxWidth: 680 }}>
+            <Search size={20} color="#a64b2a" />
+            <input
+              aria-label="Tìm hiện vật"
+              disabled={loading}
+              placeholder="Bạn muốn khám phá hiện vật gì?"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onCompositionStart={() => setIsComposing(true)}
+              onCompositionEnd={(e) => {
+                setSearchInput(e.currentTarget.value);
+                setIsComposing(false);
+              }}
+            />
+            {q && (
+              <button
+                type="button"
+                className="btn-outline"
+                aria-label="Xóa từ khóa"
+                disabled={loading}
+                onClick={() => setSearchInput("")}
+              >
+                <X size={16} />
+              </button>
+            )}
+          </label>
         </div>
       </div>
-      <ErrorNotice message={error} onRetry={load} />
-      <label className="ar-search" style={{ maxWidth: 680 }}>
-        <Search size={20} color="#a64b2a" />
-        <input
-          aria-label="Tìm hiện vật"
-          placeholder="Bạn muốn khám phá hiện vật gì?"
-          value={q}
-          onChange={(e) => change("q", e.target.value, true)}
-        />
-        {q && (
-          <button
-            type="button"
-            className="btn-outline"
-            aria-label="Xóa từ khóa"
-            onClick={() => change("q", "", true)}
-          >
-            <X size={16} />
-          </button>
-        )}
-      </label>
-      <div className="form-card ar-panel">
-        <div className="ar-grid">
-          <label className="ar-field">
-            Nghề thủ công
-            <select
-              value={craftId}
-              onChange={(e) => change("craftId", e.target.value)}
-            >
-              <option value="">Tất cả nghề</option>
-              {craftId && !crafts.some((x) => idOf(x._id) === craftId) && (
-                <option value={craftId}>Nghề đã chọn (chưa có hiện vật)</option>
-              )}
-              {crafts.map((x) => (
-                <option key={x._id} value={x._id}>
-                  {x.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="ar-field">
-            Làng nghề
-            <select
-              value={villageId}
-              onChange={(e) => change("villageId", e.target.value)}
-            >
-              <option value="">Tất cả làng nghề</option>
-              {villageId &&
-                !villages.some((x) => idOf(x._id) === villageId) && (
-                  <option value={villageId}>Làng nghề đã chọn</option>
+      <div className="container heritage-list-content">
+        <ErrorNotice message={error} onRetry={load} />
+        <div className="form-card ar-panel">
+          <div className="ar-grid">
+            <label className="ar-field">
+              Nghề thủ công
+              <select
+                value={craftId}
+                disabled={loading}
+                onChange={(e) => change("craftId", e.target.value)}
+              >
+                <option value="">Tất cả nghề</option>
+                {craftId && !crafts.some((x) => idOf(x._id) === craftId) && (
+                  <option value={craftId}>
+                    Nghề đã chọn (chưa có hiện vật)
+                  </option>
                 )}
-              {villages.map((x) => (
-                <option key={x._id} value={x._id}>
-                  {x.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="ar-field">
-            Nguyên liệu
-            <select
-              value={materialOption}
-              onChange={(e) => change("material", e.target.value)}
-            >
-              <option value="">Tất cả nguyên liệu</option>
-              {material &&
-                !materials.some((x) => fold(x) === fold(material)) && (
-                  <option value={material}>{material}</option>
-                )}
-              {materials.map((x) => (
-                <option key={fold(x)} value={x}>
-                  {x}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div
-          className="ar-row"
-          style={{ marginTop: 12, justifyContent: "space-between" }}
-        >
-          <span className="ar-muted" aria-live="polite">
-            Tìm thấy {filtered.length} hiện vật
-          </span>
-          <button
-            type="button"
-            className="btn-outline"
-            disabled={!q && !craftId && !villageId && !material}
-            onClick={reset}
+                {crafts.map((x) => (
+                  <option key={x._id} value={x._id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ar-field">
+              Làng nghề
+              <select
+                value={villageId}
+                disabled={loading}
+                onChange={(e) => change("villageId", e.target.value)}
+              >
+                <option value="">Tất cả làng nghề</option>
+                {villageId &&
+                  !villages.some((x) => idOf(x._id) === villageId) && (
+                    <option value={villageId}>Làng nghề đã chọn</option>
+                  )}
+                {villages.map((x) => (
+                  <option key={x._id} value={x._id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ar-field">
+              Nguyên liệu
+              <select
+                value={materialOption}
+                disabled={loading}
+                onChange={(e) => change("material", e.target.value)}
+              >
+                <option value="">Tất cả nguyên liệu</option>
+                {material &&
+                  !materials.some((x) => fold(x) === fold(material)) && (
+                    <option value={material}>{material}</option>
+                  )}
+                {materials.map((x) => (
+                  <option key={fold(x)} value={x}>
+                    {x}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div
+            className="ar-row"
+            style={{ marginTop: 12, justifyContent: "space-between" }}
           >
-            <RotateCcw size={14} /> Xóa bộ lọc
-          </button>
-        </div>
-        {material && (
-          <div className="ar-row" style={{ marginTop: 12 }}>
+            <span className="ar-muted heritage-result-count" aria-live="polite">
+              {loading
+                ? "Đang tải dữ liệu..."
+                : `Tìm thấy ${filtered.length} hiện vật`}
+            </span>
             <button
               type="button"
-              className="ar-tag"
-              onClick={() => change("material", "")}
+              className="btn-outline"
+              disabled={loading || (!q && !craftId && !villageId && !material)}
+              onClick={reset}
             >
-              Nguyên liệu: {material} <X size={14} />
+              <RotateCcw size={14} /> Xóa bộ lọc
             </button>
           </div>
+          {material && (
+            <div className="ar-row" style={{ marginTop: 12 }}>
+              <button
+                type="button"
+                className="ar-tag"
+                disabled={loading}
+                onClick={() => change("material", "")}
+              >
+                Nguyên liệu: {material} <X size={14} />
+              </button>
+            </div>
+          )}
+        </div>
+        {loading ? (
+          <SkeletonCardGrid count={6} label="Đang tải danh sách hiện vật..." />
+        ) : (
+          <>
+            <div
+              key={`${current}-${pageSize}`}
+              className="cards-grid ar-gallery public-page-grid"
+            >
+              {filtered
+                .slice((current - 1) * pageSize, current * pageSize)
+                .map((x) => (
+                  <Link
+                    className="heritage-card ar-card"
+                    key={x._id}
+                    to={`${artifactPath}/${x._id}`}
+                  >
+                    <ArtifactImage
+                      image={x.images?.[0]}
+                      alt={x.name}
+                      className="card-thumb"
+                    />
+                    <div className="card-body ar-card-body">
+                      <span className="card-meta">
+                        {x.craftName || "Hiện vật thủ công"}
+                      </span>
+                      <h3>{x.name}</h3>
+                      {x.villageId?.name && (
+                        <span className="ar-row ar-muted">
+                          <MapPin size={14} />
+                          {x.villageId.name}
+                        </span>
+                      )}
+                      {x.artisanName && (
+                        <span className="ar-muted">
+                          Nghệ nhân: {x.artisanName}
+                        </span>
+                      )}
+                      <p>
+                        {x.description ||
+                          x.culturalMeaning ||
+                          "Khám phá thông tin về hiện vật."}
+                      </p>
+                      <span className="ar-row ar-link">
+                        Tìm hiểu thêm <ArrowRight size={15} />
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+            </div>
+            {!filtered.length && !error && (
+              <div className="form-card ar-panel ar-empty">
+                Chưa có hiện vật phù hợp. Hãy thử thay đổi bộ lọc.
+              </div>
+            )}
+            <PublicListPagination
+              page={current}
+              pageSize={pageSize}
+              total={filtered.length}
+              itemLabel="hiện vật"
+              onPageChange={changePage}
+              onPageSizeChange={changePageSize}
+            />
+          </>
         )}
       </div>
-      <div className="cards-grid ar-gallery">
-        {filtered
-          .slice((current - 1) * pageSize, current * pageSize)
-          .map((x) => (
-            <Link
-              className="heritage-card ar-card"
-              key={x._id}
-              to={`${artifactPath}/${x._id}`}
-            >
-              <ArtifactImage
-                image={x.images?.[0]}
-                alt={x.name}
-                className="card-thumb"
-              />
-              <div className="card-body ar-card-body">
-                <span className="card-meta">
-                  {x.craftName || "Hiện vật thủ công"}
-                </span>
-                <h3>{x.name}</h3>
-                {x.villageId?.name && (
-                  <span className="ar-row ar-muted">
-                    <MapPin size={14} />
-                    {x.villageId.name}
-                  </span>
-                )}
-                {x.artisanName && (
-                  <span className="ar-muted">Nghệ nhân: {x.artisanName}</span>
-                )}
-                <p>
-                  {x.description ||
-                    x.culturalMeaning ||
-                    "Khám phá thông tin về hiện vật."}
-                </p>
-                <span className="ar-row ar-link">
-                  Tìm hiểu thêm <ArrowRight size={15} />
-                </span>
-              </div>
-            </Link>
-          ))}
-      </div>
-      {!filtered.length && !error && (
-        <div className="form-card ar-panel ar-empty">
-          Chưa có hiện vật phù hợp. Hãy thử thay đổi bộ lọc.
-        </div>
-      )}
-      <Pagination
-        page={current}
-        pageSize={pageSize}
-        total={filtered.length}
-        onPage={(n) => {
-          const next = new URLSearchParams(params);
-          if (n > 1) next.set("page", String(n));
-          else next.delete("page");
-          setParams(next);
-          window.scrollTo(0, 0);
-        }}
-      />
-    </main>
+    </div>
   );
 }

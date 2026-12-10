@@ -7,6 +7,7 @@ import { craftService } from '../../services/craftService';
 import { villageService } from '../../services/villageService';
 import { artifactService } from '../../services/artifactService';
 import api from '../../services/api';
+import ScrollReveal from '../../components/motion/ScrollReveal';
 
 //bo sung đẻ hiển thị ảnh - longvu
 const getCraftImage = (craft) => {
@@ -64,21 +65,10 @@ export default function Home({ basePath = '/user' }) {
   };
 
   return (
-    <div>
+    <div className="heritage-home-page">
       {/* HERO SHOWCASE 2 CỘT ĐỘNG */}
       <section className="hero-showcase">
-        {slides.map((slide, idx) => (
-          <div
-            key={slide._id || idx}
-            className={`hero-bg-layer ${idx === currentSlide ? 'active' : ''}`}
-            //thay đổi để hiển thị ảnh-longvu
-            style={{
-              backgroundImage: getCraftImage(slide)
-                  ? `url("${getCraftImage(slide)}")`
-                  : undefined
-            }}
-          />
-        ))}
+        {/* Nền di sản tĩnh; carousel bên phải vẫn hoạt động độc lập. */}
         <div className="hero-bg-mask" />
 
         <div className="container hero-grid">
@@ -184,8 +174,13 @@ export default function Home({ basePath = '/user' }) {
         </div>
       </section>
 
+      <div className="heritage-home-story">
+        <div className="container heritage-story-intro">
+          <h2>Khám phá các câu chuyện di sản</h2>
+          <p>Từ những làng nghề lâu đời, hiện vật độc đáo đến những người gìn giữ tinh hoa thủ công Việt.</p>
+        </div>
       {/* NGHỀ THỦ CÔNG TIÊU BIỂU */}
-      <section className="container section-block">
+      <ScrollReveal as="section" className="container section-block">
         <div className="section-head">
           <h2>Nghề thủ công tiêu biểu</h2>
           <Link to="/crafts">Xem tất cả nghề →</Link>
@@ -210,10 +205,10 @@ export default function Home({ basePath = '/user' }) {
             </Link>
           ))}
         </div>
-      </section>
+      </ScrollReveal>
 
       {/* LÀNG NGHỀ TRUYỀN THỐNG */}
-      <section className="container section-block">
+      <ScrollReveal as="section" className="container section-block">
         <div className="section-head">
           <h2>Làng nghề di sản</h2>
           <Link to={villagesPath}>Khám phá bản đồ làng nghề →</Link>
@@ -232,10 +227,10 @@ export default function Home({ basePath = '/user' }) {
             </Link>
           ))}
         </div>
-      </section>
+      </ScrollReveal>
 
       {/* HIỆN VẬT / TÁC PHẨM ĐỘC BẢN */}
-      <section className="container section-block">
+      <ScrollReveal as="section" className="container section-block">
         <div className="section-head">
           <h2>Hiện vật & Tác phẩm thủ công</h2>
           <Link to="/artifacts">Xem phòng trưng bày →</Link>
@@ -255,7 +250,8 @@ export default function Home({ basePath = '/user' }) {
             </Link>
           ))}
         </div>
-      </section>
+      </ScrollReveal>
+      </div>
     </div>
   );
 }

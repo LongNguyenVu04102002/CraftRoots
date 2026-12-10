@@ -26,7 +26,7 @@ export function ToastProvider({ children }) {
 
   const value = useMemo(() => ({ showToast, closeToast }), [showToast, closeToast]);
   const notification = toast && (
-    <NotificationToast type={toast.type} title={toast.title}
+    <NotificationToast noticeKey={toast} durationMs={5000} type={toast.type} title={toast.title}
       description={toast.description} onClose={closeToast} />
   );
 

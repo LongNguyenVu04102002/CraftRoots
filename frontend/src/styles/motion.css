@@ -1,0 +1,146 @@
+/* CraftRoots — Motion layer. Không thay đổi bố cục hoặc nghiệp vụ. */
+:root {
+  --cr-motion-fast: 160ms;
+  --cr-motion-normal: 240ms;
+  --cr-motion-enter: 380ms;
+  --cr-motion-ease: cubic-bezier(.2, .7, .3, 1);
+}
+
+@keyframes crMotionFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes crMotionRise {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes crMotionModal {
+  from { opacity: 0; translate: 0 8px; scale: .985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes crMotionSpin { to { transform: rotate(360deg); } }
+/* ManageCrafts đã tham chiếu tên này trong inline style nhưng chưa định nghĩa. */
+@keyframes deleteModalIn {
+  from { opacity: 0; translate: 0 8px; scale: .985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+/* 1. Trang chủ: nội dung xuất hiện lần lượt, không đụng carousel hiện tại. */
+.main-content .hero-left > :is(.hero-pill-badge, .hero-main-title, .hero-subtitle, .hero-search-bar, .hero-quick-row) {
+  animation: crMotionRise var(--cr-motion-enter) var(--cr-motion-ease) backwards;
+}
+.main-content .hero-left > .hero-main-title { animation-delay: 55ms; }
+.main-content .hero-left > .hero-subtitle { animation-delay: 110ms; }
+.main-content .hero-left > .hero-search-bar { animation-delay: 165ms; }
+.main-content .hero-left > .hero-quick-row { animation-delay: 220ms; }
+.main-content .hero-right { animation: crMotionFade 420ms ease-out backwards; }
+
+/* 2. Tiêu đề trang; chỉ animate các khối nhỏ, không animate Outlet/page wrapper. */
+.main-content :is(.page-header, .cr-intro, .detail-intro, .ar-heading, .profile-heading, .contact-heading, .apply-artisan-heading, .artisan-dashboard-header),
+.admin-main :is(.admin-page:not(.dashboard-page) .admin-page-heading, .manage-artisans-page .manage-users-heading) {
+  animation: crMotionRise var(--cr-motion-enter) var(--cr-motion-ease) backwards;
+}
+
+/* 3. Card thống kê: giữ riêng animation Dashboard đã hoàn thiện. */
+:is(.admin-page:not(.dashboard-page), .admin-card-scope) .admin-stat-card,
+.admin-main .artisan-overview-card,
+.main-content .artisan-dashboard-card {
+  animation: crMotionRise var(--cr-motion-enter) var(--cr-motion-ease) backwards;
+}
+:is(.admin-page:not(.dashboard-page), .admin-card-scope) .admin-stat-grid > .admin-stat-card:nth-child(2),
+.admin-main .artisan-overview-card:nth-child(2),
+.main-content .artisan-dashboard-card:nth-child(2) { animation-delay: 55ms; }
+:is(.admin-page:not(.dashboard-page), .admin-card-scope) .admin-stat-grid > .admin-stat-card:nth-child(3),
+.admin-main .artisan-overview-card:nth-child(3),
+.main-content .artisan-dashboard-card:nth-child(3) { animation-delay: 110ms; }
+:is(.admin-page:not(.dashboard-page), .admin-card-scope) .admin-stat-grid > .admin-stat-card:nth-child(4),
+.admin-main .artisan-overview-card:nth-child(4),
+.main-content .artisan-dashboard-card:nth-child(4) { animation-delay: 165ms; }
+.admin-main .artisan-overview-card:nth-child(n+5) { animation-delay: 220ms; }
+
+/* Card thống kê tĩnh chỉ đổi bóng; không tạo cảm giác có thể bấm. */
+:is(.admin-page:not(.dashboard-page), .admin-card-scope) .admin-stat-card {
+  transition: box-shadow var(--cr-motion-normal) ease;
+}
+.main-content .heritage-card .card-thumb img {
+  transition: transform 320ms var(--cr-motion-ease);
+}
+.admin-menu a {
+  transition: background-color var(--cr-motion-fast) ease, color var(--cr-motion-fast) ease;
+}
+.admin-menu a > svg {
+  transition: transform var(--cr-motion-fast) var(--cr-motion-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .main-content .heritage-card:hover .card-thumb img { transform: scale(1.045); }
+  :is(.admin-page:not(.dashboard-page), .admin-card-scope) .admin-stat-card:hover {
+    box-shadow: 0 6px 18px rgba(63, 36, 20, .09);
+  }
+  .admin-menu a:hover > svg { transform: translateX(2px); }
+}
+/* Bàn phím có thể nhận biết liên kết đang được focus. */
+.main-content .heritage-card:focus-visible,
+.main-content .artisan-dashboard-card:focus-visible,
+.admin-menu a:focus-visible {
+  outline: 2px solid var(--primary, #a84b2b);
+  outline-offset: -3px;
+}
+.admin-menu a:focus-visible { outline-color: #f2cd9e; }
+
+/* 4. Modal: native dialog chỉ chạy khi mở, kể cả portal của danh mục nghề. */
+dialog[open]:is(.manage-applications-modal, .manage-contacts-dialog, .artisan-detail-dialog, .ar-dialog, .craft-directory-dialog),
+.admin-main .manage-users-modal-overlay > :is(.manage-users-modal, .manage-users-status-confirm),
+.admin-main [role="dialog"][aria-labelledby="village-form-title"] {
+  animation: crMotionModal var(--cr-motion-normal) var(--cr-motion-ease);
+}
+dialog[open]:is(.manage-applications-modal, .manage-contacts-dialog, .artisan-detail-dialog, .ar-dialog, .craft-directory-dialog)::backdrop {
+  animation: crMotionFade var(--cr-motion-fast) ease-out;
+}
+/* Không animate overlay fixed hoặc vùng cha chứa modal/menu. */
+.admin-main .manage-users-action[open] .manage-users-action-dropdown {
+  animation: crMotionRise var(--cr-motion-fast) var(--cr-motion-ease);
+}
+
+/* 5. Loading.jsx đang có class spinner nhưng chưa được định kiểu. */
+.spinner {
+  width: 30px;
+  height: 30px;
+  margin: 0 auto;
+  border: 3px solid #e8dbcf;
+  border-top-color: var(--primary, #a84b2b);
+  border-radius: 50%;
+  animation: crMotionSpin 800ms linear infinite;
+}
+
+/* 6. Phản hồi nút bấm: không áp dụng cho nút bị disabled. */
+:is(.main-content, .admin-main) :is(button.btn-primary, button.btn-outline, button.btn-icon):not(:disabled):active {
+  scale: .98;
+}
+
+/* 7. Accessibility: không giấu nội dung, không ép chuyển động khi người dùng tắt. */
+@media (prefers-reduced-motion: reduce) {
+  .main-content .hero-left > :is(.hero-pill-badge, .hero-main-title, .hero-subtitle, .hero-search-bar, .hero-quick-row),
+  .main-content .hero-right,
+  .main-content :is(.page-header, .cr-intro, .detail-intro, .ar-heading, .profile-heading, .contact-heading, .apply-artisan-heading, .artisan-dashboard-header),
+  .admin-main :is(.admin-page:not(.dashboard-page) .admin-page-heading, .manage-artisans-page .manage-users-heading),
+  :is(.admin-page:not(.dashboard-page), .admin-card-scope) .admin-stat-card,
+  .admin-main .artisan-overview-card,
+  .main-content .artisan-dashboard-card,
+  dialog[open]:is(.manage-applications-modal, .manage-contacts-dialog, .artisan-detail-dialog, .ar-dialog, .craft-directory-dialog),
+  dialog[open]:is(.manage-applications-modal, .manage-contacts-dialog, .artisan-detail-dialog, .ar-dialog, .craft-directory-dialog)::backdrop,
+  .admin-main .manage-users-modal-overlay > :is(.manage-users-modal, .manage-users-status-confirm),
+  .admin-main [role="dialog"][aria-labelledby="village-form-title"],
+  .admin-main .manage-users-action[open] .manage-users-action-dropdown,
+  .spinner { animation: none; }
+  /* Override inline animation của modal xóa nghề. */
+  .admin-main [role="dialog"][aria-labelledby="delete-dialog-title"] { animation: none !important; }
+  .main-content :is(.heritage-card, .heritage-card .card-thumb img, .artisan-dashboard-card),
+  .admin-main .artisan-overview-card,
+  :is(.admin-page:not(.dashboard-page), .admin-card-scope) .admin-stat-card,
+  .admin-menu a, .admin-menu a > svg { transition: none; }
+  .main-content .heritage-card:hover,
+  .main-content .heritage-card:hover .card-thumb img,
+  .main-content .artisan-dashboard-card:hover,
+  .admin-menu a:hover > svg { transform: none; }
+  .admin-main .artisan-overview-card:hover,
+  .admin-main .artisan-overview-card.selected { transform: none; }
+  :is(.main-content, .admin-main) :is(button.btn-primary, button.btn-outline, button.btn-icon):not(:disabled):active { scale: 1; }
+  .spinner { border-color: var(--primary, #a84b2b); }
+}

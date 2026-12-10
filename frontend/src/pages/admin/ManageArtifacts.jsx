@@ -1,3 +1,4 @@
+import useModalExit from "../../components/motion/useModalExit";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { Package, Eye, EyeOff } from "lucide-react";
 import { useToast } from "../../contexts/ToastContext";
@@ -258,8 +259,7 @@ export default function ManageArtifacts({ mode = "list" }) {
     <ArtifactForm key={`${mode}-${id || ""}`} id={id} mode={mode} />
   );
 }
-function DeleteDialog({ item, busy, onClose, onConfirm }) {
-  const ref = useRef(null);
+function DeleteDialog({ item, busy, onClose, onConfirm, dialogRef: ref }) {
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
@@ -320,6 +320,9 @@ function ArtifactAdminList() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   const [toDelete, setToDelete] = useState(null);
+  const deleteDialogRef = useRef(null);
+  const exitDelete = useModalExit(deleteDialogRef);
+  const closeDelete = () => exitDelete(() => setToDelete(null));
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const load = async () => {
@@ -384,12 +387,12 @@ function ArtifactAdminList() {
     setError("");
     try {
       await fn();
-      setToDelete(null);
+      closeDelete();
       showToast({ title: message });
       await load();
     } catch (e) {
       showToast({ type: "warning", title: errorText(e) });
-      setToDelete(null);
+      closeDelete();
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -588,7 +591,8 @@ function ArtifactAdminList() {
         <DeleteDialog
           item={toDelete}
           busy={busy}
-          onClose={() => setToDelete(null)}
+          dialogRef={deleteDialogRef}
+          onClose={closeDelete}
           onConfirm={() =>
             mutate(
               () => artifactService.remove(toDelete._id),

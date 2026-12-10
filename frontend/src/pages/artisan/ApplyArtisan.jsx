@@ -846,6 +846,8 @@ const ApplyArtisan = () => {
       {/* Thông báo gửi đơn đăng ký thành công */}
       {notice && (
         <NotificationToast
+          noticeKey={notice}
+          durationMs={5000}
           type={notice.type}
           title={notice.title}
           description={notice.description}

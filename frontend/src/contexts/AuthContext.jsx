@@ -456,6 +456,8 @@ export const AuthProvider = ({ children }) => {
       {/* Thông báo khi phiên bị kết thúc */}
       {authNotice && (
         <NotificationToast
+          noticeKey={authNotice}
+          durationMs={5000}
           type={authNotice.type}
           title={authNotice.title}
           description={authNotice.description}

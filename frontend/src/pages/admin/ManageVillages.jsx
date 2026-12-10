@@ -1,3 +1,4 @@
+import useModalExit from "../../components/motion/useModalExit";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { MapPin, Eye, EyeOff } from "lucide-react";
 import { useToast } from "../../contexts/ToastContext";
@@ -58,6 +59,10 @@ export default function ManageVillages() {
   const [regions, setRegions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const createOverlayRef = useRef(null);
+  const exitCreate = useModalExit(createOverlayRef);
+  const saveBusyRef = useRef(false);
+  const [saveBusy, setSaveBusy] = useState(false);
   const formIsOpen = showForm || isCreateRoute;
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyVillage);
@@ -249,9 +254,14 @@ export default function ManageVillages() {
     setError("");
   };
 
-  const closeForm = () => {
+  const finishForm = () => {
     resetForm();
     if (isCreateRoute) navigate("/admin/villages", { replace: true });
+  };
+  const closeForm = () => {
+    if (saveBusyRef.current) return;
+    if (isCreateRoute) exitCreate(finishForm);
+    else finishForm();
   };
 
   const openCreateForm = () => {
@@ -275,17 +285,26 @@ export default function ManageVillages() {
 
   const handleSave = async (event) => {
     event.preventDefault();
+    if (saveBusyRef.current) return;
+    saveBusyRef.current = true;
+    setSaveBusy(true);
     setError("");
     const isCreating = !editingId;
     try {
       if (editingId) await villageService.update(editingId, form);
       else await villageService.create(form);
       showToast({ title: editingId ? "Cập nhật làng nghề thành công" : "Thêm làng nghề thành công" });
-      resetForm();
-      if (isCreating) navigate("/admin/villages", { replace: true });
+      if (isCreateRoute) exitCreate(finishForm);
+      else {
+        resetForm();
+        if (isCreating) navigate("/admin/villages", { replace: true });
+      }
       await Promise.all([loadData(), loadStats()]);
     } catch (err) {
       setError(err.response?.data?.message || "Lưu làng nghề thất bại.");
+    } finally {
+      saveBusyRef.current = false;
+      setSaveBusy(false);
     }
   };
 
@@ -353,6 +372,7 @@ export default function ManageVillages() {
           type="button"
           className="btn-icon"
           aria-label="Đóng biểu mẫu"
+          disabled={saveBusy}
           onClick={closeForm}
         >
           <X size={17} />
@@ -562,11 +582,11 @@ export default function ManageVillages() {
           marginTop: 18,
         }}
       >
-        <button type="button" className="btn-outline" onClick={closeForm}>
+        <button type="button" className="btn-outline" disabled={saveBusy} onClick={closeForm}>
           Hủy
         </button>
-        <button type="submit" className="btn-primary">
-          {editingId ? "Lưu cập nhật" : "Tạo mới"}
+        <button type="submit" className="btn-primary" disabled={saveBusy}>
+          {saveBusy ? "Đang lưu..." : editingId ? "Lưu cập nhật" : "Tạo mới"}
         </button>
       </div>
     </form>
@@ -685,6 +705,7 @@ export default function ManageVillages() {
       {showForm && editingId && villageForm}
       {isCreateRoute && (
         <div
+          ref={createOverlayRef}
           role="presentation"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeForm();

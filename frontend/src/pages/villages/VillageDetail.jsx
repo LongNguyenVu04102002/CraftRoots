@@ -1,13 +1,17 @@
 // TRANG CHI TIẾT LÀNG NGHỀ
 // Hiển thị lịch sử, địa chỉ, mô tả và ảnh đại diện.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { MapPin, Landmark, ArrowLeft } from 'lucide-react';
 import { villageService } from '../../services/villageService';
 import Loading from '../../components/Loading';
+import ScrollReveal from '../../components/motion/ScrollReveal';
+import ScrollProgress from "../../components/motion/ScrollProgress";
+import MotionAccordion from "../../components/motion/MotionAccordion";
 
 export default function VillageDetail({ backPath = '/user/villages' }) {
   const { slug } = useParams();
+  const pageRef = useRef(null);
   const [village, setVillage] = useState(null);
   const [error, setError] = useState(false);
 
@@ -33,7 +37,8 @@ export default function VillageDetail({ backPath = '/user/villages' }) {
   if (!village) return <Loading text="Đang tải hồ sơ làng nghề..." />;
 
   return (
-    <div className="container page-wrap detail-page">
+    <div ref={pageRef} className="container page-wrap detail-page">
+      <ScrollProgress key={slug} targetRef={pageRef} />
       <Link
         to={backPath}
         style={{
@@ -86,17 +91,16 @@ export default function VillageDetail({ backPath = '/user/villages' }) {
 
       {/* Lịch sử hình thành & phát triển */}
       {village.history && (
-        <div
+        <ScrollReveal key={slug}
           className="form-card"
           style={{ marginTop: '28px', padding: '24px 28px' }}
         >
-          <h2 style={{ margin: '0 0 10px', fontSize: '1.35rem' }}>
-            Lịch sử hình thành & Giá trị di sản
-          </h2>
-          <p style={{ margin: 0, lineHeight: 1.75, color: 'var(--text-dark)' }}>
-            {village.history}
-          </p>
-        </div>
+          <MotionAccordion title="Lịch sử hình thành & Giá trị di sản">
+            <p style={{ margin: 0, lineHeight: 1.75, color: 'var(--text-dark)' }}>
+              {village.history}
+            </p>
+          </MotionAccordion>
+        </ScrollReveal>
       )}
 
     </div>

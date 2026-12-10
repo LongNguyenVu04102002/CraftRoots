@@ -1,7 +1,7 @@
 // BỐ CỤC TRANG QUẢN TRỊ
 // Bao gồm menu Admin, thanh tiêu đề và khu vực nội dung quản trị.
 import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 
 import {
@@ -21,9 +21,14 @@ import {
 import { ASSETS_IMAGES } from "../assets/images";
 import { ToastProvider } from "../contexts/ToastContext";
 import "../styles/admin.css";
+import BackToTop from "../components/motion/BackToTop";
+import usePageTransition from "../components/motion/usePageTransition";
 
 export default function AdminLayout() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // Dashboard đã có entrance riêng; bỏ qua route biểu mẫu để tránh chồng hiệu ứng modal.
+  const pageRef = usePageTransition({ skip: pathname === "/admin" || /\/(create|update)\/?$/.test(pathname) });
   const { user, logout } = useAuth();
 
   const avatarSrc = user?.avatarUrl
@@ -149,9 +154,10 @@ export default function AdminLayout() {
           </div>
         </aside>
 
-        <div className="admin-main">
+        <div className="admin-main" ref={pageRef}>
           <Outlet />
         </div>
+        <BackToTop admin />
       </div>
     </ToastProvider>
   );

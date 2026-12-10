@@ -1,8 +1,11 @@
 // CHI TIẾT HIỆN VẬT CÔNG KHAI
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ImageOff } from "lucide-react";
 import Loading from "../../components/Loading";
+import CrossfadeImage from "../../components/motion/CrossfadeImage";
+import ScrollProgress from "../../components/motion/ScrollProgress";
+import MotionAccordion from "../../components/motion/MotionAccordion";
 import {
   artifactService,
   artifactImageUrl,
@@ -124,6 +127,7 @@ export default function ArtifactDetail({
   );
 }
 function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
+  const pageRef = useRef(null);
   const [item, setItem] = useState(null),
     [related, setRelated] = useState([]),
     [index, setIndex] = useState(0),
@@ -165,14 +169,13 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
   if (loading) return <Loading />;
   const textSection = (title, value) =>
     value ? (
-      <section className="form-card ar-panel">
-        <h2>{title}</h2>
+      <MotionAccordion className="form-card ar-panel" title={title}>
         <p className="ar-text">{value}</p>
-      </section>
+      </MotionAccordion>
     ) : null;
   const refLink = (s) => /^https?:\/\/[^\s]+$/i.test(s);
   return (
-    <main className="container page-wrap ar-page">
+    <main ref={pageRef} className="container page-wrap ar-page">
       <style>{artifactStyles}</style>
       <Link className="ar-row ar-link" to={artifactPath}>
         <ArrowLeft size={17} /> Quay lại phòng trưng bày
@@ -180,6 +183,7 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
       <ErrorNotice message={error} onRetry={load} />
       {item && (
         <>
+          <ScrollProgress targetRef={pageRef} />
           <div className="ar-heading" style={{ marginTop: 18 }}>
             <div>
               <p className="ar-link">{item.craftName || "Hiện vật thủ công"}</p>
@@ -194,11 +198,13 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
           <div className="ar-detail-grid">
             <div>
               <section className="form-card ar-panel">
-                <ArtifactImage
-                  image={item.images?.[index]}
-                  alt={item.name}
-                  className="ar-hero-image"
-                />
+                <div className="ar-image ar-hero-image">
+                  <CrossfadeImage
+                    src={artifactImageUrl(item.images?.[index])}
+                    alt={`${item.name} – ảnh ${index + 1}`}
+                    fallback={<span className="ar-no-image"><ImageOff size={26} aria-hidden="true" />Chưa có ảnh</span>}
+                  />
+                </div>
                 {item.images?.length > 1 && (
                   <div className="ar-thumbs">
                     {item.images.map((image, i) => (
@@ -223,8 +229,7 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
               {textSection("Ý nghĩa văn hóa", item.culturalMeaning)}
               {textSection("Kỹ thuật chế tác", item.technique)}
               {item.sourceReferences?.length > 0 && (
-                <section className="form-card ar-panel">
-                  <h2>Nguồn tư liệu tham khảo</h2>
+                <MotionAccordion className="form-card ar-panel" title="Nguồn tư liệu tham khảo">
                   <ul>
                     {item.sourceReferences.map((s, i) => (
                       <li
@@ -246,7 +251,7 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
                       </li>
                     ))}
                   </ul>
-                </section>
+                </MotionAccordion>
               )}
             </div>
             <aside>

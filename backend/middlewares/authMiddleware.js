@@ -113,6 +113,7 @@ const authenticate = async (req, res, next) => {
     if (error.name === "TokenExpiredError") {
       return res.status(401).json({
         success: false,
+        code: "TOKEN_EXPIRED",
         message: "Token đã hết hạn, vui lòng đăng nhập lại",
       });
     }

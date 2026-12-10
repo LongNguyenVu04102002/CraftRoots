@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useOutlet, useLocation } from "react-router-dom";
+import { Link, useOutlet, useLocation } from "react-router-dom";
 import {
   motion,
   AnimatePresence,
@@ -7,7 +7,7 @@ import {
   useReducedMotion,
 } from "motion/react";
 
-import { Sprout } from "lucide-react";
+import { Sprout, House } from "lucide-react";
 import "../pages/auth/Auth.css";
 
 // =====================================================
@@ -118,92 +118,112 @@ const AuthLayout = () => {
   // =====================================================
   return (
     <div className="auth-layout">
-      <div className="auth-shell">
-        {/* Lớp nền chuyển động độc lập với nội dung */}
-        <motion.div
-          className="auth-brand-surface"
-          aria-hidden="true"
-          initial={false}
-          animate={{
-            clipPath: canAnimate
-              ? [null, expandedShape, activeShape]
-              : activeShape,
-          }}
-          transition={
-            canAnimate
-              ? {
-                  type: "tween",
-                  duration: 0.5,
-                  times: [0, 0.5, 1],
-                  ease: ["easeIn", "easeOut"],
-                }
-              : { duration: 0 }
-          }
-        />
-        {/* 1. Panel giới thiệu thương hiệu CraftRoots */}
-        <motion.aside
-          className="auth-brand-panel"
-          // Không chạy animation khi tải trang lần đầu
-          initial={false}
-          // Di chuyển panel dựa trên trang hiện tại
-          animate={{
-            x: isDesktop && isRegister ? "100%" : "0%",
-          }}
-          // Cấu hình chuyển động
-          transition={{
-            type: "tween",
-            duration: canAnimate ? 0.5 : 0,
-            ease: [0.45, 0, 0.55, 1],
-          }}
-        >
-          <div className="auth-brand-inner">
-            {/* Logo và tên thương hiệu */}
-            <div className="auth-brand">
-              <Sprout size={30} />
-
-              <div>
-                <strong>CraftRoots</strong>
-                <span>Di sản thủ công Việt Nam</span>
-              </div>
-            </div>
-
-            {/* Nội dung giới thiệu thương hiệu */}
-            <div className="auth-brand-copy">
-              <p className="auth-brand-title">
-                Gìn giữ cội nguồn.
-                <br />
-                Lan tỏa giá trị.
-              </p>
-
-              <p className="auth-brand-description">
-                Khám phá vẻ đẹp làng nghề, kết nối nghệ nhân và gìn giữ những
-                giá trị thủ công truyền thống Việt Nam.
-              </p>
-            </div>
-
-            {/* Footer thương hiệu */}
-            <p className="auth-brand-footer">
-              © CraftRoots — Gìn giữ di sản Việt
-            </p>
-          </div>
-        </motion.aside>
-
-        {/* 2. Nội dung các trang Authentication */}
-        <AnimatePresence
-          initial={false}
-          // Desktop: form cũ và mới chuyển động đồng thời
-          // Mobile: form cũ biến mất rồi mới hiện form mới
-          mode={isDesktop ? "sync" : "wait"}
-        >
-          <AuthFormPanel
-            key={pathname}
-            isRegister={isRegister}
-            isDesktop={isDesktop}
-            reduceMotion={reduceMotion}
+      <div className="auth-frame">
+        <div className="auth-topbar">
+          <Link to="/user" className="auth-home-link">
+            <House size={22} aria-hidden="true" />
+            Trang chủ
+          </Link>
+        </div>
+        <div className="auth-shell">
+          {/* Lớp nền chuyển động độc lập với nội dung */}
+          <motion.div
+            className="auth-brand-surface"
+            aria-hidden="true"
+            initial={false}
+            animate={{
+              clipPath: canAnimate
+                ? [null, expandedShape, activeShape]
+                : activeShape,
+            }}
+            transition={
+              canAnimate
+                ? {
+                    type: "tween",
+                    duration: 0.5,
+                    times: [0, 0.5, 1],
+                    ease: ["easeIn", "easeOut"],
+                  }
+                : { duration: 0 }
+            }
           >
-            {outlet}
-          </AuthFormPanel>
-        </AnimatePresence>
+            <div className="auth-brand-artwork">
+              <div
+                className="auth-brand-artwork-layer
+                  auth-brand-artwork-login"
+              />
+
+              <div
+                className="auth-brand-artwork-layer
+                  auth-brand-artwork-register"
+              />
+            </div>
+          </motion.div>
+          {/* 1. Panel giới thiệu thương hiệu CraftRoots */}
+          <motion.aside
+            className="auth-brand-panel"
+            // Không chạy animation khi tải trang lần đầu
+            initial={false}
+            // Di chuyển panel dựa trên trang hiện tại
+            animate={{
+              x: isDesktop && isRegister ? "100%" : "0%",
+            }}
+            // Cấu hình chuyển động
+            transition={{
+              type: "tween",
+              duration: canAnimate ? 0.5 : 0,
+              ease: [0.45, 0, 0.55, 1],
+            }}
+          >
+            <div className="auth-brand-inner">
+              {/* Logo và tên thương hiệu */}
+              <div className="auth-brand">
+                <Sprout size={30} />
+
+                <div>
+                  <strong>CraftRoots</strong>
+                  <span>Di sản thủ công Việt Nam</span>
+                </div>
+              </div>
+
+              {/* Nội dung giới thiệu thương hiệu */}
+              <div className="auth-brand-copy">
+                <p className="auth-brand-title">
+                  Gìn giữ cội nguồn.
+                  <br />
+                  Lan tỏa giá trị.
+                </p>
+
+                <p className="auth-brand-description">
+                  Khám phá vẻ đẹp làng nghề, kết nối nghệ nhân và gìn giữ những
+                  giá trị thủ công truyền thống Việt Nam.
+                </p>
+              </div>
+
+              {/* Footer thương hiệu */}
+              <p className="auth-brand-footer">
+                © CraftRoots — Gìn giữ di sản Việt
+              </p>
+            </div>
+          </motion.aside>
+
+          {/* 2. Nội dung các trang Authentication */}
+          <AnimatePresence
+            initial={false}
+            // Desktop: form cũ và mới chuyển động đồng thời
+            // Mobile: form cũ biến mất rồi mới hiện form mới
+            mode={isDesktop ? "sync" : "wait"}
+          >
+            <AuthFormPanel
+              key={pathname}
+              isRegister={isRegister}
+              isDesktop={isDesktop}
+              reduceMotion={reduceMotion}
+            >
+              {outlet}
+            </AuthFormPanel>
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );

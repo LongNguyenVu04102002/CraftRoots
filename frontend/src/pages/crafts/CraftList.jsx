@@ -1,37 +1,62 @@
 // TRANG DANH SÁCH NGHỀ THỦ CÔNG CÔNG KHAI
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Search, RotateCcw, MapPin, ArrowRight, ChevronLeft, ChevronRight, ImageOff, ChevronDown, X, SlidersHorizontal, Layers3, Compass, LayoutGrid } from "lucide-react";
+import {
+  Search,
+  RotateCcw,
+  MapPin,
+  ArrowRight,
+  ImageOff,
+  ChevronDown,
+  X,
+  SlidersHorizontal,
+  Layers3,
+  Compass,
+  LayoutGrid,
+} from "lucide-react";
 import { craftService } from "../../services/craftService";
 import { villageService } from "../../services/villageService";
-import Loading from "../../components/Loading";
+import SkeletonCardGrid from "../../components/motion/SkeletonCardGrid";
 
-const PAGE_SIZE = 9;
+import PublicListPagination, {
+  DEFAULT_PAGE_SIZE,
+  readPageSize,
+} from "../../components/PublicListPagination";
 const API_ORIGIN = "http://localhost:5000"; // Cùng địa chỉ backend trong services/api.js
 const idOf = (value) => String(value?._id ?? value ?? "");
-const listOf = (value) => Array.isArray(value) ? value : [];
-const normalize = (value) => String(value ?? "").normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
+const listOf = (value) => (Array.isArray(value) ? value : []);
+const normalize = (value) =>
+  String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .trim();
 // So khớp từng nguyên liệu/công cụ, không tìm theo chuỗi con.
 const normalizeTag = (value) => normalize(value).replace(/\s+/g, " ");
 const matchesTag = (values, selected) => {
-    const target = normalizeTag(selected);
-    return !target || listOf(values).some((value) =>
-        typeof value === "string" && normalizeTag(value) === target);
+  const target = normalizeTag(selected);
+  return (
+    !target ||
+    listOf(values).some(
+      (value) => typeof value === "string" && normalizeTag(value) === target,
+    )
+  );
 };
-const byName = (a, b) => String(a.name ?? "").localeCompare(String(b.name ?? ""), "vi");
-const sortDirectory = (a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) || byName(a, b);
+const byName = (a, b) =>
+  String(a.name ?? "").localeCompare(String(b.name ?? ""), "vi");
+const sortDirectory = (a, b) =>
+  (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) || byName(a, b);
 
 function imageUrl(value) {
-    if (typeof value !== "string" || !value.trim()) return "";
-    const url = value.trim();
-    if (/^https?:\/\//i.test(url)) return url;
-    if (/^\/uploads\//i.test(url) || /^uploads\//i.test(url)) {
-        return `${API_ORIGIN}/${url.replace(/^\/+/, "")}`;
-    }
-    return url.startsWith("/") && !url.startsWith("//") ? url : "";
+  if (typeof value !== "string" || !value.trim()) return "";
+  const url = value.trim();
+  if (/^https?:\/\//i.test(url)) return url;
+  if (/^\/uploads\//i.test(url) || /^uploads\//i.test(url)) {
+    return `${API_ORIGIN}/${url.replace(/^\/+/, "")}`;
+  }
+  return url.startsWith("/") && !url.startsWith("//") ? url : "";
 }
-
 
 /* CSS riêng cho trang khám phá nghề, không ảnh hưởng CSS chung của dự án. */
 const craftDiscoveryStyles = `
@@ -87,236 +112,707 @@ const craftDiscoveryStyles = `
 @media (prefers-reduced-motion: reduce) { .cr-discovery .cr-category { transition: none; } }
 `;
 
-function FilterSelect({ icon: Icon, label, value, onChange, disabled, children }) {
-    return (
-        <div className="cr-select">
-            <Icon className="cr-select-icon" size={16} aria-hidden="true" />
-            <select aria-label={label} value={value} onChange={onChange} disabled={disabled}>{children}</select>
-            <ChevronDown className="cr-chevron" size={15} aria-hidden="true" />
-        </div>
-    );
+function FilterSelect({
+  icon: Icon,
+  label,
+  value,
+  onChange,
+  disabled,
+  children,
+}) {
+  return (
+    <div className="cr-select">
+      <Icon className="cr-select-icon" size={16} aria-hidden="true" />
+      <select
+        aria-label={label}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+      >
+        {children}
+      </select>
+      <ChevronDown className="cr-chevron" size={15} aria-hidden="true" />
+    </div>
+  );
 }
 
 function CraftCard({ craft, directoryName, villages, craftPath }) {
-    const source = listOf(craft.images).map(imageUrl).find(Boolean) || "";
-    const [brokenImage, setBrokenImage] = useState(false);
-    useEffect(() => setBrokenImage(false), [source]);
-    const locations = [...new Set(villages.map((v) => v.province).filter(Boolean))];
+  const source = listOf(craft.images).map(imageUrl).find(Boolean) || "";
+  const [brokenImage, setBrokenImage] = useState(false);
+  useEffect(() => setBrokenImage(false), [source]);
+  const locations = [
+    ...new Set(villages.map((v) => v.province).filter(Boolean)),
+  ];
 
-    return (
-        <Link to={`${craftPath}/${encodeURIComponent(idOf(craft))}`} className="heritage-card" style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-            <div className="card-thumb" style={{ background: "#f0e7db" }}>
-                {source && !brokenImage ? (
-                    <img src={source} alt={craft.name} loading="lazy" onError={() => setBrokenImage(true)} />
-                ) : (
-                    <div style={{ height: "100%", display: "grid", placeContent: "center", justifyItems: "center", gap: 8, color: "#92765e" }}>
-                        <ImageOff size={30} aria-hidden="true" />
-                        <span>Chưa có hình ảnh</span>
-                    </div>
-                )}
-                <span className="card-badge" style={{ maxWidth: "calc(100% - 24px)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{directoryName}</span>
+  return (
+    <Link
+      to={`${craftPath}/${encodeURIComponent(idOf(craft))}`}
+      className="heritage-card"
+      style={{ display: "flex", flexDirection: "column", minWidth: 0 }}
+    >
+      <div className="card-thumb" style={{ background: "#f0e7db" }}>
+        {source && !brokenImage ? (
+          <img
+            src={source}
+            alt={craft.name}
+            loading="lazy"
+            onError={() => setBrokenImage(true)}
+          />
+        ) : (
+          <div
+            style={{
+              height: "100%",
+              display: "grid",
+              placeContent: "center",
+              justifyItems: "center",
+              gap: 8,
+              color: "#92765e",
+            }}
+          >
+            <ImageOff size={30} aria-hidden="true" />
+            <span>Chưa có hình ảnh</span>
+          </div>
+        )}
+        <span
+          className="card-badge"
+          style={{
+            maxWidth: "calc(100% - 24px)",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {directoryName}
+        </span>
+      </div>
+      <div
+        className="card-body"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          flex: 1,
+          overflowWrap: "anywhere",
+        }}
+      >
+        {locations.length > 0 && (
+          <span
+            className="card-meta"
+            style={{ display: "flex", alignItems: "center", gap: 5 }}
+          >
+            <MapPin size={14} /> {locations.join(" · ")}
+          </span>
+        )}
+        <h3>{craft.name}</h3>
+        <p>
+          {craft.description ||
+            craft.history ||
+            "Khám phá thông tin về nghề thủ công truyền thống."}
+        </p>
+        <div style={{ marginTop: "auto", paddingTop: 16 }}>
+          {villages.length > 0 && (
+            <div
+              style={{
+                fontSize: ".8rem",
+                color: "var(--text-muted)",
+                marginBottom: 12,
+              }}
+            >
+              {villages
+                .slice(0, 2)
+                .map((v) => v.name)
+                .join(" · ")}
+              {villages.length > 2
+                ? ` và ${villages.length - 2} làng khác`
+                : ""}
             </div>
-            <div className="card-body" style={{ display: "flex", flexDirection: "column", flex: 1, overflowWrap: "anywhere" }}>
-                {locations.length > 0 && <span className="card-meta" style={{ display: "flex", alignItems: "center", gap: 5 }}><MapPin size={14} /> {locations.join(" · ")}</span>}
-                <h3>{craft.name}</h3>
-                <p>{craft.description || craft.history || "Khám phá thông tin về nghề thủ công truyền thống."}</p>
-                <div style={{ marginTop: "auto", paddingTop: 16 }}>
-                    {villages.length > 0 && <div style={{ fontSize: ".8rem", color: "var(--text-muted)", marginBottom: 12 }}>{villages.slice(0, 2).map((v) => v.name).join(" · ")}{villages.length > 2 ? ` và ${villages.length - 2} làng khác` : ""}</div>}
-                    <span style={{ color: "var(--primary)", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 7 }}>Tìm hiểu thêm <ArrowRight size={16} /></span>
-                </div>
-            </div>
-        </Link>
-    );
+          )}
+          <span
+            style={{
+              color: "var(--primary)",
+              fontWeight: 600,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 7,
+            }}
+          >
+            Tìm hiểu thêm <ArrowRight size={16} />
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
 }
 
 export default function CraftList({ craftPath = "/crafts" }) {
-    const [params, setParams] = useSearchParams();
-    const [crafts, setCrafts] = useState([]);
-    const [directories, setDirectories] = useState([]);
-    const [villages, setVillages] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [villageError, setVillageError] = useState(false);
-    const [reload, setReload] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const [crafts, setCrafts] = useState([]);
+  const [directories, setDirectories] = useState([]);
+  const [villages, setVillages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [villageError, setVillageError] = useState(false);
+  const [reload, setReload] = useState(0);
 
-    const q = params.get("q") || "";
-    const category = params.get("category") || "";
-    const regionId = params.get("regionId") || "";
-    const villageId = params.get("villageId") || "";
-    const material = (params.get("material") || "").trim();
-    const tool = (params.get("tool") || "").trim();
-    const rawPage = Number(params.get("page"));
-    const requestedPage = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const q = params.get("q") || "";
+  const [searchInput, setSearchInput] = useState(q);
+  const [isComposing, setIsComposing] = useState(false);
 
-    // Khi mở danh sách từ thẻ nguyên liệu/công cụ, đưa người dùng về đầu trang.
-    useEffect(() => {
-        if (material || tool) window.scrollTo({ top: 0, behavior: "instant" });
-    }, [material, tool]);
+  // Đồng bộ khi URL thay đổi
+  useEffect(() => {
+    setSearchInput(q);
+  }, [q]);
 
-    // URL giữ lại bộ lọc khi quay lại từ trang chi tiết.
-    const changeFilters = (changes) => {
-        const next = new URLSearchParams(params);
-        Object.entries(changes).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key));
-        next.delete("page");
-        setParams(next, { replace: true });
-    };
-    const changePage = (page) => {
-        const next = new URLSearchParams(params);
-        if (page > 1) next.set("page", String(page)); else next.delete("page");
-        setParams(next);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    };
+  // Chờ người dùng nhập xong rồi cập nhật URL
+  useEffect(() => {
+    if (isComposing || searchInput === q) return;
 
-    useEffect(() => {
-        let cancelled = false;
-        setLoading(true);
-        setError("");
-        setVillageError(false);
-        async function load() {
-            try {
-                // Danh mục là dữ liệu bắt buộc để lọc các nghề thuộc nhóm đã ẩn.
-                const [craftData, directoryData, villageResult] = await Promise.all([
-                    craftService.getPublic(),
-                    craftService.getPublicDirectories(),
-                    villageService.getAll().then((data) => ({ data })).catch(() => ({ failed: true }))
-                ]);
-                if (cancelled) return;
-                setCrafts(listOf(craftData));
-                setDirectories(listOf(directoryData));
-                setVillages(listOf(villageResult.data));
-                setVillageError(Boolean(villageResult.failed));
-            } catch (err) {
-                if (!cancelled) setError(err?.response?.data?.message || err?.message || "Không thể tải danh sách nghề.");
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        }
-        load();
-        return () => { cancelled = true; };
-    }, [reload]);
+    const timer = setTimeout(() => {
+      const next = new URLSearchParams(params);
 
-    const activeDirectories = useMemo(() => {
-        const active = directories.filter((d) => d.isActive !== false && idOf(d));
-        const rootIds = new Set(active.filter((d) => !idOf(d.parentId)).map(idOf));
-        return active.filter((d) => !idOf(d.parentId) || rootIds.has(idOf(d.parentId)));
-    }, [directories]);
-    const directoryMap = useMemo(() => new Map(activeDirectories.map((d) => [idOf(d), d])), [activeDirectories]);
-    const villageMap = useMemo(() => new Map(villages.map((v) => [idOf(v), v])), [villages]);
-    const directoryOptions = useMemo(() => activeDirectories.filter((d) => !idOf(d.parentId)).sort(sortDirectory).flatMap((root) => [root, ...activeDirectories.filter((d) => idOf(d.parentId) === idOf(root)).sort(sortDirectory)]), [activeDirectories]);
-    const directoryName = (id) => {
-        const d = directoryMap.get(id);
-        const parent = directoryMap.get(idOf(d?.parentId));
-        return d ? [parent?.name, d.name].filter(Boolean).join(" › ") : "";
-    };
-    // Hỗ trợ cả ID và query category theo tên/slug từ trang Home cũ.
-    const selectedDirectory = directoryMap.get(category) || activeDirectories.find((d) => normalize(d.name) === normalize(category) || d.slug === category);
-    const selectedDirectoryId = idOf(selectedDirectory);
+      if (searchInput) {
+        next.set("q", searchInput);
+      } else {
+        next.delete("q");
+      }
 
-    const publicCrafts = useMemo(() => crafts.filter((c) => c.isPublished === true && c.isDeleted !== true && directoryMap.has(idOf(c.directoryId)) && idOf(c)), [crafts, directoryMap]);
-    const craftVillages = (craft) => listOf(craft.villageIds).map((v) => villageMap.get(idOf(v))).filter(Boolean);
-    const relatedVillageIds = useMemo(() => new Set(publicCrafts.flatMap((c) => listOf(c.villageIds).map(idOf))), [publicCrafts]);
-    const relatedVillages = useMemo(() => villages.filter((v) => relatedVillageIds.has(idOf(v))).sort(byName), [villages, relatedVillageIds]);
-    const regionOptions = useMemo(() => {
-        const map = new Map();
-        relatedVillages.forEach((v) => { if (idOf(v.regionId) && (v.regionId?.name || v.regionName)) map.set(idOf(v.regionId), { _id: idOf(v.regionId), name: v.regionId?.name || v.regionName }); });
-        return [...map.values()].sort(byName);
-    }, [relatedVillages]);
-    const villageOptions = relatedVillages.filter((v) => !regionId || idOf(v.regionId) === regionId);
-    const needle = normalize(q);
-    const filtered = publicCrafts.filter((craft) => {
-        if (!matchesTag(craft.materials, material) || !matchesTag(craft.tools, tool)) return false;
-        const directoryId = idOf(craft.directoryId);
-        const linked = craftVillages(craft);
-        if (category && (!selectedDirectoryId || (directoryId !== selectedDirectoryId && idOf(directoryMap.get(directoryId)?.parentId) !== selectedDirectoryId))) return false;
-        if (regionId || villageId) {
-            if (!linked.some((v) => (!regionId || idOf(v.regionId) === regionId) && (!villageId || idOf(v) === villageId))) return false;
-        }
-        return !needle || normalize([craft.name, craft.description, directoryName(directoryId), ...linked.flatMap((v) => [v.name, v.province, v.commune])].filter(Boolean).join(" ")).includes(needle);
-    });
-    const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const page = Math.min(requestedPage, pageCount);
-    const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-    const hasFilters = Boolean(q || category || regionId || villageId || material || tool);
-    const roots = directoryOptions.filter((d) => !idOf(d.parentId));
-    const selectedRootId = idOf(selectedDirectory?.parentId) || selectedDirectoryId;
-    const childOptions = selectedRootId ? directoryOptions.filter((d) => idOf(d.parentId) === selectedRootId) : [];
-    const filterChips = [
-        material && { key: "material", label: `Nguyên liệu: ${material}`, changes: { material: "" } },
-        tool && { key: "tool", label: `Công cụ: ${tool}`, changes: { tool: "" } },
-        q && { key: "q", label: `Từ khóa: ${q}`, changes: { q: "" } },
-        category && { key: "category", label: selectedDirectory ? directoryName(selectedDirectoryId) : "Nhóm nghề không khả dụng", changes: { category: "" } },
-        regionId && { key: "regionId", label: regionOptions.find((r) => idOf(r) === regionId)?.name || "Vùng miền không khả dụng", changes: { regionId: "", villageId: "" } },
-        villageId && { key: "villageId", label: villageMap.get(villageId)?.name || "Làng nghề không khả dụng", changes: { villageId: "" } }
-    ].filter(Boolean);
+      next.delete("page");
+      setParams(next, { replace: true });
+    }, 300);
 
-    return (
-        <div className="container page-wrap cr-discovery">
-            <style>{craftDiscoveryStyles}</style>
-            <section className="cr-intro" aria-labelledby="craft-discovery-heading">
-                <h1 id="craft-discovery-heading">Khám phá nghề thủ công truyền thống</h1>
-                <p>Tìm hiểu lịch sử, kỹ thuật chế tác và tinh hoa của các nghề thủ công truyền thống Việt Nam.</p>
-                <div className="cr-search" role="search" aria-label="Tìm nghề thủ công">
-                    <Search size={23} aria-hidden="true" />
-                    <input type="search" aria-label="Tìm kiếm nghề thủ công" placeholder="Bạn muốn khám phá nghề gì?" value={q} onChange={(e) => changeFilters({ q: e.target.value })} />
-                    {q && <button type="button" className="cr-clear" aria-label="Xóa từ khóa" onClick={() => changeFilters({ q: "" })}><X size={19} /></button>}
-                </div>
-            </section>
+    return () => clearTimeout(timer);
+  }, [searchInput, q, isComposing, params, setParams]);
+  const category = params.get("category") || "";
+  const regionId = params.get("regionId") || "";
+  const villageId = params.get("villageId") || "";
+  const material = (params.get("material") || "").trim();
+  const tool = (params.get("tool") || "").trim();
+  const pageSize = readPageSize(params.get("pageSize"));
+  const rawPage = Number(params.get("page"));
+  const requestedPage =
+    Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
 
-            <section className="cr-filter-area" aria-label="Bộ lọc nghề thủ công">
-                <div className="cr-category-heading">
-                    <h2>Khám phá theo nhóm nghề</h2>
-                    <span>{!loading && !error ? `${roots.length} nhóm nghề` : ""}</span>
-                </div>
-                <div className="cr-categories" role="group" aria-label="Nhóm nghề chính">
-                    <button type="button" className="cr-category" aria-pressed={!category} disabled={loading || !!error} onClick={() => changeFilters({ category: "" })}><LayoutGrid size={16} aria-hidden="true" /> Tất cả</button>
-                    {roots.map((root) => (
-                        <button key={idOf(root)} type="button" className="cr-category" aria-pressed={selectedRootId === idOf(root)} disabled={loading || !!error} onClick={() => changeFilters({ category: idOf(root) })}>{root.name}</button>
-                    ))}
-                </div>
-                <div className="cr-toolbar">
-                    <span className="cr-filter-label"><SlidersHorizontal size={18} aria-hidden="true" /> Bộ lọc</span>
-                    {childOptions.length > 0 && (
-                        <FilterSelect icon={Layers3} label="Lọc nhóm nghề trực thuộc" value={idOf(selectedDirectory?.parentId) ? selectedDirectoryId : ""} onChange={(e) => changeFilters({ category: e.target.value || selectedRootId })} disabled={loading || !!error}>
-                            <option value="">Tất cả nhóm trực thuộc</option>
-                            {childOptions.map((d) => <option key={idOf(d)} value={idOf(d)}>{d.name}</option>)}
-                        </FilterSelect>
-                    )}
-                    <FilterSelect icon={MapPin} label="Lọc theo vùng miền" value={regionId} onChange={(e) => changeFilters({ regionId: e.target.value, villageId: "" })} disabled={loading || villageError || !!error}>
-                        <option value="">Tất cả vùng miền</option>
-                        {regionId && !regionOptions.some((r) => idOf(r) === regionId) && <option value={regionId}>Vùng miền không khả dụng</option>}
-                        {regionOptions.map((r) => <option key={idOf(r)} value={idOf(r)}>{r.name}</option>)}
-                    </FilterSelect>
-                    <FilterSelect icon={Compass} label="Lọc theo làng nghề" value={villageId} onChange={(e) => changeFilters({ villageId: e.target.value })} disabled={loading || villageError || !!error}>
-                        <option value="">Tất cả làng nghề</option>
-                        {villageId && !villageOptions.some((v) => idOf(v) === villageId) && <option value={villageId}>Làng nghề không khả dụng</option>}
-                        {villageOptions.map((v) => <option key={idOf(v)} value={idOf(v)}>{v.name}</option>)}
-                    </FilterSelect>
-                    {hasFilters && <button type="button" className="cr-reset" onClick={() => setParams({})}><RotateCcw size={15} aria-hidden="true" /> Xóa bộ lọc</button>}
-                </div>
-                {filterChips.length > 0 && <div className="cr-active-filters" aria-label="Bộ lọc đang áp dụng">
-                    <span>Đang lọc:</span>
-                    {filterChips.map((item) => <button type="button" key={item.key} className="cr-filter-chip" aria-label={`Bỏ lọc ${item.label}`} onClick={() => changeFilters(item.changes)}>{item.label}<X size={13} aria-hidden="true" /></button>)}
-                </div>}
-            </section>
-            {villageError && !loading && !error && <p role="status" style={{ color: "var(--text-muted)", marginBottom: 18 }}>Chưa tải được dữ liệu làng nghề và vùng miền. <button type="button" className="btn-outline" onClick={() => setReload((n) => n + 1)}>Thử lại</button></p>}
-            {loading ? <Loading text="Đang tải nghề thủ công..." /> : error ? (
-                <div className="form-card" role="alert" style={{ textAlign: "center", alignItems: "center" }}><h3>Không thể tải dữ liệu</h3><p>{error}</p><button type="button" className="btn-outline" onClick={() => setReload((n) => n + 1)}><RotateCcw size={16} /> Thử lại</button></div>
-            ) : (
-                <>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
-                        <h2 style={{ margin: 0, fontSize: "1.3rem" }}>Danh sách nghề thủ công</h2>
-                        <span role="status" style={{ color: "var(--text-muted)" }}>Tìm thấy {filtered.length} nghề</span>
-                    </div>
-                    {visible.length ? <div className="cards-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))" }}>
-                        {visible.map((craft) => <CraftCard key={idOf(craft)} craft={craft} craftPath={craftPath} directoryName={directoryName(idOf(craft.directoryId))} villages={craftVillages(craft)} />)}
-                    </div> : <div className="form-card" style={{ textAlign: "center", padding: "44px 20px", alignItems: "center" }}><Search size={30} aria-hidden="true" /><h3>{hasFilters ? "Không tìm thấy nghề phù hợp" : "Chưa có nghề thủ công được công khai"}</h3><p style={{ color: "var(--text-muted)" }}>{hasFilters ? "Hãy thử từ khóa hoặc bộ lọc khác." : "Vui lòng quay lại sau."}</p>{hasFilters && <button type="button" className="btn-outline" onClick={() => setParams({})}>Xóa bộ lọc</button>}</div>}
-                    {filtered.length > 0 && <nav aria-label="Phân trang nghề thủ công" style={{ marginTop: 28, display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 12 }}>
-                        <button type="button" className="btn-outline" disabled={page === 1} onClick={() => changePage(page - 1)}><ChevronLeft size={16} /> Trang trước</button>
-                        <span style={{ color: "var(--text-muted)" }}>Trang {page}/{pageCount}</span>
-                        <button type="button" className="btn-outline" disabled={page >= pageCount} onClick={() => changePage(page + 1)}>Trang sau <ChevronRight size={16} /></button>
-                    </nav>}
-                </>
-            )}
-        </div>
+  // Khi mở danh sách từ thẻ nguyên liệu/công cụ, đưa người dùng về đầu trang.
+  useEffect(() => {
+    if (material || tool) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [material, tool]);
+
+  // URL giữ lại bộ lọc khi quay lại từ trang chi tiết.
+  const changeFilters = (changes) => {
+    const next = new URLSearchParams(params);
+    Object.entries(changes).forEach(([key, value]) =>
+      value ? next.set(key, value) : next.delete(key),
     );
+    next.delete("page");
+    setParams(next, { replace: true });
+  };
+  const changePage = (page) => {
+    const next = new URLSearchParams(params);
+    if (page > 1) next.set("page", String(page));
+    else next.delete("page");
+    setParams(next);
+  };
+  const changePageSize = (size) => {
+    const next = new URLSearchParams(params);
+    next.delete("page");
+    if (size === DEFAULT_PAGE_SIZE) next.delete("pageSize");
+    else next.set("pageSize", String(size));
+    setParams(next, { replace: true });
+  };
+  const clearFilters = () => {
+    setSearchInput("");
+
+    setParams(
+      pageSize === DEFAULT_PAGE_SIZE ? {} : { pageSize: String(pageSize) },
+    );
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    setVillageError(false);
+    async function load() {
+      try {
+        // Danh mục là dữ liệu bắt buộc để lọc các nghề thuộc nhóm đã ẩn.
+        const [craftData, directoryData, villageResult] = await Promise.all([
+          craftService.getPublic(),
+          craftService.getPublicDirectories(),
+          villageService
+            .getAll()
+            .then((data) => ({ data }))
+            .catch(() => ({ failed: true })),
+        ]);
+        if (cancelled) return;
+        setCrafts(listOf(craftData));
+        setDirectories(listOf(directoryData));
+        setVillages(listOf(villageResult.data));
+        setVillageError(Boolean(villageResult.failed));
+      } catch (err) {
+        if (!cancelled)
+          setError(
+            err?.response?.data?.message ||
+              err?.message ||
+              "Không thể tải danh sách nghề.",
+          );
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [reload]);
+
+  const activeDirectories = useMemo(() => {
+    const active = directories.filter((d) => d.isActive !== false && idOf(d));
+    const rootIds = new Set(active.filter((d) => !idOf(d.parentId)).map(idOf));
+    return active.filter(
+      (d) => !idOf(d.parentId) || rootIds.has(idOf(d.parentId)),
+    );
+  }, [directories]);
+  const directoryMap = useMemo(
+    () => new Map(activeDirectories.map((d) => [idOf(d), d])),
+    [activeDirectories],
+  );
+  const villageMap = useMemo(
+    () => new Map(villages.map((v) => [idOf(v), v])),
+    [villages],
+  );
+  const directoryOptions = useMemo(
+    () =>
+      activeDirectories
+        .filter((d) => !idOf(d.parentId))
+        .sort(sortDirectory)
+        .flatMap((root) => [
+          root,
+          ...activeDirectories
+            .filter((d) => idOf(d.parentId) === idOf(root))
+            .sort(sortDirectory),
+        ]),
+    [activeDirectories],
+  );
+  const directoryName = (id) => {
+    const d = directoryMap.get(id);
+    const parent = directoryMap.get(idOf(d?.parentId));
+    return d ? [parent?.name, d.name].filter(Boolean).join(" › ") : "";
+  };
+  // Hỗ trợ cả ID và query category theo tên/slug từ trang Home cũ.
+  const selectedDirectory =
+    directoryMap.get(category) ||
+    activeDirectories.find(
+      (d) => normalize(d.name) === normalize(category) || d.slug === category,
+    );
+  const selectedDirectoryId = idOf(selectedDirectory);
+
+  const publicCrafts = useMemo(
+    () =>
+      crafts.filter(
+        (c) =>
+          c.isPublished === true &&
+          c.isDeleted !== true &&
+          directoryMap.has(idOf(c.directoryId)) &&
+          idOf(c),
+      ),
+    [crafts, directoryMap],
+  );
+  const craftVillages = (craft) =>
+    listOf(craft.villageIds)
+      .map((v) => villageMap.get(idOf(v)))
+      .filter(Boolean);
+  const relatedVillageIds = useMemo(
+    () => new Set(publicCrafts.flatMap((c) => listOf(c.villageIds).map(idOf))),
+    [publicCrafts],
+  );
+  const relatedVillages = useMemo(
+    () => villages.filter((v) => relatedVillageIds.has(idOf(v))).sort(byName),
+    [villages, relatedVillageIds],
+  );
+  const regionOptions = useMemo(() => {
+    const map = new Map();
+    relatedVillages.forEach((v) => {
+      if (idOf(v.regionId) && (v.regionId?.name || v.regionName))
+        map.set(idOf(v.regionId), {
+          _id: idOf(v.regionId),
+          name: v.regionId?.name || v.regionName,
+        });
+    });
+    return [...map.values()].sort(byName);
+  }, [relatedVillages]);
+  const villageOptions = relatedVillages.filter(
+    (v) => !regionId || idOf(v.regionId) === regionId,
+  );
+  const needle = normalize(q);
+  const filtered = publicCrafts.filter((craft) => {
+    if (
+      !matchesTag(craft.materials, material) ||
+      !matchesTag(craft.tools, tool)
+    )
+      return false;
+    const directoryId = idOf(craft.directoryId);
+    const linked = craftVillages(craft);
+    if (
+      category &&
+      (!selectedDirectoryId ||
+        (directoryId !== selectedDirectoryId &&
+          idOf(directoryMap.get(directoryId)?.parentId) !==
+            selectedDirectoryId))
+    )
+      return false;
+    if (regionId || villageId) {
+      if (
+        !linked.some(
+          (v) =>
+            (!regionId || idOf(v.regionId) === regionId) &&
+            (!villageId || idOf(v) === villageId),
+        )
+      )
+        return false;
+    }
+    return (
+      !needle ||
+      normalize(
+        [
+          craft.name,
+          craft.description,
+          directoryName(directoryId),
+          ...linked.flatMap((v) => [v.name, v.province, v.commune]),
+        ]
+          .filter(Boolean)
+          .join(" "),
+      ).includes(needle)
+    );
+  });
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = Math.min(requestedPage, pageCount);
+  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const hasFilters = Boolean(
+    q || category || regionId || villageId || material || tool,
+  );
+  const roots = directoryOptions.filter((d) => !idOf(d.parentId));
+  const selectedRootId =
+    idOf(selectedDirectory?.parentId) || selectedDirectoryId;
+  const childOptions = selectedRootId
+    ? directoryOptions.filter((d) => idOf(d.parentId) === selectedRootId)
+    : [];
+  const filterChips = [
+    material && {
+      key: "material",
+      label: `Nguyên liệu: ${material}`,
+      changes: { material: "" },
+    },
+    tool && { key: "tool", label: `Công cụ: ${tool}`, changes: { tool: "" } },
+    q && { key: "q", label: `Từ khóa: ${q}`, changes: { q: "" } },
+    category && {
+      key: "category",
+      label: selectedDirectory
+        ? directoryName(selectedDirectoryId)
+        : "Nhóm nghề không khả dụng",
+      changes: { category: "" },
+    },
+    regionId && {
+      key: "regionId",
+      label:
+        regionOptions.find((r) => idOf(r) === regionId)?.name ||
+        "Vùng miền không khả dụng",
+      changes: { regionId: "", villageId: "" },
+    },
+    villageId && {
+      key: "villageId",
+      label: villageMap.get(villageId)?.name || "Làng nghề không khả dụng",
+      changes: { villageId: "" },
+    },
+  ].filter(Boolean);
+
+  return (
+    <div className="heritage-list-page cr-discovery">
+      <style>{craftDiscoveryStyles}</style>
+      <div className="heritage-list-hero">
+        <div className="container heritage-list-hero-inner">
+          <section
+            className="cr-intro"
+            aria-labelledby="craft-discovery-heading"
+          >
+            <span className="heritage-eyebrow">Tinh hoa nghề Việt</span>
+            <h1 id="craft-discovery-heading">
+              Khám phá{" "}
+              <span className="heritage-title-accent">nghề thủ công</span>{" "}
+              truyền thống
+            </h1>
+            <p>
+              Tìm hiểu lịch sử, kỹ thuật chế tác và tinh hoa của các nghề thủ
+              công truyền thống Việt Nam.
+            </p>
+            <div
+              className="cr-search"
+              role="search"
+              aria-label="Tìm nghề thủ công"
+            >
+              <Search size={23} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Tìm kiếm nghề thủ công"
+                placeholder="Bạn muốn khám phá nghề gì?"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                onCompositionStart={() => setIsComposing(true)}
+                onCompositionEnd={(e) => {
+                  setSearchInput(e.currentTarget.value);
+                  setIsComposing(false);
+                }}
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  className="cr-clear"
+                  aria-label="Xóa từ khóa"
+                  onClick={() => setSearchInput("")}
+                >
+                  <X size={19} />
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+      <div className="container heritage-list-content">
+        <section className="cr-filter-area" aria-label="Bộ lọc nghề thủ công">
+          <div className="cr-category-heading">
+            <h2>Khám phá theo nhóm nghề</h2>
+            <span className="heritage-result-count">
+              {!loading && !error ? `${roots.length} nhóm nghề` : ""}
+            </span>
+          </div>
+          <div
+            className="cr-categories"
+            role="group"
+            aria-label="Nhóm nghề chính"
+          >
+            <button
+              type="button"
+              className="cr-category"
+              aria-pressed={!category}
+              disabled={loading || !!error}
+              onClick={() => changeFilters({ category: "" })}
+            >
+              <LayoutGrid size={16} aria-hidden="true" /> Tất cả
+            </button>
+            {roots.map((root) => (
+              <button
+                key={idOf(root)}
+                type="button"
+                className="cr-category"
+                aria-pressed={selectedRootId === idOf(root)}
+                disabled={loading || !!error}
+                onClick={() => changeFilters({ category: idOf(root) })}
+              >
+                {root.name}
+              </button>
+            ))}
+          </div>
+          <div className="cr-toolbar">
+            <span className="cr-filter-label">
+              <SlidersHorizontal size={18} aria-hidden="true" /> Bộ lọc
+            </span>
+            {childOptions.length > 0 && (
+              <FilterSelect
+                icon={Layers3}
+                label="Lọc nhóm nghề trực thuộc"
+                value={
+                  idOf(selectedDirectory?.parentId) ? selectedDirectoryId : ""
+                }
+                onChange={(e) =>
+                  changeFilters({ category: e.target.value || selectedRootId })
+                }
+                disabled={loading || !!error}
+              >
+                <option value="">Tất cả nhóm trực thuộc</option>
+                {childOptions.map((d) => (
+                  <option key={idOf(d)} value={idOf(d)}>
+                    {d.name}
+                  </option>
+                ))}
+              </FilterSelect>
+            )}
+            <FilterSelect
+              icon={MapPin}
+              label="Lọc theo vùng miền"
+              value={regionId}
+              onChange={(e) =>
+                changeFilters({ regionId: e.target.value, villageId: "" })
+              }
+              disabled={loading || villageError || !!error}
+            >
+              <option value="">Tất cả vùng miền</option>
+              {regionId && !regionOptions.some((r) => idOf(r) === regionId) && (
+                <option value={regionId}>Vùng miền không khả dụng</option>
+              )}
+              {regionOptions.map((r) => (
+                <option key={idOf(r)} value={idOf(r)}>
+                  {r.name}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              icon={Compass}
+              label="Lọc theo làng nghề"
+              value={villageId}
+              onChange={(e) => changeFilters({ villageId: e.target.value })}
+              disabled={loading || villageError || !!error}
+            >
+              <option value="">Tất cả làng nghề</option>
+              {villageId &&
+                !villageOptions.some((v) => idOf(v) === villageId) && (
+                  <option value={villageId}>Làng nghề không khả dụng</option>
+                )}
+              {villageOptions.map((v) => (
+                <option key={idOf(v)} value={idOf(v)}>
+                  {v.name}
+                </option>
+              ))}
+            </FilterSelect>
+            {hasFilters && (
+              <button type="button" className="cr-reset" onClick={clearFilters}>
+                <RotateCcw size={15} aria-hidden="true" /> Xóa bộ lọc
+              </button>
+            )}
+          </div>
+          {filterChips.length > 0 && (
+            <div className="cr-active-filters" aria-label="Bộ lọc đang áp dụng">
+              <span>Đang lọc:</span>
+              {filterChips.map((item) => (
+                <button
+                  type="button"
+                  key={item.key}
+                  className="cr-filter-chip"
+                  aria-label={`Bỏ lọc ${item.label}`}
+                  onClick={() => changeFilters(item.changes)}
+                >
+                  {item.label}
+                  <X size={13} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+        {villageError && !loading && !error && (
+          <p
+            role="status"
+            style={{ color: "var(--text-muted)", marginBottom: 18 }}
+          >
+            Chưa tải được dữ liệu làng nghề và vùng miền.{" "}
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => setReload((n) => n + 1)}
+            >
+              Thử lại
+            </button>
+          </p>
+        )}
+        {loading ? (
+          <SkeletonCardGrid
+            count={6}
+            label="Đang tải nghề thủ công..."
+            minColumnWidth={280}
+          />
+        ) : error ? (
+          <div
+            className="form-card"
+            role="alert"
+            style={{ textAlign: "center", alignItems: "center" }}
+          >
+            <h3>Không thể tải dữ liệu</h3>
+            <p>{error}</p>
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => setReload((n) => n + 1)}
+            >
+              <RotateCcw size={16} /> Thử lại
+            </button>
+          </div>
+        ) : (
+          <>
+            <div
+              className="heritage-result-heading"
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 16,
+                flexWrap: "wrap",
+                gap: 10,
+              }}
+            >
+              <h2 style={{ margin: 0, fontSize: "1.3rem" }}>
+                Danh sách nghề thủ công
+              </h2>
+              <span role="status" className="heritage-result-count">
+                Tìm thấy {filtered.length} nghề
+              </span>
+            </div>
+            {visible.length ? (
+              <div
+                key={`${page}-${pageSize}`}
+                className="cards-grid public-page-grid"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
+                }}
+              >
+                {visible.map((craft) => (
+                  <CraftCard
+                    key={idOf(craft)}
+                    craft={craft}
+                    craftPath={craftPath}
+                    directoryName={directoryName(idOf(craft.directoryId))}
+                    villages={craftVillages(craft)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div
+                className="form-card"
+                style={{
+                  textAlign: "center",
+                  padding: "44px 20px",
+                  alignItems: "center",
+                }}
+              >
+                <Search size={30} aria-hidden="true" />
+                <h3>
+                  {hasFilters
+                    ? "Không tìm thấy nghề phù hợp"
+                    : "Chưa có nghề thủ công được công khai"}
+                </h3>
+                <p style={{ color: "var(--text-muted)" }}>
+                  {hasFilters
+                    ? "Hãy thử từ khóa hoặc bộ lọc khác."
+                    : "Vui lòng quay lại sau."}
+                </p>
+                {hasFilters && (
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={clearFilters}
+                  >
+                    Xóa bộ lọc
+                  </button>
+                )}
+              </div>
+            )}
+            <PublicListPagination
+              page={page}
+              pageSize={pageSize}
+              total={filtered.length}
+              itemLabel="nghề"
+              onPageChange={changePage}
+              onPageSizeChange={changePageSize}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
 }

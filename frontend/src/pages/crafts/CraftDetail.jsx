@@ -1,5 +1,5 @@
 // TRANG CHI TIẾT NGHỀ THỦ CÔNG CÔNG KHAI
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -19,6 +19,10 @@ import { craftService } from "../../services/craftService";
 import { villageService } from "../../services/villageService";
 import api from "../../services/api";
 import Loading from "../../components/Loading";
+import ScrollReveal from "../../components/motion/ScrollReveal";
+import CrossfadeImage from "../../components/motion/CrossfadeImage";
+import ScrollProgress from "../../components/motion/ScrollProgress";
+import MotionAccordion from "../../components/motion/MotionAccordion";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const idOf = (value) => String(value?._id ?? value ?? "");
@@ -166,11 +170,11 @@ function Gallery({ images, name }) {
       aria-label="Thư viện hình ảnh nghề thủ công"
     >
       <div className="cd-cover">
-        <Photo
-          key={images[current] || "empty"}
-          url={images[current]}
+        <CrossfadeImage
+          src={images[current]}
           alt={`${name} – ảnh ${current + 1}`}
-          lazy={false}
+          imageClassName="cd-photo"
+          fallback={<Photo url="" alt="" />}
         />
         {images.length > 1 && (
           <>
@@ -218,17 +222,13 @@ function Gallery({ images, name }) {
 
 function TextSection({ title, icon: Icon, value }) {
   return (
-    <section className="cd-panel">
-      <h2>
-        {Icon && <Icon size={21} aria-hidden="true" />}
-        {title}
-      </h2>
+    <MotionAccordion className="cd-panel" title={title} icon={Icon}>
       {clean(value) ? (
         <p className="cd-prose">{value}</p>
       ) : (
         <p className="cd-empty">Thông tin đang được cập nhật.</p>
       )}
-    </section>
+    </MotionAccordion>
   );
 }
 
@@ -275,6 +275,7 @@ export default function CraftDetail({
   villagePath = "/user/villages",
 }) {
   const { id } = useParams();
+  const pageRef = useRef(null);
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -373,7 +374,7 @@ export default function CraftDetail({
   ];
 
   return (
-    <div className="container page-wrap cr-detail">
+    <div ref={pageRef} className="container page-wrap cr-detail">
       <style>{styles}</style>
       <Link className="cd-back" to={craftPath}>
         <ArrowLeft size={18} /> Quay lại danh sách nghề
@@ -409,6 +410,7 @@ export default function CraftDetail({
         </section>
       ) : (
         <>
+          <ScrollProgress targetRef={pageRef} />
           <nav className="cd-breadcrumb" aria-label="Đường dẫn trang">
             <Link to={craftPath}>Nghề thủ công</Link>
             <ChevronRight size={14} />
@@ -446,7 +448,12 @@ export default function CraftDetail({
                 {steps.length ? (
                   <ol className="cd-steps">
                     {steps.map((step, i) => (
-                      <li className="cd-step" key={step._id || step.index}>
+                      <ScrollReveal
+                        as="li"
+                        variant="timeline"
+                        className="cd-step"
+                        key={step._id || step.index}
+                      >
                         <span className="cd-step-no">{i + 1}</span>
                         <div>
                           <h3>{step.title}</h3>
@@ -462,7 +469,7 @@ export default function CraftDetail({
                             </div>
                           )}
                         </div>
-                      </li>
+                      </ScrollReveal>
                     ))}
                   </ol>
                 ) : (
@@ -471,10 +478,7 @@ export default function CraftDetail({
                   </p>
                 )}
               </section>
-              <section className="cd-panel">
-                <h2>
-                  <BookOpen size={21} /> Nguồn tư liệu tham khảo
-                </h2>
+              <MotionAccordion className="cd-panel" title="Nguồn tư liệu tham khảo" icon={BookOpen}>
                 {references.length ? (
                   <ul className="cd-references">
                     {references.map((ref, i) => (
@@ -497,7 +501,7 @@ export default function CraftDetail({
                 ) : (
                   <p className="cd-empty">Nguồn tư liệu đang được cập nhật.</p>
                 )}
-              </section>
+              </MotionAccordion>
             </div>
             <aside
               className="cd-aside"
