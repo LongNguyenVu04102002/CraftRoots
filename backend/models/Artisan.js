@@ -2,6 +2,28 @@
 const mongoose = require("mongoose");
 const RULES = require("../constants/validationRules");
 
+const pendingArtisanChangesSchema = new mongoose.Schema({
+  bio: { type: String, trim: true, maxlength: RULES.INTRODUCTION_MAX_LENGTH, default: "" },
+  experienceYears: {
+    type: Number,
+    min: RULES.EXPERIENCE_MIN,
+    max: RULES.EXPERIENCE_MAX,
+    validate: { validator: Number.isInteger, message: "Số năm kinh nghiệm phải là số nguyên" },
+    default: 0,
+  },
+  evidenceUrls: {
+    type: [{ type: String, trim: true, maxlength: RULES.EVIDENCE_URL_MAX_LENGTH }],
+    default: [],
+    validate: { validator: (urls) => urls.length <= RULES.EVIDENCE_MAX_COUNT },
+  },
+  status: { type: String, enum: ["PENDING", "CHANGES_REQUESTED", "APPROVED", "REJECTED"] },
+  submittedAt: { type: Date, default: null },
+  correctionDeadline: { type: Date, default: null },
+  reviewNote: { type: String, trim: true, maxlength: RULES.REVIEW_NOTE_MAX_LENGTH, default: "" },
+  reviewedAt: { type: Date, default: null },
+  reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+});
+
 const artisanSchema = new mongoose.Schema(
   {
     //1. Liên kết với tài khoản User (1-1)
@@ -53,6 +75,14 @@ const artisanSchema = new mongoose.Schema(
       },
       default: 0,
     },
+    evidenceUrls: {
+      type: [{ type: String, trim: true, maxlength: RULES.EVIDENCE_URL_MAX_LENGTH }],
+      default: [],
+      validate: {
+        validator: (urls) => urls.length <= RULES.EVIDENCE_MAX_COUNT,
+        message: `Chỉ được có tối đa ${RULES.EVIDENCE_MAX_COUNT} minh chứng`,
+      },
+    },
     // 6. Danh sách làng nghề liên quan
     villageIds: {
       type: [
@@ -98,8 +128,51 @@ const artisanSchema = new mongoose.Schema(
     // 9. Trạng thái xác minh hồ sơ
     verificationStatus: {
       type: String,
-      enum: ["PENDING", "VERIFIED", "REJECTED", "SUSPENDED"],
-      default: "PENDING",
+      enum: [
+        "DRAFT",
+        "PENDING",
+        "CHANGES_REQUESTED",
+        "VERIFIED",
+        "REJECTED",
+        "SUSPENDED",
+      ],
+      default: "DRAFT",
+    },
+    reviewNote: {
+      type: String,
+      trim: true,
+      maxlength: RULES.REVIEW_NOTE_MAX_LENGTH,
+      default: "",
+    },
+    correctionDeadline: {
+      type: Date,
+      default: null,
+    },
+    submittedAt: {
+      type: Date,
+      default: null,
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    pendingChanges: {
+      type: pendingArtisanChangesSchema,
+      default: undefined,
+    },
+    lastAdminEditedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    lastAdminEditedAt: {
+      type: Date,
+      default: null,
     },
     // 10. Admin thực hiện xác minh
     verifiedBy: {

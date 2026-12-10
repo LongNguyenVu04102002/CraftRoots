@@ -1,5 +1,6 @@
 //Giúp 2 controller tái sử dụng chung logic quản lý hồ sơ nghệ nhân
 const Artisan = require("../models/Artisan");
+const User = require("../models/User");
 
 //Kiểm tra Transaction
 const requireTransaction = (session) => {
@@ -46,10 +47,13 @@ const createOrRestoreArtisanProfile = async (user, session) => {
 
   // 6. Nếu đã có hồ sơ thì khôi phục
   if (profile) {
-    profile.verificationStatus = "VERIFIED";
-    profile.verifiedBy = access.grantedBy;
-    profile.verifiedAt = access.grantedAt;
-    profile.isPublic = false;
+    const approvedApplication = access.source === "APPLICATION";
+    profile.verificationStatus = approvedApplication ? "VERIFIED" : "DRAFT";
+    profile.verifiedBy = approvedApplication ? access.grantedBy : null;
+    profile.verifiedAt = approvedApplication ? access.grantedAt : null;
+    profile.isPublic = approvedApplication;
+    profile.reviewNote = "";
+    profile.correctionDeadline = null;
 
     await profile.save({ session });
 
@@ -65,17 +69,50 @@ const createOrRestoreArtisanProfile = async (user, session) => {
     bio: fromApplication ? application.introduction || "" : "",
 
     experienceYears: fromApplication ? (application.experienceYears ?? 0) : 0,
+    evidenceUrls: fromApplication ? application.evidenceUrls || [] : [],
 
-    verificationStatus: "VERIFIED",
-    verifiedBy: access.grantedBy,
-    verifiedAt: access.grantedAt,
+    verificationStatus: fromApplication ? "VERIFIED" : "DRAFT",
+    verifiedBy: fromApplication ? access.grantedBy : null,
+    verifiedAt: fromApplication ? access.grantedAt : null,
 
-    isPublic: false,
+    isPublic: fromApplication,
   });
   // 8. Lưu hồ sơ trong cùng Transaction
   await newProfile.save({ session });
 
   return newProfile;
+};
+
+// Tự từ chối hồ sơ yêu cầu bổ sung đã quá hạn 48 giờ.
+const rejectOverdueArtisanChanges = async () => {
+  const now = new Date();
+  const reason = "Tự động từ chối vì quá hạn bổ sung hồ sơ 2 ngày.";
+  const [profiles, pendingUpdates, applications] = await Promise.all([
+    Artisan.updateMany(
+      {
+        verificationStatus: "CHANGES_REQUESTED",
+        correctionDeadline: { $lte: now },
+      },
+      { $set: { verificationStatus: "REJECTED", reviewNote: reason, reviewedAt: now, reviewedBy: null, isPublic: false } },
+    ),
+    Artisan.updateMany(
+      { "pendingChanges.status": "CHANGES_REQUESTED", "pendingChanges.correctionDeadline": { $lte: now } },
+      {
+        $set: {
+          "pendingChanges.status": "REJECTED",
+          "pendingChanges.reviewNote": reason,
+          "pendingChanges.reviewedAt": now,
+          "pendingChanges.reviewedBy": null,
+          "pendingChanges.correctionDeadline": null,
+        },
+      },
+    ),
+    User.updateMany(
+      { "artisanApplication.status": "CHANGES_REQUESTED", "artisanApplication.correctionDeadline": { $lte: now } },
+      { $set: { "artisanApplication.status": "REJECTED", "artisanApplication.reviewNote": reason, "artisanApplication.reviewedAt": now, "artisanApplication.reviewedBy": null, "artisanApplication.correctionDeadline": null } },
+    ),
+  ]);
+  return { profiles, pendingUpdates, applications };
 };
 
 // II. ĐÌNH CHỈ HỒ SƠ NGHỆ NHÂN
@@ -103,4 +140,5 @@ const suspendArtisanProfile = async (userId, session) => {
 module.exports = {
   createOrRestoreArtisanProfile,
   suspendArtisanProfile,
+  rejectOverdueArtisanChanges,
 };

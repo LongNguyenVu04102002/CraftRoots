@@ -47,6 +47,7 @@ import ManageRegions from "../pages/admin/ManageRegions";
 import ManageVillages from "../pages/admin/ManageVillages";
 import ManageUsers from "../pages/admin/ManageUsers";
 import ManageArtisanApplications from "../pages/admin/ManageArtisanApplications";
+import ManageArtisans from "../pages/admin/ManageArtisans";
 import Dashboard from "../pages/admin/Dashboard";
 import ManageCrafts from "../pages/admin/ManageCrafts";
 import ContributionForm from "../pages/artisan/ContributionForm";
@@ -304,6 +305,7 @@ const AppRoutes = () => {
             path="artisan-applications"
             element={<ManageArtisanApplications />}
           />
+          <Route path="artisans" element={<ManageArtisans />} />
           {/* Quản lý liên hệ */}
           <Route path="contacts" element={<ManageContacts />} />
         </Route>

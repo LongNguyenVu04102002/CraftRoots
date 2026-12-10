@@ -8,7 +8,10 @@ const {
   validateReviewArtisanApplication,
 } = require("../services/validationService");
 
-const { createOrRestoreArtisanProfile } = require("../services/artisanService");
+const {
+  createOrRestoreArtisanProfile,
+  rejectOverdueArtisanChanges,
+} = require("../services/artisanService");
 // Kiểm tra tài khoản hiện đang bị thu hồi quyền nghệ nhân
 const hasRevokedArtisanAccess = (user) => {
   return (
@@ -43,6 +46,12 @@ const applyForArtisan = async (req, res) => {
     }
     //3. Lấy dữ liệu đã kiểm tra
     const { introduction, experienceYears, evidenceUrls = [] } = req.body;
+    const currentApplicationStatus = req.user.artisanApplication?.status ?? "NOT_REQUESTED";
+    const isSupplement = currentApplicationStatus === "CHANGES_REQUESTED";
+    if (isSupplement && req.user.artisanApplication?.correctionDeadline <= new Date()) {
+      await rejectOverdueArtisanChanges();
+      return res.status(409).json({ success: false, message: "Đã quá hạn 2 ngày để bổ sung đơn" });
+    }
     //4. Thời gian gửi đơn
     const now = new Date();
     //5. Tìm USER đủ điều kiện và cập nhật đơn
@@ -53,24 +62,22 @@ const applyForArtisan = async (req, res) => {
         accountStatus: "ACTIVE",
         //Chặn người từng bị thu hồi quyền
         ...neverGrantedArtisanFilter,
-        $or: [
-          {
-            "artisanApplication.status": {
-              $in: ["NOT_REQUESTED", "REJECTED"],
-            },
-          },
-          // hỗ trợ dữ liệu cũ chưa có field status
-          {
-            "artisanApplication.status": {
-              $exists: false,
-            },
-          },
-        ],
+        ...(currentApplicationStatus === "NOT_REQUESTED"
+          ? {
+              $or: [
+                { "artisanApplication.status": "NOT_REQUESTED" },
+                { "artisanApplication.status": { $exists: false } },
+              ],
+            }
+          : { "artisanApplication.status": currentApplicationStatus }),
+        ...(isSupplement
+          ? { "artisanApplication.correctionDeadline": { $gt: new Date() } }
+          : {}),
       },
       {
         $set: {
           //Trạng thái đơn
-          "artisanApplication.status": "PENDING",
+          "artisanApplication.status": isSupplement ? "SUPPLEMENTED" : "PENDING",
           //Thông tin đăng ký
           "artisanApplication.introduction": introduction.trim(),
           "artisanApplication.experienceYears": experienceYears,
@@ -83,6 +90,7 @@ const applyForArtisan = async (req, res) => {
           "artisanApplication.reviewNote": "",
           "artisanApplication.reviewedAt": null,
           "artisanApplication.reviewedBy": null,
+          "artisanApplication.correctionDeadline": null,
         },
       },
       { new: true, runValidators: true },
@@ -128,8 +136,12 @@ const applyForArtisan = async (req, res) => {
 // USER: Xem trạng thái đơn đăng ký nghệ nhân của mình
 const getMyArtisanApplication = async (req, res) => {
   try {
+    await rejectOverdueArtisanChanges();
     //1. Lấy User từ middleware authenticate
-    const user = req.user;
+    const user = await User.findById(req.user._id).lean();
+    if (!user) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy tài khoản" });
+    }
     //2. Lấy thông tin đơn đăng ký
     const application = user.artisanApplication;
     //3. Trả kết quả
@@ -162,56 +174,6 @@ const getMyArtisanApplication = async (req, res) => {
   }
 };
 
-// ARTISAN: cập nhật thông tin nghề trong hồ sơ đăng ký đã được duyệt.
-const updateArtisanProfile = async (req, res) => {
-  try {
-    const error = validateArtisanApplication(req.body);
-    if (error) {
-      return res.status(400).json({ success: false, message: error });
-    }
-
-    const { introduction, experienceYears, evidenceUrls = [] } = req.body;
-    const updatedUser = await User.findOneAndUpdate(
-      {
-        _id: req.user._id,
-        role: "ARTISAN",
-        accountStatus: "ACTIVE",
-        "artisanApplication.status": "APPROVED",
-      },
-      {
-        $set: {
-          "artisanApplication.introduction": introduction.trim(),
-          "artisanApplication.experienceYears": experienceYears,
-          "artisanApplication.evidenceUrls": evidenceUrls.map((url) =>
-            url.trim(),
-          ),
-        },
-      },
-      { new: true, runValidators: true },
-    ).select("artisanApplication");
-
-    if (!updatedUser) {
-      return res.status(409).json({
-        success: false,
-        message:
-          "Chỉ nghệ nhân đã được duyệt hồ sơ mới có thể cập nhật hồ sơ nghề",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Cập nhật hồ sơ nghệ nhân thành công",
-      data: { artisanApplication: updatedUser.artisanApplication },
-    });
-  } catch (error) {
-    console.error("Update Artisan Profile Error:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Lỗi server khi cập nhật hồ sơ nghệ nhân",
-    });
-  }
-};
-
 // ADMIN: Lấy danh sách đơn đăng ký nghệ nhân
 const getArtisanApplications = async (req, res) => {
   try {
@@ -223,11 +185,12 @@ const getArtisanApplications = async (req, res) => {
     );
     const skip = (page - 1) * limit;
     //2. Lọc theo trạng thái đơn
+    await rejectOverdueArtisanChanges();
     const status =
       req.query.status === undefined ? "PENDING" : req.query.status;
     if (
       typeof status !== "string" ||
-      !["PENDING", "APPROVED", "REJECTED", "ALL"].includes(status)
+      !["PENDING", "CHANGES_REQUESTED", "SUPPLEMENTED", "APPROVED", "REJECTED", "ALL"].includes(status)
     ) {
       return res.status(400).json({
         success: false,
@@ -239,7 +202,7 @@ const getArtisanApplications = async (req, res) => {
       status === "ALL"
         ? {
             "artisanApplication.status": {
-              $in: ["PENDING", "APPROVED", "REJECTED"],
+              $in: ["PENDING", "CHANGES_REQUESTED", "SUPPLEMENTED", "APPROVED", "REJECTED"],
             },
           }
         : {
@@ -304,13 +267,17 @@ const reviewArtisanApplication = async (req, res) => {
     }
     // 4. Lấy dữ liệu đã validate
     const { decision, reviewNote = "" } = req.body;
+    await rejectOverdueArtisanChanges();
     const now = new Date();
     // 5. Tạo dữ liệu cần cập nhật
     const updates = {
-      "artisanApplication.status": decision,
+      "artisanApplication.status": decision === "REQUEST_CHANGES" ? "CHANGES_REQUESTED" : decision,
       "artisanApplication.reviewNote": reviewNote.trim(),
       "artisanApplication.reviewedAt": now,
       "artisanApplication.reviewedBy": req.user._id,
+      "artisanApplication.correctionDeadline": decision === "REQUEST_CHANGES"
+        ? new Date(now.getTime() + 48 * 60 * 60 * 1000)
+        : null,
     };
     // Duyệt thành công => đồng thời cấp Role ARTISAN
     if (decision === "APPROVED") {
@@ -334,7 +301,7 @@ const reviewArtisanApplication = async (req, res) => {
           _id: userId,
           role: "USER",
           accountStatus: "ACTIVE",
-          "artisanApplication.status": "PENDING",
+          "artisanApplication.status": { $in: ["PENDING", "SUPPLEMENTED"] },
 
           // Không được cấp lại quyền thông qua duyệt đơn
           ...(decision === "APPROVED" ? neverGrantedArtisanFilter : {}),
@@ -394,7 +361,9 @@ const reviewArtisanApplication = async (req, res) => {
       message:
         decision === "APPROVED"
           ? "Duyệt đơn nghệ nhân thành công"
-          : "Từ chối đơn nghệ nhân thành công",
+          : decision === "REQUEST_CHANGES"
+            ? "Đã yêu cầu bổ sung đơn nghệ nhân"
+            : "Từ chối đơn nghệ nhân thành công",
       data: {
         user: updatedUser,
       },
@@ -419,7 +388,6 @@ const reviewArtisanApplication = async (req, res) => {
 module.exports = {
   applyForArtisan,
   getMyArtisanApplication,
-  updateArtisanProfile,
   getArtisanApplications,
   reviewArtisanApplication,
 };

@@ -7,7 +7,14 @@ const RULES = require("../constants/validationRules");
 const artisanApplicationSchema = new mongoose.Schema({
   status: {
     type: String,
-    enum: ["NOT_REQUESTED", "PENDING", "APPROVED", "REJECTED"],
+    enum: [
+      "NOT_REQUESTED",
+      "PENDING",
+      "CHANGES_REQUESTED",
+      "SUPPLEMENTED",
+      "APPROVED",
+      "REJECTED",
+    ],
     default: "NOT_REQUESTED",
   },
   introduction: {
@@ -56,6 +63,10 @@ const artisanApplicationSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     //tham chiếu đến Model User
     ref: "User",
+    default: null,
+  },
+  correctionDeadline: {
+    type: Date,
     default: null,
   },
 });

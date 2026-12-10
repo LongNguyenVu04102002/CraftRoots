@@ -92,6 +92,10 @@ export default function AdminLayout() {
             <ClipboardCheck size={17} /> Đơn nghệ nhân
           </NavLink>
 
+          <NavLink to="/admin/artisans">
+            <ClipboardCheck size={17} /> Hồ sơ nghệ nhân
+          </NavLink>
+
           <NavLink to="/admin/contacts">
             <Mail size={17} /> Liên hệ
           </NavLink>
