@@ -1,4 +1,10 @@
 const API_URL = "http://localhost:5000/api/auth";
+
+// Quản lý request refresh đang thực hiện
+let refreshInFlight = null;
+
+// Ghi nhớ lần refresh thành công gần nhất
+let lastRefresh = null;
 //1.Gọi API đăng nhập
 const loginUser = async (email, password, rememberMe = false) => {
   const response = await fetch(`${API_URL}/login`, {
@@ -41,7 +47,7 @@ const registerUser = async (values) => {
 };
 
 //3. Làm mới Access Token
-const refreshAccessToken = async (
+const requestNewAccessToken = async (
   oldToken = sessionStorage.getItem("token"),
 ) => {
   // Không refresh nếu phiên trong tab đã thay đổi
@@ -79,7 +85,63 @@ const refreshAccessToken = async (
   const newToken = result.data.token;
   sessionStorage.setItem("token", newToken);
 
+  // Ghi nhớ token cũ đã được thay bằng token nào
+  lastRefresh = {
+    oldToken,
+    newToken,
+  };
+
   return newToken;
+};
+
+// Điều phối việc làm mới Access Token bằng Single Flight
+const refreshAccessToken = async (
+  oldToken = sessionStorage.getItem("token"),
+) => {
+  const currentToken = sessionStorage.getItem("token");
+
+  // 1. Kiểm tra Access Token đã thay đổi hay chưa
+  if (currentToken !== oldToken) {
+    // Token cũ vừa được refresh thành công
+    if (
+      oldToken &&
+      lastRefresh?.oldToken === oldToken &&
+      lastRefresh.newToken === currentToken
+    ) {
+      return currentToken;
+    }
+
+    // Token thay đổi do chuyển phiên đăng nhập
+    const error = new Error("Phiên đăng nhập đã thay đổi");
+    error.status = 409;
+    error.code = "AUTH_CHANGED";
+
+    throw error;
+  }
+
+  // 2. Nếu token này đang được refresh thì chờ chung Promise
+  if (refreshInFlight?.oldToken === oldToken) {
+    return refreshInFlight.promise;
+  }
+
+  // 3. Tạo thông tin request refresh mới
+  const flight = {
+    oldToken,
+    promise: null,
+  };
+
+  // 4. Thực sự gọi Backend
+  flight.promise = requestNewAccessToken(oldToken).finally(() => {
+    // Chỉ dọn dẹp nếu đây vẫn là request đang được quản lý
+    if (refreshInFlight === flight) {
+      refreshInFlight = null;
+    }
+  });
+
+  // 5. Lưu lại để các request khác sử dụng chung
+  refreshInFlight = flight;
+
+  return flight.promise;
 };
 
 //4. Gọi API đăng xuất

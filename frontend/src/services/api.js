@@ -59,10 +59,18 @@ api.interceptors.response.use(
     const sentToken = authorization?.startsWith("Bearer ")
       ? authorization.slice(7)
       : null;
+    // Xác định request có đủ điều kiện refresh hay không
+    const shouldRefresh =
+      status === 401 &&
+      code === "TOKEN_EXPIRED" &&
+      originalRequest?.requiresAuth &&
+      sentToken &&
+      !originalRequest._retry;
 
     //2. Bỏ qua lỗi từ request thuộc phiên đăng nhập cũ
     if (
       originalRequest?.requiresAuth &&
+      !shouldRefresh &&
       sentToken !== sessionStorage.getItem("token")
     ) {
       const staleError = new Error("Phiên đăng nhập đã thay đổi");
@@ -84,13 +92,8 @@ api.interceptors.response.use(
     }
 
     //4. Chỉ refresh khi Access Token hết hạn
-    if (
-      status === 401 &&
-      code === "TOKEN_EXPIRED" &&
-      originalRequest?.requiresAuth &&
-      sentToken &&
-      !originalRequest._retry
-    ) {
+    //4. Chỉ refresh khi Access Token hết hạn
+    if (shouldRefresh) {
       originalRequest._retry = true;
 
       try {

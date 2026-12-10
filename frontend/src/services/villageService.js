@@ -1,5 +1,5 @@
 import api from "./api";
-
+const auth = { requiresAuth: true };
 // Chuẩn hóa đường dẫn ảnh làng nghề
 const villageImageUrl = (value) => {
   if (typeof value !== "string") return "";
@@ -43,7 +43,10 @@ export const villageService = {
       }
       return total;
     };
-    const [published, hidden] = await Promise.all([count("true"), count("false")]);
+    const [published, hidden] = await Promise.all([
+      count("true"),
+      count("false"),
+    ]);
     return { total: published + hidden, published, hidden };
   },
   getAll: (params = {}) => {
@@ -59,7 +62,10 @@ export const villageService = {
     if (params.isPublished !== undefined && params.isPublished !== "")
       query.isPublished = params.isPublished;
     return api
-      .get(admin ? "/admin/villages" : "/public/villages", { params: query })
+      .get(admin ? "/admin/villages" : "/public/villages", {
+        params: query,
+        requiresAuth: admin,
+      })
       .then(unwrapList)
       .then((villages) => {
         if (params.region && !admin)
@@ -75,13 +81,13 @@ export const villageService = {
       .then((response) => normalize(response.data.data)),
   create: (data) =>
     api
-      .post("/admin/villages", data)
+      .post("/admin/villages", data, auth)
       .then((response) => normalize(response.data.data)),
   update: (id, data) =>
     api
-      .put(`/admin/villages/${id}`, data)
+      .put(`/admin/villages/${id}`, data, auth)
       .then((response) => normalize(response.data.data)),
   setPublished: (id, isPublished) =>
-    api.patch(`/admin/villages/${id}/status`, { isPublished }),
-  remove: (id) => api.delete(`/admin/villages/${id}`),
+    api.patch(`/admin/villages/${id}/status`, { isPublished }, auth),
+  remove: (id) => api.delete(`/admin/villages/${id}`, auth),
 };
