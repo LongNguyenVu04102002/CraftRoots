@@ -15,7 +15,6 @@ const avatarUploadMiddleware = require("../middlewares/avatarUploadMiddleware");
 const {
   applyForArtisan,
   getMyArtisanApplication,
-  updateArtisanProfile,
 } = require("../controllers/artisanApplicationController");
 //API lấy thông tin tài khoản đang đăng nhập
 router.get("/me", authenticate, getMe);
@@ -38,12 +37,5 @@ router.post(
 );
 // USER/ARTISAN: Xem đơn đăng ký của chính mình
 router.get("/me/artisan-application", authenticate, getMyArtisanApplication);
-// ARTISAN: cập nhật hồ sơ nghề đã được duyệt; không thay đổi quyền hoặc trạng thái đơn.
-router.patch(
-  "/me/artisan-profile",
-  authenticate,
-  authorize("ARTISAN"),
-  updateArtisanProfile,
-);
 
 module.exports = router;

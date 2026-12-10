@@ -18,7 +18,7 @@ import {
 import "./ManageArtisanApplications.css";
 
 import Pagination from "../../components/Pagination";
-import NotificationToast from "../../components/NotificationToast";
+import { useToast } from "../../contexts/ToastContext";
 
 export default function ManageArtisanApplications() {
   //1. Danh sách đơn đăng ký
@@ -60,7 +60,7 @@ export default function ManageArtisanApplications() {
   const [reviewConflict, setReviewConflict] = useState(false);
 
   //9. Thông báo sau khi xét duyệt
-  const [adminNotice, setAdminNotice] = useState(null);
+  const { showToast } = useToast();
 
   //10. Tham chiếu đến Modal
   const dialogRef = useRef(null);
@@ -109,6 +109,8 @@ export default function ManageArtisanApplications() {
   //7. Tên trạng thái đơn đăng ký
   const statusLabels = {
     PENDING: "Chờ xét duyệt",
+    CHANGES_REQUESTED: "Yêu cầu bổ sung",
+    SUPPLEMENTED: "Đã bổ sung",
     APPROVED: "Đã phê duyệt",
     REJECTED: "Bị từ chối",
   };
@@ -199,7 +201,9 @@ export default function ManageArtisanApplications() {
   const selectedApplication = selectedUser?.artisanApplication;
 
   //15. Kiểm tra trạng thái đơn
-  const isPending = selectedApplication?.status === "PENDING";
+  const isPending = ["PENDING", "SUPPLEMENTED"].includes(
+    selectedApplication?.status,
+  );
 
   //16. Kiểm tra điều kiện xét duyệt
   const canReview =
@@ -238,7 +242,7 @@ export default function ManageArtisanApplications() {
   });
   //19. Validate quyết định xét duyệt
   const validateDecision = () => {
-    if (!["APPROVED", "REJECTED"].includes(decision)) {
+    if (!["APPROVED", "REJECTED", "REQUEST_CHANGES"].includes(decision)) {
       return "Vui lòng chọn kết quả xét duyệt";
     }
 
@@ -253,8 +257,10 @@ export default function ManageArtisanApplications() {
       return "Ghi chú xét duyệt không được vượt quá 500 ký tự";
     }
 
-    if (decision === "REJECTED" && !note) {
-      return "Vui lòng nhập lý do từ chối đơn đăng ký";
+    if (["REJECTED", "REQUEST_CHANGES"].includes(decision) && !note) {
+      return decision === "REJECTED"
+        ? "Vui lòng nhập lý do từ chối đơn đăng ký"
+        : "Vui lòng ghi nội dung cần bổ sung";
     }
 
     return "";
@@ -293,18 +299,22 @@ export default function ManageArtisanApplications() {
       );
 
       //5. Thông báo thành công
-      setAdminNotice({
+      showToast({
         type: "success",
 
         title:
           decision === "APPROVED"
             ? "Phê duyệt hồ sơ thành công"
-            : "Từ chối hồ sơ thành công",
+            : decision === "REQUEST_CHANGES"
+              ? "Đã yêu cầu bổ sung"
+              : "Từ chối hồ sơ thành công",
 
         description:
           decision === "APPROVED"
             ? `Tài khoản ${selectedUser.fullName} đã được cấp quyền nghệ nhân.`
-            : `Hồ sơ của ${selectedUser.fullName} đã được từ chối.`,
+            : decision === "REQUEST_CHANGES"
+              ? `Đơn của ${selectedUser.fullName} cần bổ sung trong 2 ngày.`
+              : `Hồ sơ của ${selectedUser.fullName} đã được từ chối.`,
       });
 
       //6. Đóng Modal
@@ -337,20 +347,10 @@ export default function ManageArtisanApplications() {
       setReviewing(false);
     }
   };
-  //23. Tự động ẩn thông báo sau 5 giây
-  useEffect(() => {
-    if (!adminNotice) return;
-
-    const timer = setTimeout(() => {
-      setAdminNotice(null);
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [adminNotice]);
   return (
-    <div className="manage-applications-page">
+    <div className="admin-page manage-applications-page">
       {/* 1. Tiêu đề */}
-      <div className="manage-applications-heading">
+      <div className="admin-page-heading manage-applications-heading">
         <div>
           <h1>Quản lý đơn đăng ký nghệ nhân</h1>
 
@@ -360,28 +360,37 @@ export default function ManageArtisanApplications() {
         <ClipboardCheck size={28} />
       </div>
       {/* 2. Tổng số đơn đăng ký */}
-      <div className="manage-applications-summary">
-        <span>
-          {loading
-            ? "Đang cập nhật..."
-            : statusFilter === "ALL"
-              ? "Tổng số đơn đăng ký"
-              : `Số đơn ${statusLabels[statusFilter].toLowerCase()}`}
-        </span>
+      <div className="admin-stat-card manage-applications-summary">
+        <div className="admin-stat-top">
+          <span>
+            {loading
+              ? "Đang cập nhật..."
+              : statusFilter === "ALL"
+                ? "Tổng số đơn đăng ký"
+                : `Số đơn ${statusLabels[statusFilter].toLowerCase()}`}
+          </span>
+          <span className="admin-stat-icon">
+            <ClipboardCheck size={22} />
+          </span>
+        </div>
 
         <strong>{pagination.total}</strong>
       </div>
       {/* 3. Bộ lọc đơn đăng ký */}
-      <div className="manage-applications-filters">
+      <div className="admin-filter-card manage-applications-filters">
         <label htmlFor="applicationStatusFilter">Trạng thái đơn đăng ký</label>
 
-        <div className="manage-applications-filter-row">
+        <div className="admin-filter-row manage-applications-filter-row">
           <select
             id="applicationStatusFilter"
             value={statusFilter}
             onChange={(e) => handleFilterChange(e.target.value)}
           >
             <option value="PENDING">Chờ xét duyệt</option>
+
+            <option value="CHANGES_REQUESTED">Yêu cầu bổ sung</option>
+
+            <option value="SUPPLEMENTED">Đã bổ sung</option>
 
             <option value="APPROVED">Đã phê duyệt</option>
 
@@ -392,7 +401,7 @@ export default function ManageArtisanApplications() {
 
           <button
             type="button"
-            className="manage-applications-reset"
+            className="admin-reset-button manage-applications-reset"
             onClick={() => handleFilterChange("PENDING")}
           >
             Reset
@@ -416,8 +425,11 @@ export default function ManageArtisanApplications() {
 
       {/* 4. Bảng danh sách đơn đăng ký */}
       {!error && (
-        <div className="manage-applications-table-wrapper" aria-busy={loading}>
-          <table className="manage-applications-table">
+        <div
+          className="admin-table-wrapper manage-applications-table-wrapper"
+          aria-busy={loading}
+        >
+          <table className="admin-table manage-applications-table">
             <thead>
               <tr>
                 <th>STT</th>
@@ -504,7 +516,10 @@ export default function ManageArtisanApplications() {
               {/* Chưa có dữ liệu */}
               {applications.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="manage-applications-empty">
+                  <td
+                    colSpan={6}
+                    className="admin-table-empty manage-applications-empty"
+                  >
                     {loading
                       ? "Đang tải danh sách đơn đăng ký..."
                       : "Không có đơn đăng ký nào"}
@@ -633,6 +648,18 @@ export default function ManageArtisanApplications() {
                     </strong>
                   </div>
                 )}
+
+                {selectedApplication?.status === "CHANGES_REQUESTED" &&
+                  selectedApplication.correctionDeadline && (
+                    <div>
+                      <span>Hạn bổ sung (2 ngày)</span>
+                      <strong>
+                        {new Date(
+                          selectedApplication.correctionDeadline,
+                        ).toLocaleString("vi-VN")}
+                      </strong>
+                    </div>
+                  )}
               </div>
 
               {/* 3. Giới thiệu bản thân */}
@@ -719,6 +746,20 @@ export default function ManageArtisanApplications() {
                       />
                       Từ chối hồ sơ
                     </label>
+
+                    <label
+                      className={`manage-applications-decision changes-requested ${decision === "REQUEST_CHANGES" ? "selected" : ""}`}
+                    >
+                      <input
+                        type="radio"
+                        name="decision"
+                        value="REQUEST_CHANGES"
+                        checked={decision === "REQUEST_CHANGES"}
+                        disabled={reviewing || reviewConflict}
+                        onChange={(e) => setDecision(e.target.value)}
+                      />
+                      Yêu cầu bổ sung (2 ngày)
+                    </label>
                   </div>
 
                   {decisionError && (
@@ -730,9 +771,12 @@ export default function ManageArtisanApplications() {
                   {/* Ghi chú xét duyệt */}
                   <div className="manage-applications-review-field">
                     <label htmlFor="reviewNote">
-                      {decision === "REJECTED" ? (
+                      {["REJECTED", "REQUEST_CHANGES"].includes(decision) ? (
                         <>
-                          Lý do từ chối <b>*</b>
+                          {decision === "REJECTED"
+                            ? "Lý do từ chối"
+                            : "Nội dung cần bổ sung"}{" "}
+                          <b>*</b>
                         </>
                       ) : (
                         "Ghi chú xét duyệt (không bắt buộc)"
@@ -747,7 +791,9 @@ export default function ManageArtisanApplications() {
                       placeholder={
                         decision === "REJECTED"
                           ? "Nhập lý do từ chối hồ sơ..."
-                          : "Nhập ghi chú xét duyệt nếu cần..."
+                          : decision === "REQUEST_CHANGES"
+                            ? "Nêu rõ thông tin cần bổ sung..."
+                            : "Nhập ghi chú xét duyệt nếu cần..."
                       }
                       aria-invalid={Boolean(reviewNoteError)}
                       aria-describedby={
@@ -773,16 +819,20 @@ export default function ManageArtisanApplications() {
                     <p className="manage-applications-review-hint">
                       {decision === "APPROVED"
                         ? "Tài khoản sẽ được cấp quyền ARTISAN sau khi phê duyệt."
-                        : "Người dùng có thể chỉnh sửa và gửi lại đơn đăng ký."}
+                        : decision === "REQUEST_CHANGES"
+                          ? "Người đăng ký có 2 ngày để bổ sung; quá hạn đơn sẽ tự động bị từ chối."
+                          : "Người dùng có thể gửi đơn mới sau khi bị từ chối."}
                     </p>
                   )}
                 </div>
               )}
 
               {/* 7. Kết quả xét duyệt trước đây */}
-              {["APPROVED", "REJECTED"].includes(
-                selectedApplication?.status,
-              ) && (
+              {[
+                "APPROVED",
+                "REJECTED",
+                "CHANGES_REQUESTED",
+              ].includes(selectedApplication?.status) && (
                 <div
                   className={`manage-applications-review-result ${selectedApplication.status.toLowerCase()}`}
                 >
@@ -828,23 +878,16 @@ export default function ManageArtisanApplications() {
                     ? "Đang xử lý..."
                     : decision === "APPROVED"
                       ? "Xác nhận phê duyệt"
-                      : decision === "REJECTED"
-                        ? "Xác nhận từ chối"
-                        : "Xác nhận xét duyệt"}
+                      : decision === "REQUEST_CHANGES"
+                        ? "Gửi yêu cầu bổ sung"
+                        : decision === "REJECTED"
+                          ? "Xác nhận từ chối"
+                          : "Xác nhận xét duyệt"}
                 </button>
               )}
             </div>
           </form>
         </dialog>
-      )}
-      {/* 7. Thông báo sau khi xét duyệt */}
-      {adminNotice && (
-        <NotificationToast
-          type={adminNotice.type}
-          title={adminNotice.title}
-          description={adminNotice.description}
-          onClose={() => setAdminNotice(null)}
-        />
       )}
     </div>
   );

@@ -395,6 +395,8 @@
 /* Dùng chung màu cho icon, badge và các bước timeline. */
 .apply-artisan-status-icon.pending,
 .apply-artisan-status-badge.pending,
+.apply-artisan-status-badge.supplemented,
+.apply-artisan-status-badge.changes_requested,
 .application-timeline-icon.pending {
   background: #fff3d8;
   color: #9c660e;

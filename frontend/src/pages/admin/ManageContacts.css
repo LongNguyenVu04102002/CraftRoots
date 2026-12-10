@@ -20,255 +20,21 @@
   --mc-text: var(--text-dark, #261810);
   --mc-muted: var(--text-muted, #6e5747);
   --mc-border: var(--border, #e7dcd1);
-  --mc-shadow: 0 3px 12px rgba(63, 36, 20, 0.045);
-  --mc-radius: 12px;
+  --mc-shadow: var(--admin-shadow);
+  --mc-radius: var(--admin-radius);
 
   min-width: 0;
   min-height: 100%;
-  padding: 28px;
   color: var(--mc-text);
-}
-
-.manage-contacts-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.manage-contacts-heading h1 {
-  margin: 0 0 7px;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.025em;
-}
-
-.manage-contacts-heading p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--mc-muted);
-}
-
-.manage-contacts-heading > svg {
-  width: 52px;
-  height: 52px;
-  padding: 12px;
-  flex-shrink: 0;
-
-  background: #f2e4da;
-  color: var(--mc-primary);
-  border: 1px solid #e9d8cb;
-  border-radius: 14px;
 }
 
 /* ================= 2. THỐNG KÊ ================= */
 
-.manage-contacts-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 20px;
-}
 
-.manage-contacts-stat {
-  --stat-color: var(--mc-primary);
-  --stat-bg: #f4e7df;
-
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-
-  min-width: 0;
-  min-height: 116px;
-  padding: 20px 65px 20px 20px;
-
-  background: #fff;
-  border: 1px solid var(--mc-border);
-  border-left: 4px solid var(--stat-color);
-  border-radius: var(--mc-radius);
-  box-shadow: var(--mc-shadow);
-}
-
-.manage-contacts-stat.pending {
-  --stat-color: #a46a17;
-  --stat-bg: #fff3d6;
-}
-
-.manage-contacts-stat.resolved {
-  --stat-color: #28754e;
-  --stat-bg: #e5f3e9;
-}
-
-.manage-contacts-stat > svg {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-
-  width: 40px;
-  height: 40px;
-  padding: 9px;
-
-  background: var(--stat-bg);
-  color: var(--stat-color);
-  border-radius: 10px;
-}
-
-.manage-contacts-stat span {
-  color: var(--mc-muted);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.manage-contacts-stat strong {
-  color: var(--stat-color);
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
 
 /* ================= 3. BỘ LỌC ================= */
 
-.manage-contacts-filters {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-
-  margin-bottom: 20px;
-  padding: 16px 18px;
-
-  background: #fff;
-  border: 1px solid var(--mc-border);
-  border-radius: var(--mc-radius);
-  box-shadow: var(--mc-shadow);
-}
-
-.manage-contacts-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-
-  flex: 1;
-  min-width: 0;
-  min-height: 42px;
-  padding: 0 13px;
-
-  background: #fff;
-  border: 1px solid var(--mc-border);
-  border-radius: 8px;
-  color: var(--mc-muted);
-}
-
-.manage-contacts-search svg {
-  flex-shrink: 0;
-}
-
-.manage-contacts-search input {
-  width: 100%;
-  min-width: 0;
-  padding: 10px 0;
-
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--mc-text);
-
-  font: inherit;
-  font-size: 14px;
-}
-
-.manage-contacts-search input::placeholder {
-  color: #978a80;
-}
-
-.manage-contacts-search:focus-within {
-  border-color: var(--mc-primary);
-  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.08);
-}
-
-.manage-contacts-filters select {
-  min-height: 42px;
-  min-width: 170px;
-  padding: 9px 12px;
-
-  border: 1px solid var(--mc-border);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--mc-text);
-
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.manage-contacts-reset {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-
-  min-height: 42px;
-  padding: 9px 15px;
-
-  border: 1px solid var(--mc-border);
-  border-radius: 8px;
-  background: #f8f2ec;
-  color: var(--mc-primary);
-
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.manage-contacts-reset:hover {
-  background: #efe2d8;
-}
-
 /* ================= 4. BẢNG DANH SÁCH ================= */
-
-.manage-contacts-table-wrapper {
-  width: 100%;
-  overflow-x: auto;
-
-  background: #fff;
-  border: 1px solid var(--mc-border);
-  border-radius: var(--mc-radius) var(--mc-radius) 0 0;
-  box-shadow: var(--mc-shadow);
-}
-
-.manage-contacts-table {
-  width: 100%;
-  min-width: 850px;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-.manage-contacts-table th,
-.manage-contacts-table td {
-  padding: 16px;
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--mc-border);
-  overflow-wrap: anywhere;
-}
-
-.manage-contacts-table th {
-  padding-top: 14px;
-  padding-bottom: 14px;
-  background: #f5eee7;
-  color: var(--mc-text);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
 
 .manage-contacts-table th:first-child {
   width: 60px;
@@ -288,14 +54,6 @@
   width: 24%;
 }
 
-.manage-contacts-table tbody tr:hover {
-  background: #fcf9f6;
-}
-
-.manage-contacts-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
 .manage-contacts-person {
   display: flex;
   flex-direction: column;
@@ -310,12 +68,6 @@
 
 .manage-contacts-person span {
   font-size: 12px;
-  color: var(--mc-muted);
-}
-
-.manage-contacts-table .manage-contacts-empty {
-  padding: 48px 20px;
-  text-align: center;
   color: var(--mc-muted);
 }
 
@@ -387,75 +139,6 @@
 }
 
 /* ================= 6. PHÂN TRANG ================= */
-
-.manage-contacts-page .app-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-
-  padding: 15px 20px;
-
-  background: #fff;
-  border: 1px solid var(--mc-border);
-  border-top: none;
-  border-radius: 0 0 var(--mc-radius) var(--mc-radius);
-  box-shadow: var(--mc-shadow);
-}
-
-.manage-contacts-page .app-pagination-info span {
-  color: var(--mc-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.manage-contacts-page .app-pagination-info p {
-  margin: 5px 0 0;
-  color: var(--mc-muted);
-  font-size: 12px;
-}
-
-.manage-contacts-page .app-pagination-buttons {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.manage-contacts-page .app-pagination-buttons button,
-.manage-contacts-page .app-pagination-current {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  min-height: 34px;
-  min-width: 34px;
-  padding: 7px 12px;
-
-  border: 1px solid var(--mc-border);
-  border-radius: 8px;
-
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.manage-contacts-page .app-pagination-buttons button {
-  background: #fff;
-  color: var(--mc-text);
-  cursor: pointer;
-}
-
-.manage-contacts-page .app-pagination-buttons button:hover:not(:disabled) {
-  background: #f4e7df;
-  color: var(--mc-primary);
-}
-
-.manage-contacts-page .app-pagination-current {
-  background: var(--mc-primary);
-  border-color: var(--mc-primary);
-  color: #fff;
-}
 
 /* ================= 7. MODAL CHI TIẾT ================= */
 
@@ -804,47 +487,7 @@
 
 /* ================= 9. RESPONSIVE ================= */
 
-@media (max-width: 1200px) {
-  .manage-contacts-page {
-    padding: 12px;
-  }
-
-  .manage-contacts-summary {
-    gap: 12px;
-  }
-}
-
-@media (max-width: 900px) {
-  .manage-contacts-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .manage-contacts-filters {
-    flex-wrap: wrap;
-  }
-
-  .manage-contacts-search {
-    flex: 1 1 100%;
-  }
-
-  .manage-contacts-filters select {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
 @media (max-width: 600px) {
-  .manage-contacts-page {
-    padding: 0;
-  }
-
-  .manage-contacts-heading h1 {
-    font-size: 22px;
-  }
-
-  .manage-contacts-summary {
-    grid-template-columns: 1fr;
-  }
 
   .manage-contacts-dialog {
     width: calc(100% - 20px);
@@ -865,3 +508,11 @@
     flex: 1;
   }
 }
+
+/* Chỉ giữ kích thước cột, tone và cuộn ngang đặc thù. */
+.admin-page.manage-contacts-page .manage-contacts-stat.pending { --stat-color: #a46a17; --stat-bg: #fff3d6; }
+.admin-page.manage-contacts-page .manage-contacts-stat.resolved { --stat-color: #28754e; --stat-bg: #e5f3e9; }
+.manage-contacts-page .manage-contacts-table-wrapper { overflow-x: auto; border-radius: var(--admin-radius) var(--admin-radius) 0 0; }
+.manage-contacts-page .manage-contacts-table { min-width: 850px; }
+.manage-contacts-page .manage-contacts-table td { overflow-wrap: anywhere; }
+.manage-contacts-page .manage-contacts-reset { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }

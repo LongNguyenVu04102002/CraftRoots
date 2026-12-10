@@ -1,3 +1,6 @@
+import AdminStatCard from "../../components/admin/AdminStatCard";
+import { Hammer, Eye, EyeOff } from "lucide-react";
+import { useToast } from "../../contexts/ToastContext";
 import { useEffect, useRef, useState } from "react";
 import {
   Plus,
@@ -557,6 +560,7 @@ export default function ManageCrafts({ mode = "list" }) {
 }
 
 function CraftManagement({ mode, editingId }) {
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const isCreatePage = mode === "create";
@@ -967,6 +971,7 @@ function CraftManagement({ mode, editingId }) {
         await craftService.create(data);
       }
 
+      showToast({ title: isEditPage ? "Cập nhật nghề thủ công thành công" : "Thêm nghề thủ công thành công" });
       // Quay lại trang danh sách sau khi lưu thành công
       closeForm(true);
     } catch (err) {
@@ -1052,6 +1057,7 @@ function CraftManagement({ mode, editingId }) {
 
     try {
       await craftService.remove(craftToDelete._id);
+      showToast({ title: "Đã xóa nghề thủ công" });
 
       // Đóng hộp thoại xác nhận
       setCraftToDelete(null);
@@ -1059,7 +1065,7 @@ function CraftManagement({ mode, editingId }) {
       // Tải lại danh sách sau khi xóa
       await loadCrafts();
     } catch (err) {
-      setError(err.response?.data?.message || "Không thể xóa nghề thủ công.");
+      showToast({ type: "warning", title: err.response?.data?.message || "Không thể xóa nghề thủ công." });
       setCraftToDelete(null);
     }
   };
@@ -1074,12 +1080,11 @@ function CraftManagement({ mode, editingId }) {
       await craftService.update(craft._id, {
         isPublished: !craft.isPublished,
       });
+      showToast({ title: craft.isPublished ? "Đã ẩn nghề thủ công" : "Đã công khai nghề thủ công" });
 
       await loadCrafts();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Không thể thay đổi trạng thái nghề.",
-      );
+      showToast({ type: "warning", title: err.response?.data?.message || "Không thể thay đổi trạng thái nghề." });
     }
   };
 
@@ -1189,18 +1194,9 @@ function CraftManagement({ mode, editingId }) {
   // ==============================
 
   return (
-    <div className="container page-wrap">
+    <div className="admin-page admin-heritage-page">
       {/* TIÊU ĐỀ */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 16,
-          flexWrap: "wrap",
-          marginBottom: 22,
-        }}
-      >
+      <div className="admin-page-heading">
         <div>
           <h1 style={{ margin: 0 }}>
             {isCreatePage
@@ -1269,70 +1265,17 @@ function CraftManagement({ mode, editingId }) {
       {/* THỐNG KÊ TOÀN BỘ NGHỀ THỦ CÔNG */}
       {!isFormPage && (
         <>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
-              gap: 12,
-              marginBottom: 18,
-            }}
-          >
-            {[
-              {
-                label: "Tổng số nghề",
-                value: totalCrafts,
-                color: "var(--text, #292018)",
-              },
-              {
-                label: "Đang công khai",
-                value: publishedCount,
-                color: "#166534",
-              },
-              { label: "Chưa công khai", value: hiddenCount, color: "#64748b" },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="form-card"
-                style={{
-                  margin: 0,
-                  padding: "14px 18px",
-                  minWidth: 0,
-                  boxSizing: "border-box",
-                }}
-              >
-                <div style={{ color: "var(--text-muted)", fontSize: 13 }}>
-                  {stat.label}
-                </div>
-                <div
-                  style={{
-                    marginTop: 5,
-                    fontSize: 26,
-                    fontWeight: 700,
-                    color: stat.color,
-                  }}
-                >
-                  {loading ? "…" : stat.value}
-                </div>
-              </div>
-            ))}
+          <div className="admin-stat-grid">
+            <AdminStatCard label="Tổng số nghề" value={loading ? "…" : error && !crafts.length ? "—" : totalCrafts} icon={Hammer} />
+            <AdminStatCard label="Đang công khai" value={loading ? "…" : error && !crafts.length ? "—" : publishedCount} icon={Eye} tone="success" />
+            <AdminStatCard label="Chưa công khai" value={loading ? "…" : error && !crafts.length ? "—" : hiddenCount} icon={EyeOff} tone="neutral" />
           </div>
 
           {/* TÌM KIẾM VÀ BỘ LỌC */}
           <div
-            className="form-card"
-            style={{ padding: 14, marginBottom: 18, minWidth: 0 }}
+            className="admin-filter-card admin-heritage-filters"
           >
-            <label
-              htmlFor="craft-search"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                marginBottom: 12,
-                minWidth: 0,
-              }}
-            >
+            <label htmlFor="craft-search" className="admin-search">
               <Search
                 size={18}
                 color="var(--text-muted)"
@@ -1344,7 +1287,6 @@ function CraftManagement({ mode, editingId }) {
                 placeholder="Tìm theo tên nghề thủ công..."
                 value={search}
                 onChange={changeFilter(setSearch)}
-                style={craftBasicControlStyle}
               />
             </label>
             <div
@@ -2162,39 +2104,26 @@ function CraftManagement({ mode, editingId }) {
             ========================== */}
 
           <div
-            className="form-card"
-            style={{
-              padding: 0,
-              overflowX: "auto",
-            }}
+            className="admin-table-wrapper admin-heritage-table-wrapper"
           >
-            <table
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                textAlign: "left",
-              }}
+            <table className="admin-table"
             >
               <thead>
                 <tr
-                  style={{
-                    background: "#f5efe9",
-                    borderBottom: "1px solid var(--border)",
-                  }}
                 >
-                  <th scope="col" style={{ padding: "12px 16px", width: 116 }}>
+                  <th scope="col" style={{ width: 116 }}>
                     Hình ảnh
                   </th>
 
-                  <th style={{ padding: "12px 16px" }}>Tên nghề</th>
+                  <th>Tên nghề</th>
 
-                  <th style={{ padding: "12px 16px" }}>Danh mục</th>
+                  <th>Danh mục</th>
 
-                  <th style={{ padding: "12px 16px" }}>Số làng nghề</th>
+                  <th>Số làng nghề</th>
 
-                  <th style={{ padding: "12px 16px" }}>Trạng thái</th>
+                  <th>Trạng thái</th>
 
-                  <th style={{ padding: "12px 16px" }}>Thao tác</th>
+                  <th>Thao tác</th>
                 </tr>
               </thead>
 
@@ -2202,12 +2131,9 @@ function CraftManagement({ mode, editingId }) {
                 {paginatedCrafts.map((craft) => (
                   <tr
                     key={craft._id}
-                    style={{
-                      borderBottom: "1px solid var(--border)",
-                    }}
                   >
                     <td
-                      style={{ padding: "12px 16px", verticalAlign: "middle" }}
+                      style={{ verticalAlign: "middle" }}
                     >
                       <div style={{ width: "var(--image-admin-width)" }}>
                         <div
@@ -2250,15 +2176,12 @@ function CraftManagement({ mode, editingId }) {
                     </td>
 
                     <td
-                      style={{
-                        padding: "12px 16px",
-                        fontWeight: 600,
-                      }}
+                      style={{ fontWeight: 600 }}
                     >
                       {craft.name}
                     </td>
 
-                    <td style={{ padding: "12px 16px" }}>
+                    <td>
                       {(() => {
                         const directory = directoryById.get(
                           getDirectoryId(craft.directoryId),
@@ -2269,15 +2192,15 @@ function CraftManagement({ mode, editingId }) {
                       })()}
                     </td>
 
-                    <td style={{ padding: "12px 16px" }}>
+                    <td>
                       {craft.villageIds?.length || 0}
                     </td>
 
-                    <td style={{ padding: "12px 16px" }}>
-                      {craft.isPublished ? "Đang công khai" : "Đang ẩn"}
+                    <td>
+                      <span className={`admin-publication-badge ${craft.isPublished ? "is-published" : ""}`}>{craft.isPublished ? "Đang công khai" : "Đang ẩn"}</span>
                     </td>
 
-                    <td style={{ padding: "12px 16px" }}>
+                    <td>
                       <div
                         style={{
                           display: "flex",
@@ -2343,17 +2266,7 @@ function CraftManagement({ mode, editingId }) {
           </div>
 
           {/* PHÂN TRANG DANH SÁCH NGHỀ */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-              flexWrap: "wrap",
-              marginTop: 14,
-              marginBottom: 24,
-            }}
-          >
+          <div className="admin-pagination admin-heritage-pagination">
             <div
               style={{
                 display: "flex",
@@ -2393,7 +2306,7 @@ function CraftManagement({ mode, editingId }) {
             </div>
             {filteredCrafts.length > 0 && (
               <nav
-                aria-label="Phân trang nghề thủ công"
+                className="admin-pagination-buttons" aria-label="Phân trang nghề thủ công"
                 style={{
                   display: "flex",
                   alignItems: "center",

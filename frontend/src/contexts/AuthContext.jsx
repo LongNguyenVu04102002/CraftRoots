@@ -314,11 +314,6 @@ export const AuthProvider = ({ children }) => {
           return;
         }
 
-        // Không đồng bộ nhầm tài khoản
-        if (responseUserId !== userId) {
-          return;
-        }
-
         // 3. Kiểm tra dữ liệu tài khoản trả về
         const responseUserId = data?._id ?? data?.id;
 
@@ -391,7 +386,7 @@ export const AuthProvider = ({ children }) => {
 
       window.removeEventListener("focus", checkAccountStatus);
     };
-  }, [userId, forceSignOut]);
+  }, [checkingAuth, userId, forceSignOut]);
   // Theo dõi sự thay đổi Role
   useEffect(() => {
     // 1. Lấy thông tin Role trước đó

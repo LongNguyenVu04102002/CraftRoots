@@ -16,6 +16,7 @@ const cookieParser = require("cookie-parser");
 
 const connectDB = require("./config/db");
 const Artisan = require("./models/Artisan");
+const { rejectOverdueArtisanChanges } = require("./services/artisanService");
 const app = express();
 
 // 1. Middleware
@@ -49,6 +50,11 @@ app.use("/api/admin/users", adminUserRoutes);
 // 5. ADMIN ARTISAN APPLICATIONS
 const adminArtisanApplicationRoutes = require("./routes/adminArtisanApplicationRoutes");
 app.use("/api/admin/artisan-applications", adminArtisanApplicationRoutes);
+
+// 5.1 HỒ SƠ NGHỆ NHÂN
+const { artisanRouter, adminRouter: adminArtisanRouter } = require("./routes/artisanRoutes");
+app.use("/api/artisan", artisanRouter);
+app.use("/api/admin/artisans", adminArtisanRouter);
 
 // 6. CRAFT DIRECTORY
 const craftDirectoryRoutes = require("./routes/craftDirectoryRoutes");
@@ -111,6 +117,10 @@ app.use("/api/contacts", contactRoutes);
 const adminContactRoutes = require("./routes/adminContactRoutes");
 app.use("/api/admin/contacts", adminContactRoutes);
 
+// 17. ADMIN DASHBOARD
+const adminDashboardRoutes = require("./routes/adminDashboardRoutes");
+app.use("/api/admin/dashboard", adminDashboardRoutes);
+
 // 13. HEALTH CHECK
 app.get("/api/health", (req, res) => {
   res.status(200).json({
@@ -125,6 +135,14 @@ const startServer = async () => {
   try {
     await connectDB();
     await Artisan.init();
+
+    await rejectOverdueArtisanChanges();
+    const artisanExpiryTimer = setInterval(() => {
+      rejectOverdueArtisanChanges().catch((error) =>
+        console.error("Expire Artisan Change Requests Error:", error.message),
+      );
+    }, 60 * 1000);
+    artisanExpiryTimer.unref();
 
     const PORT = process.env.PORT || 5000;
 

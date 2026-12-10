@@ -17,7 +17,7 @@ import {
   replyAdminContact,
 } from "../../services/adminContactService";
 import Pagination from "../../components/Pagination";
-import NotificationToast from "../../components/NotificationToast";
+import { useToast } from "../../contexts/ToastContext";
 import "./ManageContacts.css";
 
 // I. TÊN TRẠNG THÁI
@@ -99,7 +99,7 @@ export default function ManageContacts() {
   const [replyBlocked, setReplyBlocked] = useState(false);
 
   // 9. Thông báo thành công
-  const [adminNotice, setAdminNotice] = useState(null);
+  const { showToast } = useToast();
   // 10. Gọi API lấy danh sách liên hệ
   useEffect(() => {
     let active = true;
@@ -155,16 +155,6 @@ export default function ManageContacts() {
       }
     };
   }, [selectedContact]);
-  // Tự động ẩn thông báo sau 5 giây
-  useEffect(() => {
-    if (!adminNotice) return;
-
-    const timer = setTimeout(() => {
-      setAdminNotice(null);
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [adminNotice]);
   // 11. Xử lý chuyển trang
   const handlePageChange = (newPage) => {
     if (loading || error) return;
@@ -260,7 +250,7 @@ export default function ManageContacts() {
       setSelectedContact(null);
 
       // 5. Hiển thị thông báo thành công
-      setAdminNotice({
+      showToast({
         title: "Gửi phản hồi thành công",
         description: "Liên hệ đã được cập nhật trạng thái.",
       });
@@ -296,9 +286,9 @@ export default function ManageContacts() {
   };
   // IV. GIAO DIỆN
   return (
-    <div className="manage-contacts-page">
+    <div className="admin-page manage-contacts-page">
       {/* 1. Tiêu đề */}
-      <div className="manage-contacts-heading">
+      <div className="admin-page-heading manage-contacts-heading">
         <div>
           <h1>Quản lý liên hệ</h1>
 
@@ -309,35 +299,38 @@ export default function ManageContacts() {
       </div>
 
       {/* 2. Thống kê tổng quan */}
-      <div className="manage-contacts-summary">
-        <div className="manage-contacts-stat total">
-          <Mail size={22} />
-
-          <span>Tổng số liên hệ</span>
+      <div className="admin-stat-grid manage-contacts-summary">
+        <div className="admin-stat-card manage-contacts-stat total">
+          <div className="admin-stat-top">
+            <span>Tổng số liên hệ</span>
+            <span className="admin-stat-icon"><Mail size={22} /></span>
+          </div>
 
           <strong>{summary?.total ?? "—"}</strong>
         </div>
 
-        <div className="manage-contacts-stat pending">
-          <Clock size={22} />
-
-          <span>Chờ phản hồi</span>
+        <div className="admin-stat-card manage-contacts-stat pending">
+          <div className="admin-stat-top">
+            <span>Chờ phản hồi</span>
+            <span className="admin-stat-icon"><Clock size={22} /></span>
+          </div>
 
           <strong>{summary?.pending ?? "—"}</strong>
         </div>
 
-        <div className="manage-contacts-stat resolved">
-          <CheckCircle2 size={22} />
-
-          <span>Đã phản hồi</span>
+        <div className="admin-stat-card manage-contacts-stat resolved">
+          <div className="admin-stat-top">
+            <span>Đã phản hồi</span>
+            <span className="admin-stat-icon"><CheckCircle2 size={22} /></span>
+          </div>
 
           <strong>{summary?.resolved ?? "—"}</strong>
         </div>
       </div>
       {/* 3. Bộ lọc và tìm kiếm */}
-      <div className="manage-contacts-filters">
+      <div className="admin-filter-card manage-contacts-filters">
         {/* Tìm kiếm */}
-        <div className="manage-contacts-search">
+        <div className="admin-search manage-contacts-search">
           <Search size={19} />
 
           <input
@@ -350,28 +343,30 @@ export default function ManageContacts() {
           />
         </div>
 
-        {/* Lọc trạng thái */}
-        <select
-          aria-label="Lọc trạng thái liên hệ"
-          value={statusFilter}
-          onChange={(e) => handleStatusChange(e.target.value)}
-        >
-          <option value="ALL">Tất cả trạng thái</option>
+        <div className="admin-filter-row">
+          {/* Lọc trạng thái */}
+          <select
+            aria-label="Lọc trạng thái liên hệ"
+            value={statusFilter}
+            onChange={(e) => handleStatusChange(e.target.value)}
+          >
+            <option value="ALL">Tất cả trạng thái</option>
 
-          <option value="PENDING">Chờ phản hồi</option>
+            <option value="PENDING">Chờ phản hồi</option>
 
-          <option value="RESOLVED">Đã phản hồi</option>
-        </select>
+            <option value="RESOLVED">Đã phản hồi</option>
+          </select>
 
-        {/* Đặt lại bộ lọc */}
-        <button
-          type="button"
-          className="manage-contacts-reset"
-          onClick={handleResetFilters}
-        >
-          <RotateCcw size={16} />
-          Đặt lại
-        </button>
+          {/* Đặt lại bộ lọc */}
+          <button
+            type="button"
+            className="admin-reset-button manage-contacts-reset"
+            onClick={handleResetFilters}
+          >
+            <RotateCcw size={16} />
+            Đặt lại
+          </button>
+        </div>
       </div>
 
       {/* 4. Hiển thị lỗi API */}
@@ -389,8 +384,8 @@ export default function ManageContacts() {
       )}
 
       {/* 5. Bảng danh sách liên hệ */}
-      <div className="manage-contacts-table-wrapper" aria-busy={loading}>
-        <table className="manage-contacts-table">
+      <div className="admin-table-wrapper manage-contacts-table-wrapper" aria-busy={loading}>
+        <table className="admin-table manage-contacts-table">
           <thead>
             <tr>
               <th>STT</th>
@@ -448,7 +443,7 @@ export default function ManageContacts() {
             {/* Khi chưa có dữ liệu */}
             {contacts.length === 0 && (
               <tr>
-                <td colSpan={6} className="manage-contacts-empty">
+                <td colSpan={6} className="admin-table-empty manage-contacts-empty">
                   {loading
                     ? "Đang tải danh sách liên hệ..."
                     : error
@@ -685,15 +680,6 @@ export default function ManageContacts() {
         )}
       </dialog>
 
-      {/* 7. NotificationToast */}
-      {adminNotice && (
-        <NotificationToast
-          type="success"
-          title={adminNotice.title}
-          description={adminNotice.description}
-          onClose={() => setAdminNotice(null)}
-        />
-      )}
     </div>
   );
 }

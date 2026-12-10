@@ -23,7 +23,7 @@ import {
   changeAdminUserStatus,
   changeAdminUserRole,
 } from "../../services/adminUserService";
-import NotificationToast from "../../components/NotificationToast";
+import { useToast } from "../../contexts/ToastContext";
 import "./ManageUsers.css";
 // Cấu hình các Card thống kê tài khoản
 const ACCOUNT_STAT_CARDS = [
@@ -115,7 +115,7 @@ export default function ManageUsers() {
   // Dùng để yêu cầu tải lại bảng sau khi cập nhật
   const [refreshKey, setRefreshKey] = useState(0);
   // Thông báo thao tác ADMIN thành công
-  const [adminNotice, setAdminNotice] = useState(null);
+  const { showToast } = useToast();
   useEffect(() => {
     // doi 400ms sau lan cap nhat cuoi cung
     const timer = setTimeout(() => {
@@ -318,9 +318,9 @@ export default function ManageUsers() {
   let roleBlockReason = "";
 
   if (roleTarget) {
-    if (isPromoting && applicationStatus === "PENDING") {
+    if (isPromoting && ["PENDING", "SUPPLEMENTED", "CHANGES_REQUESTED"].includes(applicationStatus)) {
       roleBlockReason =
-        "Tài khoản đang có đơn đăng ký nghệ nhân chờ xét duyệt. Vui lòng xét duyệt đơn trước.";
+        "Tài khoản đang có đơn đăng ký nghệ nhân chưa hoàn tất xét duyệt. Vui lòng xử lý đơn trước.";
     } else if (isPromoting && roleTarget.accountStatus !== "ACTIVE") {
       roleBlockReason =
         "Chỉ được cấp quyền nghệ nhân cho tài khoản đang hoạt động.";
@@ -362,7 +362,7 @@ export default function ManageUsers() {
       //1. Gọi API cập nhật Status
       await changeAdminUserStatus(statusTarget._id, newStatus);
       //2.// Hiển thị Toast thành công
-      setAdminNotice({
+      showToast({
         type: "success",
         title:
           newStatus === "LOCKED"
@@ -420,7 +420,7 @@ export default function ManageUsers() {
       );
 
       //4. Thông báo thành công
-      setAdminNotice({
+      showToast({
         type: "success",
         title: "Thay đổi vai trò thành công",
         description: `Tài khoản ${roleTarget.fullName} hiện có vai trò ${newRole}.`,
@@ -456,21 +456,11 @@ export default function ManageUsers() {
       setRoleLoading(false);
     }
   };
-  //Tự ẩn thông báo sau 5s
-  useEffect(() => {
-    if (!adminNotice) return;
-
-    const timer = setTimeout(() => {
-      setAdminNotice(null);
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [adminNotice]);
   //5. Hiển thị giao diện
   return (
-    <div className="manage-users-page">
+    <div className="admin-page manage-users-page">
       {/* Tiêu đề */}
-      <div ref={topRef} className="manage-users-heading">
+      <div ref={topRef} className="admin-page-heading manage-users-heading">
         <div>
           <h1>Quản lý người dùng</h1>
           <p>Quản lý tài khoản và phân quyền hệ thống</p>
@@ -481,13 +471,13 @@ export default function ManageUsers() {
 
       {/* Tổng số tài khoản */}
       {/* Thống kê tổng quan tài khoản */}
-      <div className="manage-users-summary" aria-busy={loading}>
+      <div className="admin-stat-grid manage-users-summary" aria-busy={loading}>
         {ACCOUNT_STAT_CARDS.map(({ key, label, icon: Icon, tone }) => (
-          <div key={key} className={`manage-users-stat-card ${tone}`}>
-            <div className="manage-users-stat-top">
+          <div key={key} className={`admin-stat-card manage-users-stat-card ${tone}`}>
+            <div className="admin-stat-top manage-users-stat-top">
               <span>{label}</span>
 
-              <span className="manage-users-stat-icon">
+              <span className="admin-stat-icon manage-users-stat-icon">
                 <Icon size={21} aria-hidden="true" />
               </span>
             </div>
@@ -496,9 +486,9 @@ export default function ManageUsers() {
           </div>
         ))}
       </div>
-      <div ref={topRef} className="manage-users-filters">
+      <div ref={topRef} className="admin-filter-card manage-users-filters">
         {/* Form chỉ chứa tìm kiếm */}
-        <div className="manage-users-search">
+        <div className="admin-search manage-users-search">
           <Search size={18} aria-hidden="true" />
           <input
             type="text"
@@ -511,7 +501,7 @@ export default function ManageUsers() {
         </div>
 
         {/* Bộ lọc nằm NGOÀI form */}
-        <div className="manage-users-filter-row">
+        <div className="admin-filter-row manage-users-filter-row">
           <select
             aria-label="Lọc theo vai trò"
             value={roleFilter}
@@ -542,7 +532,7 @@ export default function ManageUsers() {
 
           <button
             type="button"
-            className="manage-users-reset"
+            className="admin-reset-button manage-users-reset"
             onClick={() => {
               resetToFirstPage();
               setSearchInput("");
@@ -555,7 +545,7 @@ export default function ManageUsers() {
           </button>
         </div>
         {/* Trạng thái cập nhật và số kết quả */}
-        <p className="manage-users-filter-meta" role="status">
+        <p className="admin-filter-meta manage-users-filter-meta" role="status">
           {loading
             ? "Đang cập nhật danh sách..."
             : error
@@ -569,8 +559,8 @@ export default function ManageUsers() {
 
       {/* Bảng danh sách */}
       {!error && (
-        <div className="manage-users-table-wrapper" aria-busy={loading}>
-          <table className="manage-users-table">
+        <div className="admin-table-wrapper manage-users-table-wrapper" aria-busy={loading}>
+          <table className="admin-table manage-users-table">
             <thead>
               <tr>
                 <th>STT</th>
@@ -744,7 +734,7 @@ export default function ManageUsers() {
 
               {users.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="manage-users-empty">
+                  <td colSpan={6} className="admin-table-empty manage-users-empty">
                     {loading
                       ? "Đang tải danh sách tài khoản..."
                       : "Không tìm thấy tài khoản nào"}
@@ -757,8 +747,8 @@ export default function ManageUsers() {
       )}
       {/* Phân trang */}
       {!error && (
-        <div className="manage-users-pagination">
-          <div className="manage-users-pagination-info">
+        <div className="admin-pagination manage-users-pagination">
+          <div className="admin-pagination-info manage-users-pagination-info">
             <span>
               Trang {pagination.totalPages === 0 ? 0 : pagination.page}
               {" / "}
@@ -768,7 +758,7 @@ export default function ManageUsers() {
             <p>Tổng cộng {pagination.total} tài khoản</p>
           </div>
 
-          <div className="manage-users-pagination-buttons">
+          <div className="admin-pagination-buttons manage-users-pagination-buttons">
             {/* 1. Nút Trang trước */}
             <button
               type="button"
@@ -785,7 +775,7 @@ export default function ManageUsers() {
                 return (
                   <span
                     key={pageNumber}
-                    className="manage-users-pagination-ellipsis"
+                    className="admin-pagination-ellipsis manage-users-pagination-ellipsis"
                   >
                     ...
                   </span>
@@ -1186,15 +1176,7 @@ export default function ManageUsers() {
           </section>
         </div>
       )}
-      {/* Thông báo sau khi ADMIN cập nhật tài khoản */}
-      {adminNotice && (
-        <NotificationToast
-          type={adminNotice.type}
-          title={adminNotice.title}
-          description={adminNotice.description}
-          onClose={() => setAdminNotice(null)}
-        />
-      )}
+
     </div>
   );
 }

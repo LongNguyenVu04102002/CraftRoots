@@ -19,10 +19,13 @@ import {
 } from "lucide-react";
 
 import { ASSETS_IMAGES } from "../assets/images";
+import { ToastProvider } from "../contexts/ToastContext";
+import "../styles/admin.css";
 
 export default function AdminLayout() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+
   const avatarSrc = user?.avatarUrl
     ? new URL(user.avatarUrl, "http://localhost:5000").href
     : null;
@@ -47,95 +50,109 @@ export default function AdminLayout() {
       setLoggingOut(false);
     }
   };
+
   return (
-    <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <div className="admin-brand">
-          <Link to="/adminuser">
-            <img src={ASSETS_IMAGES.logo} alt="CraftRoots" />
-          </Link>
-          <span>Hệ thống Quản trị</span>
-        </div>
-
-        <nav className="admin-menu">
-          <div className="admin-menu-label">Hệ thống</div>
-          <NavLink to="/admin" end>
-            <LayoutDashboard size={17} /> Tổng quan
-          </NavLink>
-          <div className="admin-menu-label">Quản lý di sản</div>
-          <NavLink to="/admin/regions">
-            <Map size={17} /> Vùng miền
-          </NavLink>
-
-          <NavLink to="/admin/villages">
-            <MapPin size={17} /> Làng nghề
-          </NavLink>
-
-          <NavLink to="/admin/crafts">
-            <Hammer size={17} /> Nghề thủ công
-          </NavLink>
-
-          <NavLink to="/admin/artifacts">
-            <Package size={17} /> Hiện vật
-          </NavLink>
-          <div className="admin-menu-label">Quản lý cộng đồng</div>
-          <NavLink to="/admin/contributions">
-            <ClipboardCheck size={17} />
-            Kiểm duyệt đóng góp
-          </NavLink>
-
-          <NavLink to="/admin/users">
-            <Users size={17} /> Người dùng
-          </NavLink>
-
-          <NavLink to="/admin/artisan-applications">
-            <ClipboardCheck size={17} /> Đơn nghệ nhân
-          </NavLink>
-
-          <NavLink to="/admin/contacts">
-            <Mail size={17} /> Liên hệ
-          </NavLink>
-        </nav>
-
-        <div className="admin-sidebar-footer">
-          <div className="admin-account">
-            <div className="admin-account-avatar">
-              {avatarSrc ? (
-                <img src={avatarSrc} alt="Avatar" />
-              ) : (
-                <User size={20} />
-              )}
-            </div>
-
-            <div className="admin-account-info">
-              <strong>{user?.fullName || "Admin"}</strong>
-              <span>Quản trị viên</span>
-            </div>
+    <ToastProvider>
+      <div className="admin-shell">
+        <aside className="admin-sidebar">
+          <div className="admin-brand">
+            <Link to="/adminuser">
+              <img src={ASSETS_IMAGES.logo} alt="CraftRoots" />
+            </Link>
+            <span>Hệ thống Quản trị</span>
           </div>
-          <Link to="/adminuser" className="admin-back-link">
-            <ArrowLeft size={16} /> Về cổng công khai
-          </Link>
 
-          <button
-            type="button"
-            className="admin-logout-btn"
-            onClick={handleLogout}
-            disabled={loggingOut}
-          >
-            <LogOut size={16} />{" "}
-            {loggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
+          <nav className="admin-menu">
+            <div className="admin-menu-label">Hệ thống</div>
+
+            <NavLink to="/admin" end>
+              <LayoutDashboard size={17} /> Tổng quan
+            </NavLink>
+
+            <div className="admin-menu-label">Quản lý di sản</div>
+
+            <NavLink to="/admin/regions">
+              <Map size={17} /> Vùng miền
+            </NavLink>
+
+            <NavLink to="/admin/villages">
+              <MapPin size={17} /> Làng nghề
+            </NavLink>
+
+            <NavLink to="/admin/crafts">
+              <Hammer size={17} /> Nghề thủ công
+            </NavLink>
+
+            <NavLink to="/admin/artifacts">
+              <Package size={17} /> Hiện vật
+            </NavLink>
+
+            <div className="admin-menu-label">Quản lý cộng đồng</div>
+
+            <NavLink to="/admin/contributions">
+              <ClipboardCheck size={17} />
+              Kiểm duyệt đóng góp
+            </NavLink>
+
+            <NavLink to="/admin/users">
+              <Users size={17} /> Người dùng
+            </NavLink>
+
+            <NavLink to="/admin/artisan-applications">
+              <ClipboardCheck size={17} /> Đơn nghệ nhân
+            </NavLink>
+
+            <NavLink to="/admin/artisans">
+              <ClipboardCheck size={17} /> Hồ sơ nghệ nhân
+            </NavLink>
+
+            <NavLink to="/admin/contacts">
+              <Mail size={17} /> Liên hệ
+            </NavLink>
+          </nav>
+
+          <div className="admin-sidebar-footer">
+            <div className="admin-account">
+              <div className="admin-account-avatar">
+                {avatarSrc ? (
+                  <img src={avatarSrc} alt="Avatar" />
+                ) : (
+                  <User size={20} />
+                )}
+              </div>
+
+              <div className="admin-account-info">
+                <strong>{user?.fullName || "Admin"}</strong>
+                <span>Quản trị viên</span>
+              </div>
+            </div>
+
+            <Link to="/adminuser" className="admin-back-link">
+              <ArrowLeft size={16} /> Về cổng công khai
+            </Link>
+
+            <button
+              type="button"
+              className="admin-logout-btn"
+              onClick={handleLogout}
+              disabled={loggingOut}
+            >
+              <LogOut size={16} />
+              {loggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
+            </button>
+
             {logoutError && (
               <p className="admin-logout-error" role="alert">
                 {logoutError}
               </p>
             )}
-          </button>
-        </div>
-      </aside>
+          </div>
+        </aside>
 
-      <div className="admin-main">
-        <Outlet />
+        <div className="admin-main">
+          <Outlet />
+        </div>
       </div>
-    </div>
+    </ToastProvider>
   );
 }

@@ -189,8 +189,8 @@ const validateReviewArtisanApplication = (data) => {
   }
   const { decision, reviewNote = "" } = data;
   // 2. Kiểm tra quyết định xét duyệt
-  if (!["APPROVED", "REJECTED"].includes(decision)) {
-    return "Quyết định phải là APPROVED hoặc REJECTED";
+  if (!["APPROVED", "REJECTED", "REQUEST_CHANGES"].includes(decision)) {
+    return "Quyết định xét duyệt không hợp lệ";
   }
   // 3. Kiểm tra ghi chú của ADMIN
   if (
@@ -200,8 +200,10 @@ const validateReviewArtisanApplication = (data) => {
     return `Ghi chú xét duyệt không được vượt quá ${RULES.REVIEW_NOTE_MAX_LENGTH} ký tự`;
   }
   // 4. Nếu từ chối đơn thì bắt buộc ghi lý do
-  if (decision === "REJECTED" && !reviewNote.trim()) {
-    return "Vui lòng nhập lý do từ chối đơn đăng ký";
+  if (["REJECTED", "REQUEST_CHANGES"].includes(decision) && !reviewNote.trim()) {
+    return decision === "REJECTED"
+      ? "Vui lòng nhập lý do từ chối đơn đăng ký"
+      : "Vui lòng ghi nội dung cần bổ sung";
   }
   // 5. Dữ liệu hợp lệ
   return null;

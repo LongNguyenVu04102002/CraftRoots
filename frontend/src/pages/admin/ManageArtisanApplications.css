@@ -10,14 +10,13 @@
   --ma-border: var(--border, #e7dcd1);
   --ma-warm: var(--bg-warm, #faf6f1);
   --ma-surface: #fff;
-  --ma-shadow: 0 3px 12px rgba(63, 36, 20, 0.045);
-  --ma-radius: 12px;
+  --ma-shadow: var(--admin-shadow);
+  --ma-radius: var(--admin-radius);
 
   display: grid;
   grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
   align-content: start;
   gap: 18px;
-  padding: 28px;
   min-width: 0;
   min-height: 100%;
   background: transparent;
@@ -43,79 +42,12 @@
   min-width: 0;
 }
 
-.manage-applications-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+.admin-page-heading.manage-applications-heading {
   margin: 0 0 6px;
 }
-
-.manage-applications-heading h1 {
-  margin: 0 0 7px;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.025em;
-  color: var(--ma-text);
-}
-
-.manage-applications-heading p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--ma-muted);
-}
-
-.manage-applications-heading > svg {
-  width: 52px;
-  height: 52px;
-  padding: 12px;
-  flex-shrink: 0;
-  color: var(--ma-primary);
-  background: #f2e4da;
-  border: 1px solid #e9d8cb;
-  border-radius: 14px;
-}
-
 /* =====================================================
    2. TỔNG SỐ ĐƠN VÀ BỘ LỌC — CÙNG MỘT HÀNG
    ===================================================== */
-.manage-applications-summary,
-.manage-applications-filters {
-  min-width: 0;
-  margin: 0;
-  padding: 18px 20px;
-  background: var(--ma-surface);
-  border: 1px solid var(--ma-border);
-  border-radius: var(--ma-radius);
-  box-shadow: var(--ma-shadow);
-}
-
-.manage-applications-summary {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 7px;
-  border-left: 4px solid var(--ma-primary);
-}
-
-.manage-applications-summary span {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--ma-muted);
-}
-
-.manage-applications-summary strong {
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.12;
-  font-variant-numeric: tabular-nums;
-  color: var(--ma-primary);
-}
-
 .manage-applications-filters {
   display: flex;
   flex-direction: column;
@@ -129,92 +61,9 @@
   color: var(--ma-text);
 }
 
-.manage-applications-filter-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.manage-applications-filter-row select {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  min-height: 40px;
-  padding: 9px 12px;
-  border: 1px solid var(--ma-border);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--ma-text);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.manage-applications-filter-row select:focus {
-  outline: none;
-  border-color: var(--ma-primary);
-  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.1);
-}
-
-.manage-applications-reset {
-  flex-shrink: 0;
-  min-height: 40px;
-  padding: 9px 15px;
-  border: 1px solid var(--ma-border);
-  border-radius: 8px;
-  background: #f8f2ec;
-  color: var(--ma-muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.manage-applications-reset:hover:not(:disabled) {
-  background: #efe2d8;
-  color: var(--ma-primary-dark);
-}
-
 /* =====================================================
    3. BẢNG DANH SÁCH — GỌN VÀ RÕ RÀNG
    ===================================================== */
-.manage-applications-table-wrapper {
-  width: 100%;
-  background: var(--ma-surface);
-  border: 1px solid var(--ma-border);
-  border-radius: var(--ma-radius);
-  box-shadow: var(--ma-shadow);
-  overflow-x: auto;
-}
-
-.manage-applications-table {
-  width: 100%;
-  min-width: 760px;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.manage-applications-table th,
-.manage-applications-table td {
-  padding: 14px 16px;
-  border-bottom: 1px solid #eee7e1;
-  vertical-align: middle;
-}
-
-.manage-applications-table th {
-  background: #f3eae1;
-  color: #694b3b;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.manage-applications-table td {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ma-text);
-}
-
 .manage-applications-table th:first-child,
 .manage-applications-table td:first-child:not([colspan]) {
   width: 60px;
@@ -232,24 +81,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.manage-applications-table tbody tr:hover {
-  background: #fdf9f5;
-}
-
-.manage-applications-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
 .manage-applications-table th:last-child,
 .manage-applications-table td:last-child {
   text-align: center;
-}
-
-.manage-applications-table td.manage-applications-empty {
-  padding: 40px 16px;
-  text-align: center;
-  color: var(--ma-muted);
-  font-size: 14px;
 }
 
 /* =====================================================
@@ -324,7 +158,9 @@
   background: currentColor;
 }
 
-.manage-applications-badge.pending {
+.manage-applications-badge.pending,
+.manage-applications-badge.supplemented,
+.manage-applications-badge.changes_requested {
   background: #fff4dc;
   color: #855b0d;
   border-color: #f0dfb6;
@@ -397,83 +233,12 @@
    6. PHÂN TRANG — NỐI LIỀN VỚI BẢNG
    Chỉ áp dụng cho Pagination bên trong trang này.
    ===================================================== */
-.manage-applications-page .app-pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-width: 0;
-  margin: 0;
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid var(--ma-border);
-  border-radius: var(--ma-radius);
-}
-
 /* Pagination nằm ngay sau bảng theo JSX bước 8.3. */
 .manage-applications-table-wrapper:has(+ .app-pagination) {
   border-radius: var(--ma-radius) var(--ma-radius) 0 0;
   box-shadow: none;
 }
 
-.manage-applications-table-wrapper + .app-pagination {
-  margin-top: -18px;
-  border-top: 0;
-  border-radius: 0 0 var(--ma-radius) var(--ma-radius);
-  box-shadow: var(--ma-shadow);
-}
-
-.manage-applications-page .app-pagination-info span {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ma-text);
-}
-
-.manage-applications-page .app-pagination-info p {
-  margin: 4px 0 0;
-  color: var(--ma-muted);
-  font-size: 12px;
-}
-
-.manage-applications-page .app-pagination-buttons {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.manage-applications-page .app-pagination-buttons button,
-.manage-applications-page .app-pagination-current {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--ma-border);
-  border-radius: 8px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.manage-applications-page .app-pagination-buttons button {
-  background: #fff;
-  color: var(--ma-muted);
-  cursor: pointer;
-}
-
-.manage-applications-page .app-pagination-buttons button:hover:not(:disabled) {
-  background: #f8eee7;
-  border-color: var(--ma-primary);
-  color: var(--ma-primary);
-}
-
-.manage-applications-page .app-pagination-current {
-  background: var(--ma-primary);
-  border-color: var(--ma-primary);
-  color: #fff;
-}
 
 /* =====================================================
    7. MODAL — HEADER, BODY CUỘN RIÊNG VÀ FOOTER
@@ -745,6 +510,17 @@
   color: #2f7142;
 }
 
+.manage-applications-decision.changes-requested {
+  color: #855b0d;
+}
+.manage-applications-decision.changes-requested input {
+  accent-color: #855b0d;
+}
+.manage-applications-decision.changes-requested.selected {
+  background: #fff4dc;
+  border-color: #c49a4b;
+}
+
 .manage-applications-decision.rejected {
   color: #a43a30;
 }
@@ -948,24 +724,12 @@
 @media (max-width: 1150px) {
   .manage-applications-page {
     grid-template-columns: minmax(0, 1fr);
-    padding: 12px;
   }
 }
 
 @media (max-width: 768px) {
   .manage-applications-page {
-    padding: 0;
     gap: 14px;
-  }
-
-  .manage-applications-heading h1 {
-    font-size: 22px;
-  }
-
-  .manage-applications-heading > svg {
-    width: 42px;
-    height: 42px;
-    padding: 9px;
   }
 
   .manage-applications-summary,
@@ -973,9 +737,6 @@
     padding: 16px;
   }
 
-  .manage-applications-table-wrapper + .app-pagination {
-    margin-top: -14px;
-  }
 }
 
 @media (max-width: 600px) {
@@ -1033,4 +794,15 @@
   .manage-applications-page .manage-applications-view {
     transition: none;
   }
+}
+
+/* Bố cục đặc thù: một card thống kê bên cạnh bộ lọc. */
+.admin-page.manage-applications-page .manage-applications-filters { margin-bottom: 0; }
+.manage-applications-page .manage-applications-table-wrapper { overflow-x: auto; }
+.manage-applications-page .manage-applications-table { min-width: 760px; }
+.admin-page.manage-applications-page > .app-pagination { margin: 0; border-radius: var(--admin-radius); }
+.admin-page.manage-applications-page > .manage-applications-table-wrapper:has(+ .app-pagination) { border-radius: var(--admin-radius) var(--admin-radius) 0 0; }
+.admin-page.manage-applications-page > .manage-applications-table-wrapper + .app-pagination { margin-top: -18px; border-top: 0; border-radius: 0 0 var(--admin-radius) var(--admin-radius); }
+@media (max-width: 768px) {
+ .admin-page.manage-applications-page > .manage-applications-table-wrapper + .app-pagination { margin-top: -14px; }
 }

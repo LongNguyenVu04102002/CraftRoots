@@ -1,3 +1,6 @@
+import AdminStatCard from "../../components/admin/AdminStatCard";
+import { Eye } from "lucide-react";
+import { useToast } from "../../contexts/ToastContext";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -52,6 +55,7 @@ const sorted = (items) => [...items].sort((a, b) =>
 // Component độc lập. Cha render khi mở và bỏ render khi đóng.
 // onClose: đóng Modal; onChanged (tùy chọn): thông báo đã thay đổi dữ liệu.
 export default function ManageCraftDirectories({ onClose, onChanged }) {
+  const { showToast } = useToast();
     const dialogRef = useRef(null);
     const editorRef = useRef(null);
     const confirmRef = useRef(null);
@@ -63,7 +67,6 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
     const [form, setForm] = useState(null);
     const [editingId, setEditingId] = useState(null);
     const [pending, setPending] = useState(null);
@@ -100,7 +103,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
         }
     }, [pending]);
 
-    const clearMessages = () => { setError(""); setSuccess(""); };
+    const clearMessages = () => { setError(""); };
     const begin = () => {
         if (busyRef.current) return false;
         busyRef.current = true;
@@ -190,7 +193,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             if (editingId) await craftDirectoryService.update(editingId, payload);
             else await craftDirectoryService.create(payload);
             if (payload.parentId) setExpanded(old => new Set([...old, payload.parentId]));
-            setSuccess(editingId ? "Đã lưu thay đổi nhóm nghề." : "Đã thêm nhóm nghề mới.");
+            showToast({ title: editingId ? "Đã lưu thay đổi nhóm nghề." : "Đã thêm nhóm nghề mới." }, dialogRef.current);
             closeEditor();
             await loadDirectories();
             // Callback báo cho component cha biết dữ liệu đã thay đổi.
@@ -214,7 +217,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             else if (action === "hide") await craftDirectoryService.remove(id);
             else await craftDirectoryService.toggleActive(id, true);
             const messages = { delete: "Đã xóa vĩnh viễn nhóm nghề.", hide: "Đã ẩn nhóm nghề.", restore: "Đã khôi phục nhóm nghề." };
-            setSuccess(messages[action]);
+            showToast({ title: messages[action] }, dialogRef.current);
             setPending(null);
             if (editingId === id) closeEditor();
             await loadDirectories();
@@ -263,7 +266,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     };
 
     return createPortal(
-        <dialog ref={dialogRef} className="craft-directory-dialog" aria-labelledby="craft-directory-title"
+        <dialog ref={dialogRef} className="craft-directory-dialog admin-card-scope" aria-labelledby="craft-directory-title"
                 onCancel={event => { event.preventDefault(); if (busyRef.current) return; if (pending) setPending(null); else if (form) closeEditor(); else requestClose(); }}
                 style={{ width: "min(1100px, calc(100% - 24px))", maxWidth: "none", maxHeight: "90vh", padding: 0, margin: "auto",
                     border: 0, borderRadius: 16, color: "var(--text, #1f2937)", background: "var(--card-bg, #fff)",
@@ -283,13 +286,13 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                 <button type="button" className="btn-outline" onClick={requestClose} disabled={busy} aria-label="Đóng quản lý danh mục"><X size={18} /> Đóng</button>
             </header>
             <div style={{ padding: "18px 22px" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(135px,1fr))", gap: 10, marginBottom: 18 }}>
-                    {[["Tổng nhóm nghề", directories.length, "inherit"], ["Đang hiển thị", activeCount, "#166534"], ["Đã ẩn", directories.length - activeCount, "#64748b"]].map(([label, n, color]) => (
-                        <div key={label} style={{ border, borderRadius: 10, padding: 14 }}><div style={muted}>{label}</div><strong style={{ fontSize: 25, color }}>{n}</strong></div>
-                    ))}
+                <div className="admin-stat-grid">
+                  <AdminStatCard label="Tổng nhóm nghề" value={loading ? "…" : directories.length} icon={FolderTree} />
+                  <AdminStatCard label="Đang hiển thị" value={loading ? "…" : activeCount} icon={Eye} tone="success" />
+                  <AdminStatCard label="Đã ẩn" value={loading ? "…" : directories.length - activeCount} icon={EyeOff} tone="neutral" />
                 </div>
                 {/* Thanh tìm kiếm và bộ lọc đồng bộ, tự xuống dòng khi hẹp. */}
-                <div style={{ ...row, marginBottom: 16, alignItems: "center" }}>
+                <div className="admin-directory-toolbar" style={{ ...row, marginBottom: 16, alignItems: "center" }}>
                     <label style={{ display: "flex", alignItems: "center", gap: 8,
                         flex: "1 1 240px", minWidth: 0, maxWidth: "100%", height: 40,
                         border, borderRadius: 10, padding: "0 12px", boxSizing: "border-box",
@@ -319,7 +322,6 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                     </button>
                 </div>
                 {error && <div className="alert-error" role="alert" style={{ marginBottom: 14 }}>{error}</div>}
-                {success && <div role="status" style={{ marginBottom: 14, padding: 12, background: "#dcfce7", color: "#166534", borderRadius: 8 }}>{success}</div>}
                 {form && <form ref={editorRef} onSubmit={handleSave} style={{ border, padding: 16, borderRadius: 12, marginBottom: 18 }}>
                     <div style={{ ...row, justifyContent: "space-between", marginBottom: 12 }}>
                         <h3 style={{ margin: 0 }}>{editingId ? "Chỉnh sửa nhóm nghề" : "Thêm nhóm nghề mới"}</h3>
