@@ -1,22 +1,20 @@
 // FOOTER DÙNG CHUNG
 // Hiển thị thông tin cuối trang, liên hệ và các liên kết cần thiết.
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import { getPortalNavigation } from '../utils/portalNavigation';
+import { FOOTER_SCROLL_STATE } from './motion/NavigationScroll';
 import { ASSETS_IMAGES } from '../assets/images';
 
 export default function Footer() {
-  const { pathname } = useLocation();
-  const basePath = pathname.startsWith('/adminuser')
-    ? '/adminuser'
-    : pathname.startsWith('/artisan')
-      ? '/artisan'
-      : '/user';
-  const villagePath = `${basePath}/villages`;
+  const { user, checkingAuth, authError } = useAuth();
+  const { homePath, villagePath, accountLinks } = getPortalNavigation(user?.role);
 
   return (
     <footer className="footer">
       <div className="container footer-grid">
         <div className="footer-brand-col">
-          <Link to={basePath} className="footer-logo-badge" aria-label="CraftRoots Trang chủ">
+          <Link state={FOOTER_SCROLL_STATE} to={homePath} className="footer-logo-badge" aria-label="CraftRoots Trang chủ">
             <img
               src={ASSETS_IMAGES.logo}
               alt="CraftRoots - Tinh hoa đất trời Việt"
@@ -31,18 +29,19 @@ export default function Footer() {
         <div className="footer-col">
           <h4 className="footer-heading">Khám phá</h4>
           <ul className="footer-links">
-            <li><Link to="/crafts">Danh mục nghề thủ công</Link></li>
-            <li><Link to={villagePath}>Bản đồ làng nghề truyền thống</Link></li>
-            <li><Link to="/artifacts">Không gian trưng bày hiện vật</Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to="/crafts">Danh mục nghề thủ công</Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to={villagePath}>Bản đồ làng nghề truyền thống</Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to="/artifacts">Không gian trưng bày hiện vật</Link></li>
           </ul>
         </div>
 
         <div className="footer-col">
           <h4 className="footer-heading">Kết nối & Đóng góp</h4>
           <ul className="footer-links">
-            <li><Link to="/artisan/apply">Đăng ký hồ sơ Nghệ nhân</Link></li>
-            <li><Link to="/profile">Tài khoản cá nhân</Link></li>
-            <li><Link to="/contact">Gửi phản hồi / Liên hệ</Link></li>
+            {!checkingAuth && !authError && accountLinks.map(({ key, label, to }) => (
+              <li key={key}><Link state={FOOTER_SCROLL_STATE} to={to}>{label}</Link></li>
+            ))}
+            <li><Link state={FOOTER_SCROLL_STATE} to="/contact">Gửi phản hồi / Liên hệ</Link></li>
           </ul>
         </div>
       </div>

@@ -1,8 +1,9 @@
 //Ngăn khách truy cập trang yêu cầu đăng nhập
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import RevokedArtisanRedirect from "./RevokedArtisanRedirect";
 
-const ProtectedRoute = ({ allowedRoles = [] }) => {
+const ProtectedRoute = ({ allowedRoles = [], redirectRevokedArtisan = false }) => {
   // Nhận trạng thái xác thực từ Context
   const { user, setUser, checkingAuth, authError } = useAuth();
 
@@ -23,6 +24,9 @@ const ProtectedRoute = ({ allowedRoles = [] }) => {
 
   // 4. Không đủ quyền truy cập
   if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+    if (redirectRevokedArtisan && user.role === "USER" && allowedRoles.includes("ARTISAN")) {
+      return <RevokedArtisanRedirect key={user._id ?? user.id} />;
+    }
     return <Navigate to="/403" replace />;
   }
 

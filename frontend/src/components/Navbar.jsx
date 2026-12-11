@@ -10,6 +10,7 @@ import {
 
 import { ASSETS_IMAGES } from "../assets/images";
 import { useAuth } from "../contexts/AuthContext";
+import { getPortalNavigation } from "../utils/portalNavigation";
 
 export default function Navbar() {
   const navigate = useNavigate();
@@ -33,10 +34,7 @@ export default function Navbar() {
     ? new URL(user.avatarUrl, "http://localhost:5000").href
     : null;
 
-  const basePath =
-    role === "ADMIN" ? "/adminuser" : role === "ARTISAN" ? "/artisan" : "/user";
-
-  const villagePath = `${basePath}/villages`;
+  const { homePath: basePath, villagePath, accountLinks } = getPortalNavigation(role);
 
   // 3. Đăng xuất
   const handleLogout = async () => {
@@ -64,31 +62,13 @@ export default function Navbar() {
 
       // Các mục hành động nằm bên dưới
       children: [
-        ...(role === "ARTISAN"
-          ? [
-              {
-                key: "artisan-dashboard",
-                label: "Dashboard",
-                icon: <User size={16} />,
-              },
-            ]
-          : [
-              {
-                key: "profile",
-                label: "Hồ sơ cá nhân",
-                icon: <User size={16} />,
-              },
-            ]),
-        // Đăng ký và theo dõi đơn nghệ nhân
-        ...(role === "USER"
-          ? [
-              {
-                key: "artisan-application",
-                label: "Đăng ký nghệ nhân",
-                icon: <BadgeCheck size={16} />,
-              },
-            ]
-          : []),
+        ...accountLinks.filter(({ key }) => key !== "admin").map(({ key, label }) => ({
+          key,
+          label,
+          icon: key === "artisan-application" || key === "artisan-profile"
+            ? <BadgeCheck size={16} />
+            : <User size={16} />,
+        })),
 
         {
           type: "divider",
@@ -104,18 +84,12 @@ export default function Navbar() {
   ];
 
   const handleMenuClick = ({ key }) => {
-    if (key === "artisan-dashboard") {
-      navigate("/artisan/dashboard");
-    }
-    if (key === "profile") {
-      navigate("/profile");
-    }
-    if (key === "artisan-application") {
-      navigate("/artisan-application");
-    }
     if (key === "logout") {
       handleLogout();
+      return;
     }
+    const item = accountLinks.find((link) => link.key === key);
+    if (item) navigate(item.to);
   };
 
   return (

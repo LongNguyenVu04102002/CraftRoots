@@ -768,3 +768,16 @@
   color: #916310;
   margin-bottom: 20px;
 }
+
+/* Quyền đã thu hồi: tách quyền hiện tại khỏi lịch sử xét duyệt. */
+.apply-artisan-revoked-history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.apply-artisan-revoked-history > h3 { margin: 0; color: var(--text-dark); font-size: 16px; }
+.apply-artisan-revoked-history > p { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+.apply-artisan-revoked-actions { display: grid; gap: 10px; width: 100%; }
+.apply-artisan-revoked-actions > * { width: 100%; text-decoration: none; }
