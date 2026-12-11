@@ -12,6 +12,7 @@ const uploadAvatar = multer({
   limits: {
     fileSize: 3 * 1024 * 1024,
     files: 1,
+    fields: 0,
   },
 
   // Kiểm tra MIME type sơ bộ
@@ -34,7 +35,7 @@ const avatarUploadMiddleware = (req, res, next) => {
       const message =
         error.code === "LIMIT_FILE_SIZE"
           ? "Ảnh đại diện không được vượt quá 3 MiB"
-          : error.message || "Không thể tải ảnh lên";
+          : "File ảnh đại diện không hợp lệ";
 
       return res.status(status).json({
         success: false,

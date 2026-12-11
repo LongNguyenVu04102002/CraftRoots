@@ -1,3 +1,5 @@
+import useDebounce from "../../hooks/useDebounce";
+import AdminStatCard from "../../components/admin/AdminStatCard";
 import useModalExit from "../../components/motion/useModalExit";
 // QUẢN LÝ TIN NHẮN LIÊN HỆ
 import { useEffect, useState, useRef } from "react";
@@ -71,20 +73,14 @@ export default function ManageContacts() {
   // 5.2. Lọc theo trạng thái
   const [statusFilter, setStatusFilter] = useState("ALL");
   // 5.3. Debounce tìm kiếm
+  const keyword = searchInput.trim();
+  const debouncedSearch = useDebounce(keyword, 200);
   useEffect(() => {
-    const keyword = searchInput.trim();
-
-    // Không gọi lại API nếu từ khóa không thay đổi
-    if (keyword === search) return;
-
-    const timer = setTimeout(() => {
-      setLoading(true);
-      setSearch(keyword);
-      setRequestedPage(1);
-    }, 200);
-
-    return () => clearTimeout(timer);
-  }, [searchInput, search]);
+    if (debouncedSearch !== keyword || debouncedSearch === search) return;
+    setLoading(true);
+    setSearch(debouncedSearch);
+    setRequestedPage(1);
+  }, [debouncedSearch, keyword, search]);
   // 6. Quản lý Modal chi tiết
   const [selectedContact, setSelectedContact] = useState(null);
 
@@ -104,7 +100,12 @@ export default function ManageContacts() {
   const { showToast } = useToast();
   // 10. Gọi API lấy danh sách liên hệ
   useEffect(() => {
-    let active = true;
+    if (keyword !== search) {
+      setLoading(true);
+      return;
+    }
+
+    const controller = new AbortController();
 
     const loadContacts = async () => {
       try {
@@ -116,20 +117,20 @@ export default function ManageContacts() {
           limit: 10,
           status: statusFilter,
           search: search,
-        });
+        }, { signal: controller.signal });
 
         // Bỏ qua response cũ
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setContacts(data.contacts);
         setSummary(data.summary);
         setPagination(data.pagination);
       } catch (error) {
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setError(error.message || "Không thể tải danh sách liên hệ");
       } finally {
-        if (active) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
@@ -138,9 +139,9 @@ export default function ManageContacts() {
     loadContacts();
 
     return () => {
-      active = false;
+      controller.abort();
     };
-  }, [requestedPage, refreshKey, statusFilter, search]);
+  }, [requestedPage, refreshKey, statusFilter, search, keyword]);
   // Điều khiển Modal chi tiết liên hệ
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -169,7 +170,7 @@ export default function ManageContacts() {
   };
   // 12. Thay đổi bộ lọc trạng thái
   const handleStatusChange = (newStatus) => {
-    if (newStatus === statusFilter) return;
+    if (newStatus === statusFilter && requestedPage === 1) return;
 
     setLoading(true);
     setStatusFilter(newStatus);
@@ -302,32 +303,9 @@ export default function ManageContacts() {
 
       {/* 2. Thống kê tổng quan */}
       <div className="admin-stat-grid manage-contacts-summary">
-        <div className="admin-stat-card manage-contacts-stat total">
-          <div className="admin-stat-top">
-            <span>Tổng số liên hệ</span>
-            <span className="admin-stat-icon"><Mail size={22} /></span>
-          </div>
-
-          <strong>{summary?.total ?? "—"}</strong>
-        </div>
-
-        <div className="admin-stat-card manage-contacts-stat pending">
-          <div className="admin-stat-top">
-            <span>Chờ phản hồi</span>
-            <span className="admin-stat-icon"><Clock size={22} /></span>
-          </div>
-
-          <strong>{summary?.pending ?? "—"}</strong>
-        </div>
-
-        <div className="admin-stat-card manage-contacts-stat resolved">
-          <div className="admin-stat-top">
-            <span>Đã phản hồi</span>
-            <span className="admin-stat-icon"><CheckCircle2 size={22} /></span>
-          </div>
-
-          <strong>{summary?.resolved ?? "—"}</strong>
-        </div>
+        <AdminStatCard label="Tổng số liên hệ" value={summary?.total} icon={Mail} selected={statusFilter === "ALL"} onClick={() => handleStatusChange("ALL")} />
+        <AdminStatCard label="Chờ phản hồi" value={summary?.pending} icon={Clock} tone="warning" selected={statusFilter === "PENDING"} onClick={() => handleStatusChange("PENDING")} />
+        <AdminStatCard label="Đã phản hồi" value={summary?.resolved} icon={CheckCircle2} tone="success" selected={statusFilter === "RESOLVED"} onClick={() => handleStatusChange("RESOLVED")} />
       </div>
       {/* 3. Bộ lọc và tìm kiếm */}
       <div className="admin-filter-card manage-contacts-filters">

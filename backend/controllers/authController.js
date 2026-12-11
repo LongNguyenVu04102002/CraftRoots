@@ -255,7 +255,7 @@ const refreshAccessToken = async (req, res) => {
       tokenHash: tokenHash, //check xem có = refresh token băm ở trên ko
       revokedAt: null, //Token chưa bị thu hồi thì thỏa mãn
       expiresAt: { $gt: new Date() }, // thời gian hết hạn phải lớn hơn thời điểm hiện tại
-    });
+    }).select("_id userId authVersion");
     if (!storedToken) {
       return res.status(401).json({
         message: "Refresh Token không hợp lệ hoặc hết hạn",
@@ -374,7 +374,7 @@ const logout = async (req, res) => {
     const session = await RefreshToken.findOne({
       _id: decoded.sid,
       userId: decoded.userId,
-    });
+    }).select("_id tokenHash");
 
     //4. Kiểm tra Refresh Token Cookie hiện tại
     const refreshToken = req.cookies?.refreshToken;

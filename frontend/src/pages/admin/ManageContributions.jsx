@@ -1,5 +1,5 @@
 import AdminStatCard from "../../components/admin/AdminStatCard";
-import { Clock, CheckCircle2, XCircle } from "lucide-react";
+import { ClipboardCheck, Clock, CheckCircle2, XCircle } from "lucide-react";
 import { useToast } from "../../contexts/ToastContext";
 // ADMIN kiểm duyệt hồ sơ do nghệ nhân gửi. Không cấp quyền CRUD Admin cho ARTISAN.
 import { useEffect, useRef, useState } from 'react';
@@ -39,10 +39,11 @@ export default function ManageContributions(){
     async function confirm(e){e.preventDefault();if(lock.current||!chosen||chosen.status!=='PENDING'||!decision)return;setError('');if(decision==='REJECTED'&&!note.trim()){setError('Vui lòng nhập lý do từ chối.');return;}lock.current=true;setBusy(true);try{await service.review(chosen._id,decision,note.trim());showToast({ title: decision==='APPROVED'?'Đã duyệt và tạo hồ sơ chính thức.':'Đã từ chối đề xuất.' });setSelected(null);setDecision('');setNote('');await load();}catch(e){setError(errorText(e));}finally{lock.current=false;setBusy(false);}}
     return <div className="admin-page admin-heritage-page">
         <div className="admin-page-heading"><div><h1>Kiểm duyệt đóng góp</h1><p>Xem và xử lý đề xuất làng nghề, nghề thủ công, hiện vật từ nghệ nhân.</p></div></div>
-        <div className="admin-stat-grid">
-          <AdminStatCard label="Chờ duyệt" value={loading ? "…" : items.filter(x=>x.status==='PENDING').length} icon={Clock} tone="warning" />
-          <AdminStatCard label="Đã duyệt" value={loading ? "…" : items.filter(x=>x.status==='APPROVED').length} icon={CheckCircle2} tone="success" />
-          <AdminStatCard label="Từ chối" value={loading ? "…" : items.filter(x=>x.status==='REJECTED').length} icon={XCircle} tone="danger" />
+        <div className="admin-stat-grid" style={{ "--admin-stat-columns": 4 }}>
+          <AdminStatCard label="Tổng đóng góp" value={loading ? "…" : items.length} icon={ClipboardCheck} selected={status === ""} onClick={() => { setStatus(""); setPage(1); }} />
+          <AdminStatCard label="Chờ duyệt" value={loading ? "…" : items.filter(x=>x.status==='PENDING').length} icon={Clock} tone="warning" selected={status === "PENDING"} onClick={() => { setStatus("PENDING"); setPage(1); }} />
+          <AdminStatCard label="Đã duyệt" value={loading ? "…" : items.filter(x=>x.status==='APPROVED').length} icon={CheckCircle2} tone="success" selected={status === "APPROVED"} onClick={() => { setStatus("APPROVED"); setPage(1); }} />
+          <AdminStatCard label="Từ chối" value={loading ? "…" : items.filter(x=>x.status==='REJECTED').length} icon={XCircle} tone="danger" selected={status === "REJECTED"} onClick={() => { setStatus("REJECTED"); setPage(1); }} />
         </div>
         {error&&<p className="alert-error" role="alert">{error}</p>}
         {chosen&&<section className="form-card" style={{marginBottom:16}}><div style={{...row,justifyContent:'space-between'}}><h2>Chi tiết đề xuất</h2><button className="btn-outline" type="button" disabled={busy} onClick={()=>{setSelected(null);setDecision('');}}>Đóng</button></div><p><strong>Người gửi:</strong> {chosen.submittedBy?.fullName||'Tài khoản không còn tồn tại'} — {statusLabels[chosen.status]}</p><Detail item={chosen}/>

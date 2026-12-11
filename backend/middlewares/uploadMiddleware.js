@@ -18,18 +18,13 @@ const allowedImageTypes = {
 };
 
 const upload = multer({
-  storage: multer.diskStorage({
-    //destination quyết định nơi lưu ảnh
-    destination: (_req, _file, callback) => callback(null, uploadDirectory), // tham số đầu là dành cho lỗi, tham số sau là kết quả
-    //filename tên file
-    filename: (_req, file, callback) => {
-      callback(
-        null,
-        `${randomUUID()}${allowedImageTypes[file.mimetype] || ".img"}`,
-      );
-    },
-  }),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  storage: multer.memoryStorage(), // dữ liệu file nằm trong req.file.buffer
+
+  limits: {
+    fileSize: 5 * 1024 * 1024, // tối đa 5MiB cho 1 file
+    files: 1, // chỉ nhận 1 file
+    fields: 0, // ko thêm field văn bản trong multipart request
+  },
   fileFilter: (_req, file, callback) => {
     if (!allowedImageTypes[file.mimetype]) {
       // file.mimetype kiểm tra loại file => vì đây là thông tin đc client cung cấp, chưa chứng minh file là ảnh => rủi ro bảo mật

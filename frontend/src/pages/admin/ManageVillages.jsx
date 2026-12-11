@@ -1,3 +1,4 @@
+import useDebounce from "../../hooks/useDebounce";
 import useModalExit from "../../components/motion/useModalExit";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { MapPin, Eye, EyeOff } from "lucide-react";
@@ -58,6 +59,7 @@ export default function ManageVillages() {
   const [villages, setVillages] = useState([]);
   const [regions, setRegions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [initialLoadDone, setInitialLoadDone] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const createOverlayRef = useRef(null);
   const exitCreate = useModalExit(createOverlayRef);
@@ -67,6 +69,8 @@ export default function ManageVillages() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyVillage);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [regionFilter, setRegionFilter] = useState("");
   const [provinceFilter, setProvinceFilter] = useState("");
   const [communeFilter, setCommuneFilter] = useState("");
@@ -117,33 +121,37 @@ export default function ManageVillages() {
     setCurrentPage((page) => Math.min(page, totalPages));
   }, [totalPages]);
 
-  const loadData = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await villageService.getAll({
-        includeInactive: "true",
-        search,
-        regionId: regionFilter,
-        province: provinceFilter,
-        commune: communeFilter,
-        isPublished: statusFilter,
-      });
-      setVillages(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Không tải được danh sách. Hãy kiểm tra backend.",
-      );
-      setVillages([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadData();
-  }, [search, regionFilter, provinceFilter, communeFilter, statusFilter]);
+    setLoading(true);
+    if (search !== debouncedSearch) return;
+    const controller = new AbortController();
+    const loadData = async () => {
+      setError("");
+      try {
+        const data = await villageService.getAll({
+          includeInactive: "true",
+          search: debouncedSearch,
+          regionId: regionFilter,
+          province: provinceFilter,
+          commune: communeFilter,
+          isPublished: statusFilter,
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) setVillages(Array.isArray(data) ? data : []);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setError(err.response?.data?.message || "Không tải được danh sách. Hãy kiểm tra backend.");
+        setVillages([]);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setInitialLoadDone(true);
+        }
+      }
+    };
+    void loadData();
+    return () => controller.abort();
+  }, [search, debouncedSearch, regionFilter, provinceFilter, communeFilter, statusFilter, refreshKey]);
 
   useEffect(() => {
     regionService
@@ -158,17 +166,17 @@ export default function ManageVillages() {
       setFilterProvinces([]);
       return;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     locationService
-      .getProvinces({ regionId: regionFilter })
+      .getProvinces({ regionId: regionFilter }, { signal: controller.signal })
       .then((data) => {
-        if (!cancelled) setFilterProvinces(Array.isArray(data) ? data : []);
+        if (!controller.signal.aborted) setFilterProvinces(Array.isArray(data) ? data : []);
       })
       .catch(() => {
-        if (!cancelled) setFilterProvinces([]);
+        if (!controller.signal.aborted) setFilterProvinces([]);
       });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [regionFilter]);
 
@@ -178,17 +186,17 @@ export default function ManageVillages() {
       setFilterWards([]);
       return;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     locationService
-      .getWards({ province: provinceFilter })
+      .getWards({ province: provinceFilter }, { signal: controller.signal })
       .then((data) => {
-        if (!cancelled) setFilterWards(Array.isArray(data) ? data : []);
+        if (!controller.signal.aborted) setFilterWards(Array.isArray(data) ? data : []);
       })
       .catch(() => {
-        if (!cancelled) setFilterWards([]);
+        if (!controller.signal.aborted) setFilterWards([]);
       });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [provinceFilter]);
 
@@ -196,23 +204,24 @@ export default function ManageVillages() {
   useEffect(() => {
     if (!formIsOpen || !form.regionId) {
       setFormProvinces([]);
+      setLoadingFormProvinces(false);
       return;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     setLoadingFormProvinces(true);
     locationService
-      .getProvinces({ regionId: form.regionId })
+      .getProvinces({ regionId: form.regionId }, { signal: controller.signal })
       .then((data) => {
-        if (!cancelled) setFormProvinces(Array.isArray(data) ? data : []);
+        if (!controller.signal.aborted) setFormProvinces(Array.isArray(data) ? data : []);
       })
       .catch(() => {
-        if (!cancelled) setFormProvinces([]);
+        if (!controller.signal.aborted) setFormProvinces([]);
       })
       .finally(() => {
-        if (!cancelled) setLoadingFormProvinces(false);
+        if (!controller.signal.aborted) setLoadingFormProvinces(false);
       });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [formIsOpen, form.regionId]);
 
@@ -220,23 +229,24 @@ export default function ManageVillages() {
   useEffect(() => {
     if (!formIsOpen || !form.province) {
       setFormWards([]);
+      setLoadingFormWards(false);
       return;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     setLoadingFormWards(true);
     locationService
-      .getWards({ province: form.province })
+      .getWards({ province: form.province }, { signal: controller.signal })
       .then((data) => {
-        if (!cancelled) setFormWards(Array.isArray(data) ? data : []);
+        if (!controller.signal.aborted) setFormWards(Array.isArray(data) ? data : []);
       })
       .catch(() => {
-        if (!cancelled) setFormWards([]);
+        if (!controller.signal.aborted) setFormWards([]);
       })
       .finally(() => {
-        if (!cancelled) setLoadingFormWards(false);
+        if (!controller.signal.aborted) setLoadingFormWards(false);
       });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [formIsOpen, form.province]);
 
@@ -299,7 +309,8 @@ export default function ManageVillages() {
         resetForm();
         if (isCreating) navigate("/admin/villages", { replace: true });
       }
-      await Promise.all([loadData(), loadStats()]);
+      setRefreshKey(key => key + 1);
+      await loadStats();
     } catch (err) {
       setError(err.response?.data?.message || "Lưu làng nghề thất bại.");
     } finally {
@@ -329,7 +340,8 @@ export default function ManageVillages() {
     try {
       await villageService.setPublished(village._id, !village.isPublished);
       showToast({ title: village.isPublished ? "Đã ẩn làng nghề" : "Đã công khai làng nghề" });
-      await Promise.all([loadData(), loadStats()]);
+      setRefreshKey(key => key + 1);
+      await loadStats();
     } catch (err) {
       showToast({ type: "warning", title: err.response?.data?.message || "Không đổi được trạng thái công khai." });
     }
@@ -340,7 +352,8 @@ export default function ManageVillages() {
     try {
       await villageService.remove(village._id);
       showToast({ title: "Đã xóa làng nghề" });
-      await Promise.all([loadData(), loadStats()]);
+      setRefreshKey(key => key + 1);
+      await loadStats();
     } catch (err) {
       showToast({ type: "warning", title: err.response?.data?.message || "Xóa làng nghề thất bại." });
     }
@@ -592,7 +605,7 @@ export default function ManageVillages() {
     </form>
   );
 
-  if (loading && villages.length === 0 && !showForm && !isCreateRoute)
+  if (loading && !initialLoadDone && !showForm && !isCreateRoute)
     return <Loading />;
 
   return (
@@ -610,9 +623,9 @@ export default function ManageVillages() {
       </div>
 
       <div className="admin-stat-grid">
-        <AdminStatCard label="Tổng số làng nghề" value={stats?.total} icon={MapPin} />
-        <AdminStatCard label="Đang công khai" value={stats?.published} icon={Eye} tone="success" />
-        <AdminStatCard label="Chưa công khai" value={stats?.hidden} icon={EyeOff} tone="neutral" />
+        <AdminStatCard label="Tổng số làng nghề" value={stats?.total} icon={MapPin} selected={statusFilter === ""} onClick={() => { setStatusFilter(""); setCurrentPage(1); }} />
+        <AdminStatCard label="Đang công khai" value={stats?.published} icon={Eye} tone="success" selected={statusFilter === "true"} onClick={() => { setStatusFilter("true"); setCurrentPage(1); }} />
+        <AdminStatCard label="Chưa công khai" value={stats?.hidden} icon={EyeOff} tone="neutral" selected={statusFilter === "false"} onClick={() => { setStatusFilter("false"); setCurrentPage(1); }} />
       </div>
       {statsError && <p className="admin-filter-meta" role="status">Không tải được thống kê. <button type="button" className="btn-outline" onClick={loadStats}>Thử lại</button></p>}
       <div className="admin-filter-card admin-heritage-filters admin-village-filters">

@@ -38,14 +38,16 @@ export default function ManageRegions() {
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [pageSizeInput, setPageSizeInput] = useState('10');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const totalPages = Math.max(1, Math.ceil(regions.length / pageSize));
-  const visibleRegions = regions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const filteredRegions = regions.filter(region => !statusFilter || Boolean(region.isPublished) === (statusFilter === "true"));
+  const totalPages = Math.max(1, Math.ceil(filteredRegions.length / pageSize));
+  const visibleRegions = filteredRegions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const handlePageSizeChange = (value) => {
     setPageSizeInput(value);
@@ -62,19 +64,22 @@ export default function ManageRegions() {
     }
   };
 
+  const dataRequest = useRef(0);
   const loadData = async () => {
+    const request = ++dataRequest.current;
     setLoading(true);
     setError('');
     try {
-      setRegions(await regionService.getAll({ search: search.trim() || undefined }));
+      const data = await regionService.getAll({ search: search.trim() || undefined });
+      if (request === dataRequest.current) setRegions(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không tải được danh sách vùng miền.');
+      if (request === dataRequest.current) setError(err.response?.data?.message || 'Không tải được danh sách vùng miền.');
     } finally {
-      setLoading(false);
+      if (request === dataRequest.current) setLoading(false);
     }
   };
 
-  useEffect(() => { loadData(); }, [search]);
+  useEffect(() => { loadData(); return () => { dataRequest.current += 1; }; }, [search]);
 
   useEffect(() => {
     setCurrentPage((page) => Math.min(page, totalPages));
@@ -138,13 +143,18 @@ export default function ManageRegions() {
       </div>
 
       <div className="admin-stat-grid">
-        <AdminStatCard label="Tổng số vùng miền" value={stats?.total} icon={Map} />
-        <AdminStatCard label="Đang công khai" value={stats?.published} icon={Eye} tone="success" />
-        <AdminStatCard label="Chưa công khai" value={stats?.hidden} icon={EyeOff} tone="neutral" />
+        <AdminStatCard label="Tổng số vùng miền" value={stats?.total} icon={Map} selected={statusFilter === ""} onClick={() => { setStatusFilter(""); setCurrentPage(1); }} />
+        <AdminStatCard label="Đang công khai" value={stats?.published} icon={Eye} tone="success" selected={statusFilter === "true"} onClick={() => { setStatusFilter("true"); setCurrentPage(1); }} />
+        <AdminStatCard label="Chưa công khai" value={stats?.hidden} icon={EyeOff} tone="neutral" selected={statusFilter === "false"} onClick={() => { setStatusFilter("false"); setCurrentPage(1); }} />
       </div>
       {statsError && <p className="admin-filter-meta" role="status">Không tải được thống kê. <button type="button" className="btn-outline" onClick={loadStats}>Thử lại</button></p>}
-      <div className="admin-filter-card admin-heritage-filters">
+      <div className="admin-filter-card admin-heritage-filters admin-region-filters">
         <label className="admin-search"><Search size={17} /><input aria-label="Tìm vùng miền" placeholder="Tìm theo tên hoặc mô tả..." value={search} onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }} /></label>
+        <select aria-label="Lọc trạng thái vùng miền" value={statusFilter} onChange={event => { setStatusFilter(event.target.value); setCurrentPage(1); }}>
+          <option value="">Tất cả trạng thái</option>
+          <option value="true">Đang công khai</option>
+          <option value="false">Chưa công khai</option>
+        </select>
       </div>
 
       {error && <div role="alert" className="alert-error" style={{ marginBottom: 16 }}>{error}</div>}
@@ -167,12 +177,12 @@ export default function ManageRegions() {
             <td><div style={{ display: 'flex', gap: 8 }}><button type="button" className="btn-outline" onClick={() => editRegion(region)}><Pencil size={14} /> Sửa</button><button type="button" className="btn-outline" onClick={() => togglePublished(region)}>{region.isPublished ? 'Ẩn' : 'Công khai'}</button><button type="button" className="btn-outline" style={{ color: '#c62828', borderColor: '#f5c2c7' }} onClick={() => deleteRegion(region)}><Trash2 size={14} /> Xóa</button></div></td>
           </tr>)}</tbody>
         </table>
-        {!loading && regions.length === 0 && <p style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>Không tìm thấy vùng miền.</p>}
+        {!loading && filteredRegions.length === 0 && <p style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>Không tìm thấy vùng miền.</p>}
       </div>
-      {regions.length > 0 && (
+      {filteredRegions.length > 0 && (
         <div className="admin-pagination admin-heritage-pagination">
           <span style={{ color: 'var(--text-muted)', fontSize: '.9rem' }}>
-            Hiển thị <strong style={{ color: 'var(--text-dark)' }}>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, regions.length)}</strong> / {regions.length} vùng
+            Hiển thị <strong style={{ color: 'var(--text-dark)' }}>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredRegions.length)}</strong> / {filteredRegions.length} vùng
           </span>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '5px 8px 5px 13px', border: '1px solid var(--border)', borderRadius: 11, background: '#faf7f3', color: 'var(--text-muted)', fontSize: '.88rem' }}>
             Số mục mỗi trang

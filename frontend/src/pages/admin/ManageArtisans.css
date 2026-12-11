@@ -1,67 +1,35 @@
-.artisan-overview-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin: 0 0 20px;
-}
-
-.artisan-overview-card {
-  --artisan-card-color: #a84b2b;
-  display: flex;
-  min-width: 0;
-  min-height: 142px;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 18px 20px;
-  border: 1px solid var(--border, #e7dcd1);
-  border-left: 5px solid var(--artisan-card-color);
-  border-radius: 14px;
-  background: #fff;
-  color: var(--text-dark, #261810);
-  text-align: left;
-  cursor: pointer;
-  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
-}
-
-.artisan-overview-card:hover,
-.artisan-overview-card.selected {
-  border-color: var(--artisan-card-color);
-  box-shadow: 0 6px 18px rgba(63, 36, 20, .09);
-  transform: translateY(-1px);
-}
-
-.artisan-overview-card strong { color: var(--artisan-card-color); font-size: 34px; line-height: 1; }
-.artisan-overview-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.artisan-overview-icon { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 12px; color: var(--artisan-card-color); background: color-mix(in srgb, var(--artisan-card-color) 12%, white); }
-.artisan-pending { --artisan-card-color: #3166a5; }
-.artisan-draft { --artisan-card-color: #a56c13; }
-.artisan-changes { --artisan-card-color: #8254a2; }
-.artisan-verified { --artisan-card-color: #38834a; }
-.artisan-rejected, .artisan-suspended { --artisan-card-color: #bd4438; }
-.artisan-published-note { display: block; margin-top: 5px; color: #39814a; }
-.artisan-row-action { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid var(--border, #e7dcd1); border-radius: 8px; background: #fff; color: var(--text-dark, #261810); cursor: pointer; }
-.artisan-detail-dialog { width: min(760px, calc(100vw - 28px)); max-height: min(85vh, 900px); padding: 24px; border: 1px solid var(--border, #e7dcd1); border-radius: 16px; color: var(--text-dark, #261810); }
-.artisan-detail-dialog::backdrop { background: rgba(32, 22, 16, .48); }
-.artisan-detail-header { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; margin-bottom: 18px; }
-.artisan-detail-header h2 { margin: 0 0 5px; }
-.artisan-detail-header p { margin: 0; color: var(--text-muted, #6e5747); }
-.artisan-detail-header button { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--border, #e7dcd1); border-radius: 9px; background: white; cursor: pointer; }
-.artisan-detail-section, .artisan-published-version { margin: 14px 0; padding: 15px; border-radius: 10px; background: #fffaf6; }
-.artisan-detail-section h3 { margin: 0 0 8px; }
-.artisan-detail-section p, .artisan-published-version p { white-space: pre-wrap; overflow-wrap: anywhere; }
-.artisan-published-version { border: 1px solid #cce3d0; background: #f2faf3; }
-.artisan-admin-edit-form { display: grid; gap: 14px; }
-.artisan-admin-edit-form label { display: grid; gap: 6px; font-weight: 600; }
-.artisan-admin-edit-form input, .artisan-admin-edit-form textarea, .artisan-review-actions textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border, #e7dcd1); border-radius: 8px; font: inherit; }
-.artisan-admin-edit-form textarea, .artisan-review-actions textarea { min-height: 90px; resize: vertical; }
-.artisan-admin-edit-evidence { display: grid; gap: 9px; }
-.artisan-admin-edit-evidence .artisan-profile-evidence-row { display: flex; min-width: 0; gap: 8px; }
-.artisan-admin-edit-evidence .artisan-profile-evidence-row input { flex: 1; min-width: 0; }
-.artisan-admin-edit-evidence button { justify-self: start; padding: 9px 12px; border: 1px solid var(--border, #e7dcd1); border-radius: 8px; background: #fff; cursor: pointer; }
-.artisan-review-actions { display: grid; gap: 10px; margin-top: 16px; }
-.artisan-review-actions button, .artisan-detail-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 13px; border: 1px solid var(--border, #e7dcd1); border-radius: 8px; background: #fff; cursor: pointer; }
-.artisan-detail-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 14px; }
-.artisan-detail-actions button:last-child { border-color: var(--primary, #a84b2b); background: var(--primary, #a84b2b); color: #fff; }
-.artisan-suspended-note { padding: 11px; border-radius: 8px; background: #fff1ef; color: #9c332b; }
-@media (max-width: 1000px) { .artisan-overview-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .artisan-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .artisan-overview-card { min-height: 120px; padding: 14px; } .artisan-detail-dialog { padding: 17px; } }
+.manage-artisans-page .artisan-overview-grid { --admin-stat-columns:4; }
+.artisan-filter-row { align-items:center; }
+.artisan-filter-row label { font-size:13px; font-weight:650; color:var(--admin-muted); }
+.artisan-refresh { display:inline-flex; align-items:center; gap:7px; justify-content:center; }
+.artisan-table-wrapper { overflow:auto; }
+.artisan-table { min-width:850px; }
+.artisan-table td:first-child,.artisan-table th:first-child { text-align:center; width:55px; }
+.artisan-table-person { display:flex; align-items:center; gap:10px; min-width:170px; }
+.artisan-table-avatar { width:38px; height:38px; flex-shrink:0; border-radius:50%; display:grid; place-items:center; color:var(--admin-primary); background:#f2e5dd; }
+.artisan-table-person strong,.artisan-table-person small,.artisan-table-hint { display:block; overflow-wrap:anywhere; }
+.artisan-table-person small,.artisan-table-hint { color:var(--admin-muted); font-size:12px; margin-top:4px; }
+.artisan-row-action { white-space:nowrap; }
+.artisan-list-error { border:1px solid #efcece; background:#fff5f5; border-radius:8px; padding:12px 14px; color:#a43a30; overflow-wrap:anywhere; }
+.artisan-detail-dialog { box-sizing:border-box; position:fixed; inset:0; margin:auto; width:min(820px,calc(100vw - 24px)); max-height:88vh; padding:0; border:1px solid var(--border,#e7dcd1); border-radius:16px; background:#fff; color:var(--text-dark,#261810); box-shadow:0 20px 70px #33241938; overflow:auto; }
+.artisan-detail-dialog::backdrop { background:#26181080; }
+.artisan-detail-header { position:sticky; top:0; z-index:1; background:#fff; padding:20px 24px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; border-bottom:1px solid var(--border,#e7dcd1); }
+.artisan-detail-header h2 { margin:5px 0; font-size:22px; }
+.artisan-detail-header p { margin:0; color:var(--text-muted,#6e5747); overflow-wrap:anywhere; }
+.artisan-modal-eyebrow { color:var(--primary,#a84b2b); font-size:11px; letter-spacing:.1em; font-weight:700; }
+.artisan-detail-body { display:grid; gap:15px; padding:20px 24px; }
+.artisan-detail-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.artisan-detail-summary > div { display:grid; align-content:start; justify-items:start; gap:8px; padding:12px; background:#faf6f1; border:1px solid var(--border,#e7dcd1); border-radius:9px; }
+.artisan-detail-summary small,.artisan-review-meta dt,.artisan-audit { color:var(--text-muted,#6e5747); font-size:12px; }
+.artisan-detail-summary strong { font-size:13px; }
+.artisan-modal-section { padding:18px; border:1px solid var(--border,#e7dcd1); border-radius:12px; }
+.artisan-modal-section h3 { margin:0 0 14px; font-size:17px; }
+.artisan-review-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin:0; }
+.artisan-review-meta dd { margin:5px 0 0; font-weight:600; font-size:13px; }
+.artisan-review-comment,.artisan-confirm { margin-top:14px; padding:12px; background:#fff8f2; border:1px solid #eadacf; border-radius:9px; }
+.artisan-review-comment p,.artisan-confirm p { margin:8px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6; }
+.artisan-review-box { background:#faf6f1; }
+.artisan-review-box .ap-actions { margin-top:14px; }
+.artisan-detail-footer { position:sticky; bottom:0; padding:13px 24px; display:flex; justify-content:flex-end; border-top:1px solid var(--border,#e7dcd1); background:#fff; }
+@media(max-width:1000px){ .manage-artisans-page .artisan-overview-grid {grid-template-columns:repeat(3,minmax(0,1fr));} }
+@media(max-width:700px){ .manage-artisans-page .artisan-overview-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;} .artisan-detail-summary {grid-template-columns:1fr;} .artisan-detail-header,.artisan-detail-body,.artisan-detail-footer {padding:14px;} }

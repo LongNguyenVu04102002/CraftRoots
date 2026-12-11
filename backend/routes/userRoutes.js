@@ -9,6 +9,7 @@ const {
   changePassword,
   uploadAvatar,
 } = require("../controllers/userController");
+const { avatarUploadLimiter } = require("../middlewares/rateLimitMiddleware");
 // Middleware nhận file Avatar
 const avatarUploadMiddleware = require("../middlewares/avatarUploadMiddleware");
 // đơn đăng ký Artisan
@@ -26,7 +27,13 @@ router.patch("/me", authenticate, updateProfile);
 router.patch("/me/password", authenticate, changePassword);
 
 //API upload ảnh đại diện
-router.post("/me/avatar", authenticate, avatarUploadMiddleware, uploadAvatar);
+router.post(
+  "/me/avatar",
+  authenticate,
+  avatarUploadLimiter,
+  avatarUploadMiddleware,
+  uploadAvatar,
+);
 
 // USER: Gửi đơn đăng ký trở thành nghệ nhân
 router.post(

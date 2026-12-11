@@ -1,9 +1,15 @@
+import AdminStatCard from "../../components/admin/AdminStatCard";
 import useModalExit from "../../components/motion/useModalExit";
 // QUẢN LÝ ĐƠN ĐĂNG KÝ NGHỆ NHÂN
 import { useState, useEffect, useRef } from "react";
 
 import {
   ClipboardCheck,
+  Clock3,
+  MessageSquare,
+  FileCheck,
+  CheckCircle2,
+  XCircle,
   UserRound,
   Eye,
   X,
@@ -24,6 +30,7 @@ import { useToast } from "../../contexts/ToastContext";
 export default function ManageArtisanApplications() {
   //1. Danh sách đơn đăng ký
   const [applications, setApplications] = useState([]);
+  const [statistics, setStatistics] = useState(null);
 
   // Bộ lọc trạng thái đơn đăng ký
   const [statusFilter, setStatusFilter] = useState("PENDING");
@@ -68,7 +75,7 @@ export default function ManageArtisanApplications() {
   const exitModal = useModalExit(dialogRef);
   //6. Lấy danh sách đơn đăng ký nghệ nhân
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
 
     const loadApplications = async () => {
       try {
@@ -83,20 +90,21 @@ export default function ManageArtisanApplications() {
         };
 
         // Gọi API lấy danh sách
-        const data = await getAdminArtisanApplications(params);
+        const data = await getAdminArtisanApplications(params, { signal: controller.signal });
 
         // Bỏ qua response đã cũ
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         // Cập nhật dữ liệu
         setApplications(data.applications);
+        setStatistics(data.statistics ?? null);
         setPagination(data.pagination);
       } catch (error) {
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setError(error.message || "Không thể tải danh sách đơn đăng ký");
       } finally {
-        if (active) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
@@ -105,7 +113,7 @@ export default function ManageArtisanApplications() {
     loadApplications();
 
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [statusFilter, requestedPage, pagination.limit, refreshKey]);
   //7. Tên trạng thái đơn đăng ký
@@ -362,21 +370,18 @@ export default function ManageArtisanApplications() {
         <ClipboardCheck size={28} />
       </div>
       {/* 2. Tổng số đơn đăng ký */}
-      <div className="admin-stat-card manage-applications-summary">
-        <div className="admin-stat-top">
-          <span>
-            {loading
-              ? "Đang cập nhật..."
-              : statusFilter === "ALL"
-                ? "Tổng số đơn đăng ký"
-                : `Số đơn ${statusLabels[statusFilter].toLowerCase()}`}
-          </span>
-          <span className="admin-stat-icon">
-            <ClipboardCheck size={22} />
-          </span>
-        </div>
-
-        <strong>{pagination.total}</strong>
+      <div className="admin-stat-grid" aria-busy={loading}>
+        {[
+          ["ALL", "Tổng số đơn", ClipboardCheck, "primary"],
+          ["PENDING", "Chờ xét duyệt", Clock3, "warning"],
+          ["CHANGES_REQUESTED", "Yêu cầu bổ sung", MessageSquare, "changes"],
+          ["SUPPLEMENTED", "Đã bổ sung", FileCheck, "info"],
+          ["APPROVED", "Đã phê duyệt", CheckCircle2, "success"],
+          ["REJECTED", "Bị từ chối", XCircle, "danger"],
+        ].map(([key, label, icon, tone]) => (
+          <AdminStatCard key={key} label={label} value={statistics?.[key === "ALL" ? "total" : key]} icon={icon} tone={tone}
+            selected={statusFilter === key} onClick={() => handleFilterChange(key)} />
+        ))}
       </div>
       {/* 3. Bộ lọc đơn đăng ký */}
       <div className="admin-filter-card manage-applications-filters">

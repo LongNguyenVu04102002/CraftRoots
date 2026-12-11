@@ -13,6 +13,7 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const cookieParser = require("cookie-parser");
+const errorHandler = require("./middlewares/errorMiddleware");
 
 const connectDB = require("./config/db");
 const Artisan = require("./models/Artisan");
@@ -129,6 +130,9 @@ app.get("/api/health", (req, res) => {
     timestamp: new Date(),
   });
 });
+
+// Xử lý lỗi tập trung: đăng ký sau tất cả routes.
+app.use(errorHandler);
 
 // 14. START SERVER
 const startServer = async () => {

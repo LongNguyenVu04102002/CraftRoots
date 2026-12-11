@@ -289,9 +289,9 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             </header>
             <div style={{ padding: "18px 22px" }}>
                 <div className="admin-stat-grid">
-                  <AdminStatCard label="Tổng nhóm nghề" value={loading ? "…" : directories.length} icon={FolderTree} />
-                  <AdminStatCard label="Đang hiển thị" value={loading ? "…" : activeCount} icon={Eye} tone="success" />
-                  <AdminStatCard label="Đã ẩn" value={loading ? "…" : directories.length - activeCount} icon={EyeOff} tone="neutral" />
+                  <AdminStatCard label="Tổng nhóm nghề" value={loading ? "…" : directories.length} icon={FolderTree} selected={status === "all"} onClick={() => { setStatus("all");  }} />
+                  <AdminStatCard label="Đang hiển thị" value={loading ? "…" : activeCount} icon={Eye} tone="success" selected={status === "active"} onClick={() => { setStatus("active");  }} />
+                  <AdminStatCard label="Đã ẩn" value={loading ? "…" : directories.length - activeCount} icon={EyeOff} tone="neutral" selected={status === "inactive"} onClick={() => { setStatus("inactive");  }} />
                 </div>
                 {/* Thanh tìm kiếm và bộ lọc đồng bộ, tự xuống dòng khi hẹp. */}
                 <div className="admin-directory-toolbar" style={{ ...row, marginBottom: 16, alignItems: "center" }}>

@@ -1,9 +1,10 @@
 import api from "./api";
 
 // 1. Lấy danh sách liên hệ
-const getAdminContacts = async (params = {}) => {
+const getAdminContacts = async (params = {}, { signal } = {}) => {
   const response = await api.get("/admin/contacts", {
     params,
+    signal,
     requiresAuth: true,
   });
 

@@ -1,3 +1,5 @@
+import useDebounce from "../../hooks/useDebounce";
+import AdminStatCard from "../../components/admin/AdminStatCard";
 import useModalExit from "../../components/motion/useModalExit";
 // QUẢN LÝ TÀI KHOẢN
 import { useEffect, useState, useRef } from "react";
@@ -123,29 +125,21 @@ export default function ManageUsers() {
   const [refreshKey, setRefreshKey] = useState(0);
   // Thông báo thao tác ADMIN thành công
   const { showToast } = useToast();
+  const keyword = searchInput.trim();
+  const debouncedSearch = useDebounce(keyword, 200);
   useEffect(() => {
-    // doi 400ms sau lan cap nhat cuoi cung
-    const timer = setTimeout(() => {
-      const keyword = searchInput.trim();
-      //chi cap nhat neu tu khoa thuc su thay doi
-      if (keyword !== search) {
-        //quay ve trang 1 khi tim kiem tu khoa moi
-        setPagination((prev) => ({
-          ...prev,
-          page: 1,
-        }));
-        // cap nhat tu khoa de goi API
-        setSearch(keyword);
-      }
-    }, 200);
-    //huy timer cu khi nguoi dung tiep tuc nhap
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [searchInput, search]);
+    if (debouncedSearch !== keyword || debouncedSearch === search) return;
+    setPagination((prev) => ({ ...prev, page: 1 }));
+    setSearch(debouncedSearch);
+  }, [debouncedSearch, keyword, search]);
   //4. Gọi API khi component được mount
   useEffect(() => {
-    let active = true;
+    if (keyword !== search) {
+      setLoading(true);
+      return;
+    }
+
+    const controller = new AbortController();
 
     const loadUsers = async () => {
       try {
@@ -166,27 +160,28 @@ export default function ManageUsers() {
           params.accountStatus = statusFilter;
         }
         //gọi API với các tham số
-        const data = await getAdminUsers(params);
-        if (!active) return;
+        const data = await getAdminUsers(params, { signal: controller.signal });
+        if (controller.signal.aborted) return;
 
         setUsers(data.users);
         setPagination(data.pagination);
         setStatistics(data.statistics ?? null);
       } catch (error) {
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setError(error.message || "Không thể tải danh sách tài khoản");
       } finally {
-        if (active) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
     };
     loadUsers();
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [
+    keyword,
     search,
     roleFilter,
     statusFilter,
@@ -198,7 +193,7 @@ export default function ManageUsers() {
   useEffect(() => {
     // Chưa chọn tài khoản => không gọi API
     if (!detailUserId) return;
-    let active = true;
+    const controller = new AbortController();
     const loadUserDetail = async () => {
       try {
         setDetailLoading(true);
@@ -206,24 +201,24 @@ export default function ManageUsers() {
         setDetailUser(null);
 
         // Gọi API theo ID
-        const user = await getAdminUserById(detailUserId);
+        const user = await getAdminUserById(detailUserId, { signal: controller.signal });
 
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setDetailUser(user);
       } catch (error) {
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setDetailError(error.message || "Không thể tải chi tiết tài khoản");
       } finally {
-        if (active) {
+        if (!controller.signal.aborted) {
           setDetailLoading(false);
         }
       }
     };
     loadUserDetail();
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [detailUserId]);
   const closeDetail = () => exitDetail(() => setDetailUserId(null));
@@ -482,19 +477,16 @@ export default function ManageUsers() {
       {/* Tổng số tài khoản */}
       {/* Thống kê tổng quan tài khoản */}
       <div className="admin-stat-grid manage-users-summary" aria-busy={loading}>
-        {ACCOUNT_STAT_CARDS.map(({ key, label, icon: Icon, tone }) => (
-          <div key={key} className={`admin-stat-card manage-users-stat-card ${tone}`}>
-            <div className="admin-stat-top manage-users-stat-top">
-              <span>{label}</span>
-
-              <span className="admin-stat-icon manage-users-stat-icon">
-                <Icon size={21} aria-hidden="true" />
-              </span>
-            </div>
-
-            <strong>{statistics?.[key] ?? "—"}</strong>
-          </div>
-        ))}
+        {ACCOUNT_STAT_CARDS.map(({ key, label, icon, tone }) => {
+          const role = key === "artisanAccounts" ? "ARTISAN" : "";
+          const status = key === "activeAccounts" ? "ACTIVE" : key === "lockedAccounts" ? "LOCKED" : "";
+          const colors = { total: "primary", active: "success", artisan: "info", locked: "danger" };
+          return (
+            <AdminStatCard key={key} label={label} value={statistics?.[key]} icon={icon} tone={colors[tone]}
+              selected={roleFilter === role && statusFilter === status}
+              onClick={() => { resetToFirstPage(); setRoleFilter(role); setStatusFilter(status); }} />
+          );
+        })}
       </div>
       <div ref={topRef} className="admin-filter-card manage-users-filters">
         {/* Form chỉ chứa tìm kiếm */}

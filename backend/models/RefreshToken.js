@@ -40,4 +40,8 @@ const refreshTokenSchema = new mongoose.Schema(
   },
 );
 
+// TTL Index: Tự động xóa phiên đăng nhập
+// khi đã đến thời điểm expiresAt.
+refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 module.exports = mongoose.model("RefreshToken", refreshTokenSchema);

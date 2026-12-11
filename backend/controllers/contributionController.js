@@ -5,7 +5,9 @@ const Artifact = require('../models/Artifact');
 const CraftDirectory = require('../models/CraftDirectory');
 const Village = require('../models/Village');
 const Region = require('../models/Region');
-const problem = (status, message) => Object.assign(new Error(message), { status });
+// Chỉ lỗi nghiệp vụ do Controller tạo mới được trả thông báo chi tiết.
+const businessError = Symbol('businessError');
+const problem = (status, message) => Object.assign(new Error(message), { status, [businessError]: true });
 const idValid = x => typeof x === 'string' && /^[0-9a-f]{24}$/i.test(x);
 const live = { isDeleted: { $ne: true }, isPublished: true };
 const slugify = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -68,13 +70,13 @@ function readPayload(type, body) {
 }
 const querySession = (query, session) => session ? query.session(session) : query;
 async function checkDirectory(id, session) {
-    const dir = await querySession(CraftDirectory.findOne({ _id: id, isActive: true }), session);
+    const dir = await querySession(CraftDirectory.findOne({ _id: id, isActive: true }), session).select('_id parentId').lean();
     if (!dir) throw problem(409, 'Nhóm nghề không còn hoạt động.');
     if (dir.parentId && !(await querySession(CraftDirectory.exists({ _id: dir.parentId, isActive: true, parentId: null }), session))) throw problem(409, 'Nhóm nghề cha không còn hoạt động.');
 }
 async function validateRelations(type, data, session) {
     if (type === 'VILLAGE') {
-        const region = await querySession(Region.findOne({ _id: data.regionId, isPublished: true, isDeleted: false }), session);
+        const region = await querySession(Region.exists({ _id: data.regionId, isPublished: true, isDeleted: false }), session);
         if (!region) throw problem(409, 'Vùng miền không còn hoạt động hoặc chưa công khai.');
         if (await querySession(Village.exists({ slug: data.slug }), session)) throw problem(409, 'Slug làng nghề đã tồn tại, hãy chọn slug khác.');
         return;
@@ -83,21 +85,21 @@ async function validateRelations(type, data, session) {
     if (ids.length && await querySession(Village.countDocuments({ _id: { $in: ids }, ...live }), session) !== ids.length) throw problem(409, 'Có làng nghề không tồn tại hoặc chưa công khai.');
     if (type === 'CRAFT') await checkDirectory(data.directoryId, session);
     else {
-        const craft = await querySession(Craft.findOne({ _id: data.craftId, ...live }), session);
+        const craft = await querySession(Craft.findOne({ _id: data.craftId, ...live }), session).select('_id directoryId').lean();
         if (!craft) throw problem(409, 'Nghề liên quan không tồn tại hoặc chưa công khai.');
         await checkDirectory(craft.directoryId, session);
     }
     const Model = type === 'CRAFT' ? Craft : Artifact;
     if (await querySession(Model.exists({ slug: data.slug }), session)) throw problem(409, 'Slug đã tồn tại, hãy chọn slug khác.');
 }
-const safe = fn => async (req, res) => {
+const safe = fn => async (req, res, next) => {
     try { await fn(req, res); }
     catch (e) {
-        if (e.code === 11000) return res.status(409).json({ success: false, message: 'Slug đã tồn tại hoặc bị trùng trong lúc duyệt.' });
-        if (e.name === 'ValidationError' || e.name === 'CastError') return res.status(400).json({ success: false, message: e.message });
-        if (e.status) return res.status(e.status).json({ success: false, message: e.message });
-        console.error('Contribution:', e);
-        return res.status(500).json({ success: false, message: 'Không thể xử lý đề xuất. Vui lòng thử lại.' });
+        if (res.headersSent) return next(e);
+        if (e?.code === 11000) return res.status(409).json({ success: false, message: 'Slug đã tồn tại hoặc bị trùng trong lúc duyệt.' });
+        if (e?.name === 'ValidationError' || e?.name === 'CastError') return res.status(400).json({ success: false, message: 'Dữ liệu đề xuất không hợp lệ.' });
+        if (e?.[businessError] && e.status >= 400 && e.status < 500) return res.status(e.status).json({ success: false, message: e.message });
+        return next(e);
     }
 };
 const ok = (res, data, status = 200) => res.status(status).json({ success: true, data });

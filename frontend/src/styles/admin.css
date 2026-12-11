@@ -451,3 +451,49 @@
 .admin-card-scope .admin-directory-toolbar { padding: 14px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius); background: #fff; }
 @media (max-width: 1190px) { .admin-heritage-page .admin-village-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .admin-heritage-page .admin-village-filters { grid-template-columns: minmax(0, 1fr); } }
+
+
+/* Bộ lọc nhanh bằng card thống kê — dùng chung toàn bộ Admin. */
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-changes {
+  --stat-color: #794b95;
+  --stat-bg: #f3eaf9;
+}
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-filter {
+  width: 100%;
+  text-align: left;
+  align-items: stretch;
+  font: inherit;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, box-shadow .18s;
+}
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-filter:hover {
+  border-color: var(--stat-color);
+  box-shadow: 0 3px 12px var(--stat-bg);
+}
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-filter.is-selected {
+  border-color: var(--stat-color);
+  background: var(--stat-bg);
+  box-shadow: inset 0 0 0 1px var(--stat-color);
+}
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-filter:focus-visible {
+  outline: 2px solid var(--admin-primary, #a84b2b);
+  outline-offset: 3px;
+}
+.admin-heritage-page .admin-region-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 250px);
+  align-items: center;
+  gap: 12px;
+}
+.admin-heritage-page .admin-region-filters > .admin-search { margin: 0; }
+@media (max-width: 700px) {
+  .admin-heritage-page .admin-region-filters { grid-template-columns: minmax(0, 1fr); }
+}
+/* Trang đơn nghệ nhân trước đây đặt một card và bộ lọc cạnh nhau.
+   Khi có cả 6 card, cho hai khối trải hết chiều ngang. */
+.admin-page.manage-applications-page > .admin-stat-grid,
+.admin-page.manage-applications-page > .manage-applications-filters {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.admin-page.manage-applications-page > .admin-stat-grid { margin-bottom: 0; }

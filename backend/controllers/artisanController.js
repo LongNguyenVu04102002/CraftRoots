@@ -1,8 +1,15 @@
 const mongoose = require("mongoose");
+const { parsePagination } = require("../utils/pagination");
 const Artisan = require("../models/Artisan");
 const User = require("../models/User");
 const RULES = require("../constants/validationRules");
 const { rejectOverdueArtisanChanges } = require("../services/artisanService");
+
+const isStale = (profile, expectedUpdatedAt) =>
+  expectedUpdatedAt !== undefined &&
+  (!expectedUpdatedAt ||
+    new Date(expectedUpdatedAt).getTime() !==
+      new Date(profile.updatedAt).getTime());
 
 const validateProfile = (body) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -23,11 +30,17 @@ const validateProfile = (body) => {
   ) {
     return "Số năm kinh nghiệm không hợp lệ";
   }
-  if (!Array.isArray(evidenceUrls) || evidenceUrls.length > RULES.EVIDENCE_MAX_COUNT) {
+  if (
+    !Array.isArray(evidenceUrls) ||
+    evidenceUrls.length > RULES.EVIDENCE_MAX_COUNT
+  ) {
     return `Chỉ được gửi tối đa ${RULES.EVIDENCE_MAX_COUNT} minh chứng`;
   }
   for (const url of evidenceUrls) {
-    if (typeof url !== "string" || url.trim().length > RULES.EVIDENCE_URL_MAX_LENGTH) {
+    if (
+      typeof url !== "string" ||
+      url.trim().length > RULES.EVIDENCE_URL_MAX_LENGTH
+    ) {
       return "Đường dẫn minh chứng không hợp lệ";
     }
     try {
@@ -44,34 +57,54 @@ const validateProfile = (body) => {
 const getMyArtisanProfile = async (req, res) => {
   try {
     await rejectOverdueArtisanChanges();
-    let profile = await Artisan.findOne({ userId: req.user._id });
+    let profile = await Artisan.findOne({ userId: req.user._id })
+      .select("-isPublic")
+      .lean();
     if (!profile) {
-      return res.status(404).json({ success: false, message: "Chưa có hồ sơ nghệ nhân" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Chưa có hồ sơ nghệ nhân" });
     }
     // Hồ sơ direct-grant cũ từng được đánh dấu VERIFIED dù chưa có nội dung.
     // Đưa các hồ sơ rỗng về nháp để nghệ nhân có thể hoàn thiện và gửi duyệt.
     const hasProfileContent = Boolean(
-      profile.bio?.trim() || profile.evidenceUrls?.length || profile.villageIds?.length ||
-      profile.craftIds?.length || profile.achievements?.length,
+      profile.bio?.trim() ||
+      profile.evidenceUrls?.length ||
+      profile.villageIds?.length ||
+      profile.craftIds?.length ||
+      profile.achievements?.length,
     );
     if (profile.verificationStatus === "VERIFIED" && !hasProfileContent) {
       profile = await Artisan.findOneAndUpdate(
-        { _id: profile._id, verificationStatus: "VERIFIED" },
+        {
+          _id: profile._id,
+          updatedAt: profile.updatedAt,
+          verificationStatus: "VERIFIED",
+        },
         {
           $set: {
             verificationStatus: "DRAFT",
             verifiedBy: null,
             verifiedAt: null,
-            isPublic: false,
           },
         },
         { new: true, runValidators: true },
-      );
+      ).select("-isPublic").lean();
+      if (!profile)
+        profile = await Artisan.findOne({ userId: req.user._id })
+          .select("-isPublic")
+          .lean();
+      if (!profile)
+        return res
+          .status(404)
+          .json({ success: false, message: "Chưa có hồ sơ nghệ nhân" });
     }
     return res.status(200).json({ success: true, data: { profile } });
   } catch (error) {
     console.error("Get Artisan Profile Error:", error);
-    return res.status(500).json({ success: false, message: "Không thể tải hồ sơ nghệ nhân" });
+    return res
+      .status(500)
+      .json({ success: false, message: "Không thể tải hồ sơ nghệ nhân" });
   }
 };
 
@@ -84,7 +117,22 @@ const updateMyArtisanProfile = async (req, res) => {
     const { bio, experienceYears, evidenceUrls = [] } = req.body;
     await rejectOverdueArtisanChanges();
     const now = new Date();
-    const current = await Artisan.findOne({ userId: req.user._id });
+    const current = await Artisan.findOne({ userId: req.user._id })
+      .select("_id updatedAt verificationStatus correctionDeadline pendingChanges.status pendingChanges.correctionDeadline")
+      .lean();
+    if (!current)
+      return res
+        .status(404)
+        .json({ success: false, message: "Chưa có hồ sơ nghệ nhân" });
+    if (isStale(current, req.body.expectedUpdatedAt)) {
+      return res
+        .status(409)
+        .json({
+          success: false,
+          message:
+            "Hồ sơ đã thay đổi. Vui lòng làm mới, hủy form và mở lại trước khi gửi.",
+        });
+    }
     let profile = null;
     const proposedContent = {
       bio: bio.trim(),
@@ -92,11 +140,18 @@ const updateMyArtisanProfile = async (req, res) => {
       evidenceUrls: evidenceUrls.map((url) => url.trim()),
     };
     if (["DRAFT", "CHANGES_REQUESTED"].includes(current?.verificationStatus)) {
-      const isOpenCorrection = current.verificationStatus === "CHANGES_REQUESTED" &&
-        current.correctionDeadline && current.correctionDeadline > now;
+      const isOpenCorrection =
+        current.verificationStatus === "CHANGES_REQUESTED" &&
+        current.correctionDeadline &&
+        current.correctionDeadline > now;
       if (current.verificationStatus === "DRAFT" || isOpenCorrection) {
         profile = await Artisan.findOneAndUpdate(
-          { _id: current._id, verificationStatus: current.verificationStatus, ...(isOpenCorrection ? { correctionDeadline: { $gt: now } } : {}) },
+          {
+            _id: current._id,
+            updatedAt: current.updatedAt,
+            verificationStatus: current.verificationStatus,
+            ...(isOpenCorrection ? { correctionDeadline: { $gt: now } } : {}),
+          },
           {
             $set: {
               ...proposedContent,
@@ -106,22 +161,31 @@ const updateMyArtisanProfile = async (req, res) => {
               correctionDeadline: null,
               reviewedAt: null,
               reviewedBy: null,
-              isPublic: false,
             },
           },
           { new: true, runValidators: true },
-        );
+        ).select("-isPublic");
       }
     } else if (current?.verificationStatus === "VERIFIED") {
       const pending = current.pendingChanges;
-      const pendingIsOpen = pending?.status === "CHANGES_REQUESTED" &&
-        pending.correctionDeadline && pending.correctionDeadline > now;
-      const canStartOrResubmit = !pending || ["APPROVED", "REJECTED"].includes(pending.status) || pendingIsOpen;
+      const pendingIsOpen =
+        pending?.status === "CHANGES_REQUESTED" &&
+        pending.correctionDeadline &&
+        pending.correctionDeadline > now;
+      const canStartOrResubmit =
+        !pending ||
+        ["APPROVED", "REJECTED"].includes(pending.status) ||
+        pendingIsOpen;
       if (canStartOrResubmit) {
         profile = await Artisan.findOneAndUpdate(
-          { _id: current._id, verificationStatus: "VERIFIED",
+          {
+            _id: current._id,
+            updatedAt: current.updatedAt,
+            verificationStatus: "VERIFIED",
             "pendingChanges.status": pending?.status ?? null,
-            ...(pendingIsOpen ? { "pendingChanges.correctionDeadline": { $gt: now } } : {}),
+            ...(pendingIsOpen
+              ? { "pendingChanges.correctionDeadline": { $gt: now } }
+              : {}),
           },
           {
             $set: {
@@ -137,36 +201,82 @@ const updateMyArtisanProfile = async (req, res) => {
             },
           },
           { new: true, runValidators: true },
-        );
+        ).select("-isPublic");
       }
     }
     if (!profile) {
       return res.status(409).json({
         success: false,
-        message: "Hồ sơ đã hết hạn bổ sung hoặc không ở trạng thái được chỉnh sửa",
+        message:
+          "Hồ sơ đã hết hạn bổ sung hoặc không ở trạng thái được chỉnh sửa",
       });
     }
-    return res.status(200).json({ success: true, message: "Đã gửi hồ sơ chờ admin duyệt", data: { profile } });
+    return res
+      .status(200)
+      .json({
+        success: true,
+        message: "Đã gửi hồ sơ chờ admin duyệt",
+        data: { profile },
+      });
   } catch (error) {
     console.error("Update Artisan Profile Error:", error);
-    return res.status(500).json({ success: false, message: "Không thể gửi hồ sơ nghệ nhân" });
+    return res
+      .status(500)
+      .json({ success: false, message: "Không thể gửi hồ sơ nghệ nhân" });
   }
 };
 
 const getAdminArtisanProfiles = async (req, res) => {
   try {
+    const pagination = parsePagination(req.query, {
+      defaultLimit: 20,
+      maxLimit: 50,
+    });
+    if (!pagination) {
+      return res.status(400).json({
+        success: false,
+        message: "Tham số phân trang không hợp lệ.",
+      });
+    }
+    const { page, limit, skip } = pagination;
     await rejectOverdueArtisanChanges();
-    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-    const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
-    const allowedStatuses = ["DRAFT", "PENDING", "CHANGES_REQUESTED", "VERIFIED", "REJECTED", "SUSPENDED"];
+    const allowedStatuses = [
+      "DRAFT",
+      "PENDING",
+      "CHANGES_REQUESTED",
+      "VERIFIED",
+      "REJECTED",
+      "SUSPENDED",
+    ];
     const status = req.query.status || "PENDING";
     if (status !== "ALL" && !allowedStatuses.includes(status)) {
-      return res.status(400).json({ success: false, message: "Trạng thái lọc không hợp lệ" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Trạng thái lọc không hợp lệ" });
     }
     const statusFilter = {
-      PENDING: { $or: [{ verificationStatus: "PENDING" }, { verificationStatus: "VERIFIED", "pendingChanges.status": "PENDING" }] },
-      CHANGES_REQUESTED: { $or: [{ verificationStatus: "CHANGES_REQUESTED" }, { verificationStatus: "VERIFIED", "pendingChanges.status": "CHANGES_REQUESTED" }] },
-      VERIFIED: { verificationStatus: "VERIFIED", "pendingChanges.status": { $nin: ["PENDING", "CHANGES_REQUESTED"] } },
+      PENDING: {
+        $or: [
+          { verificationStatus: "PENDING" },
+          {
+            verificationStatus: "VERIFIED",
+            "pendingChanges.status": "PENDING",
+          },
+        ],
+      },
+      CHANGES_REQUESTED: {
+        $or: [
+          { verificationStatus: "CHANGES_REQUESTED" },
+          {
+            verificationStatus: "VERIFIED",
+            "pendingChanges.status": "CHANGES_REQUESTED",
+          },
+        ],
+      },
+      VERIFIED: {
+        verificationStatus: "VERIFIED",
+        "pendingChanges.status": { $nin: ["PENDING", "CHANGES_REQUESTED"] },
+      },
       DRAFT: { verificationStatus: "DRAFT" },
       REJECTED: { verificationStatus: "REJECTED" },
       SUSPENDED: { verificationStatus: "SUSPENDED" },
@@ -174,26 +284,40 @@ const getAdminArtisanProfiles = async (req, res) => {
     const filter = status === "ALL" ? {} : statusFilter[status];
     const [profiles, total] = await Promise.all([
       Artisan.find(filter)
+        .select("-isPublic")
         .populate("userId", "fullName email role accountStatus")
         .populate("verifiedBy", "fullName email")
         .populate("lastAdminEditedBy", "fullName email")
         .sort({ submittedAt: -1, updatedAt: -1, _id: -1 })
-        .skip((page - 1) * limit)
+        .skip(skip)
         .limit(limit)
         .lean(),
       Artisan.countDocuments(filter),
     ]);
     const normalizedProfiles = profiles.map((profile) => {
-      const hasPendingUpdate = profile.verificationStatus === "VERIFIED" && ["PENDING", "CHANGES_REQUESTED"].includes(profile.pendingChanges?.status);
+      const hasPendingUpdate =
+        profile.verificationStatus === "VERIFIED" &&
+        ["PENDING", "CHANGES_REQUESTED"].includes(
+          profile.pendingChanges?.status,
+        );
       return {
         ...profile,
-        displayStatus: hasPendingUpdate ? profile.pendingChanges.status : profile.verificationStatus,
+        displayStatus: hasPendingUpdate
+          ? profile.pendingChanges.status
+          : profile.verificationStatus,
         reviewData: hasPendingUpdate ? profile.pendingChanges : profile,
-        hasPublishedVersion: profile.verificationStatus === "VERIFIED" && profile.isPublic,
       };
     });
     const countFilter = (value) => statusFilter[value];
-    const [totalCount, draftCount, pendingCount, changesCount, verifiedCount, rejectedCount, suspendedCount] = await Promise.all([
+    const [
+      totalCount,
+      draftCount,
+      pendingCount,
+      changesCount,
+      verifiedCount,
+      rejectedCount,
+      suspendedCount,
+    ] = await Promise.all([
       Artisan.countDocuments({}),
       Artisan.countDocuments(countFilter("DRAFT")),
       Artisan.countDocuments(countFilter("PENDING")),
@@ -206,45 +330,105 @@ const getAdminArtisanProfiles = async (req, res) => {
       success: true,
       data: {
         profiles: normalizedProfiles,
-        pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
-        statistics: { total: totalCount, DRAFT: draftCount, PENDING: pendingCount, CHANGES_REQUESTED: changesCount, VERIFIED: verifiedCount, REJECTED: rejectedCount, SUSPENDED: suspendedCount },
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+        statistics: {
+          total: totalCount,
+          DRAFT: draftCount,
+          PENDING: pendingCount,
+          CHANGES_REQUESTED: changesCount,
+          VERIFIED: verifiedCount,
+          REJECTED: rejectedCount,
+          SUSPENDED: suspendedCount,
+        },
       },
     });
   } catch (error) {
     console.error("Get Admin Artisan Profiles Error:", error);
-    return res.status(500).json({ success: false, message: "Không thể tải danh sách hồ sơ nghệ nhân" });
+    return res
+      .status(500)
+      .json({
+        success: false,
+        message: "Không thể tải danh sách hồ sơ nghệ nhân",
+      });
   }
 };
 
 const reviewArtisanProfile = async (req, res) => {
   try {
     const { userId } = req.params;
-    const { decision, reviewNote = "" } = req.body || {};
+    const { decision, reviewNote = "", expectedUpdatedAt } = req.body || {};
     if (!mongoose.isValidObjectId(userId)) {
-      return res.status(400).json({ success: false, message: "ID tài khoản không hợp lệ" });
+      return res
+        .status(400)
+        .json({ success: false, message: "ID tài khoản không hợp lệ" });
     }
     if (!["APPROVED", "REQUEST_CHANGES"].includes(decision)) {
-      return res.status(400).json({ success: false, message: "Quyết định duyệt hồ sơ không hợp lệ" });
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Quyết định duyệt hồ sơ không hợp lệ",
+        });
     }
-    if (typeof reviewNote !== "string" || reviewNote.trim().length > RULES.REVIEW_NOTE_MAX_LENGTH) {
-      return res.status(400).json({ success: false, message: "Ghi chú không hợp lệ hoặc quá dài" });
+    if (
+      typeof reviewNote !== "string" ||
+      reviewNote.trim().length > RULES.REVIEW_NOTE_MAX_LENGTH
+    ) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Ghi chú không hợp lệ hoặc quá dài" });
     }
     if (decision === "REQUEST_CHANGES" && !reviewNote.trim()) {
-      return res.status(400).json({ success: false, message: "Vui lòng ghi nội dung cần bổ sung" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Vui lòng ghi nội dung cần bổ sung" });
     }
-    const user = await User.findOne({ _id: userId, role: "ARTISAN", accountStatus: "ACTIVE" }).select("_id");
+    const user = await User.exists({
+      _id: userId,
+      role: "ARTISAN",
+      accountStatus: "ACTIVE",
+    });
     if (!user) {
-      return res.status(409).json({ success: false, message: "Tài khoản không còn là nghệ nhân đang hoạt động" });
+      return res
+        .status(409)
+        .json({
+          success: false,
+          message: "Tài khoản không còn là nghệ nhân đang hoạt động",
+        });
     }
     const now = new Date();
     const current = await Artisan.findOne({
       userId,
-      $or: [{ verificationStatus: "PENDING" }, { verificationStatus: "VERIFIED", "pendingChanges.status": "PENDING" }],
-    });
+      $or: [
+        { verificationStatus: "PENDING" },
+        { verificationStatus: "VERIFIED", "pendingChanges.status": "PENDING" },
+      ],
+    }).select("_id updatedAt verificationStatus pendingChanges.status pendingChanges.bio pendingChanges.experienceYears pendingChanges.evidenceUrls").lean();
     if (!current) {
-      return res.status(409).json({ success: false, message: "Hồ sơ không còn ở trạng thái chờ duyệt" });
+      return res
+        .status(409)
+        .json({
+          success: false,
+          message: "Hồ sơ không còn ở trạng thái chờ duyệt",
+        });
     }
-    const isUpdateReview = current.verificationStatus === "VERIFIED" && current.pendingChanges?.status === "PENDING";
+    if (isStale(current, expectedUpdatedAt)) {
+      return res
+        .status(409)
+        .json({
+          success: false,
+          message:
+            "Hồ sơ đã thay đổi. Vui lòng đóng chi tiết và mở lại hồ sơ mới nhất.",
+        });
+    }
+    const isUpdateReview =
+      current.verificationStatus === "VERIFIED" &&
+      current.pendingChanges?.status === "PENDING";
     const set = isUpdateReview
       ? {
           "pendingChanges.reviewNote": reviewNote.trim(),
@@ -262,7 +446,9 @@ const reviewArtisanProfile = async (req, res) => {
               }
             : {
                 "pendingChanges.status": "CHANGES_REQUESTED",
-                "pendingChanges.correctionDeadline": new Date(now.getTime() + 48 * 60 * 60 * 1000),
+                "pendingChanges.correctionDeadline": new Date(
+                  now.getTime() + 48 * 60 * 60 * 1000,
+                ),
               }),
         }
       : decision === "APPROVED"
@@ -274,7 +460,6 @@ const reviewArtisanProfile = async (req, res) => {
             reviewNote: reviewNote.trim(),
             reviewedAt: now,
             reviewedBy: req.user._id,
-            isPublic: true,
           }
         : {
             verificationStatus: "CHANGES_REQUESTED",
@@ -284,20 +469,49 @@ const reviewArtisanProfile = async (req, res) => {
             reviewedBy: req.user._id,
             verifiedAt: null,
             verifiedBy: null,
-            isPublic: false,
           };
     const condition = isUpdateReview
-      ? { _id: current._id, verificationStatus: "VERIFIED", "pendingChanges.status": "PENDING" }
-      : { _id: current._id, verificationStatus: "PENDING" };
-    const profile = await Artisan.findOneAndUpdate(condition, { $set: set }, { new: true, runValidators: true })
+      ? {
+          _id: current._id,
+          updatedAt: current.updatedAt,
+          verificationStatus: "VERIFIED",
+          "pendingChanges.status": "PENDING",
+        }
+      : {
+          _id: current._id,
+          updatedAt: current.updatedAt,
+          verificationStatus: "PENDING",
+        };
+    const profile = await Artisan.findOneAndUpdate(
+      condition,
+      { $set: set },
+      { new: true, runValidators: true },
+    )
+      .select("-isPublic")
       .populate("userId", "fullName email role accountStatus");
     if (!profile) {
-      return res.status(409).json({ success: false, message: "Hồ sơ không còn ở trạng thái chờ duyệt" });
+      return res
+        .status(409)
+        .json({
+          success: false,
+          message: "Hồ sơ không còn ở trạng thái chờ duyệt",
+        });
     }
-    return res.status(200).json({ success: true, message: "Đã cập nhật kết quả duyệt hồ sơ", data: { profile } });
+    return res
+      .status(200)
+      .json({
+        success: true,
+        message: "Đã cập nhật kết quả duyệt hồ sơ",
+        data: { profile },
+      });
   } catch (error) {
     console.error("Review Artisan Profile Error:", error);
-    return res.status(500).json({ success: false, message: "Không thể cập nhật kết quả duyệt hồ sơ" });
+    return res
+      .status(500)
+      .json({
+        success: false,
+        message: "Không thể cập nhật kết quả duyệt hồ sơ",
+      });
   }
 };
 
@@ -305,20 +519,59 @@ const updateAdminArtisanProfile = async (req, res) => {
   try {
     const { userId } = req.params;
     if (!mongoose.isValidObjectId(userId)) {
-      return res.status(400).json({ success: false, message: "ID tài khoản không hợp lệ" });
+      return res
+        .status(400)
+        .json({ success: false, message: "ID tài khoản không hợp lệ" });
     }
     const validationError = validateProfile(req.body);
     if (validationError) {
       return res.status(400).json({ success: false, message: validationError });
     }
     const { bio, experienceYears, evidenceUrls = [] } = req.body;
-    const current = await Artisan.findOne({ userId });
-    if (!current) return res.status(404).json({ success: false, message: "Không tìm thấy hồ sơ nghệ nhân" });
-    const isEditingPendingUpdate = current.verificationStatus === "VERIFIED" &&
+    await rejectOverdueArtisanChanges();
+    const activeUser = await User.exists({
+      _id: userId,
+      role: "ARTISAN",
+      accountStatus: "ACTIVE",
+    });
+    if (!activeUser)
+      return res
+        .status(409)
+        .json({
+          success: false,
+          message: "Tài khoản không còn là nghệ nhân đang hoạt động",
+        });
+    const current = await Artisan.findOne({ userId })
+      .select("_id updatedAt verificationStatus pendingChanges.status")
+      .lean();
+    if (!current)
+      return res
+        .status(404)
+        .json({ success: false, message: "Không tìm thấy hồ sơ nghệ nhân" });
+    if (
+      !["DRAFT", "PENDING", "CHANGES_REQUESTED", "VERIFIED"].includes(
+        current.verificationStatus,
+      ) ||
+      isStale(current, req.body.expectedUpdatedAt)
+    ) {
+      return res
+        .status(409)
+        .json({
+          success: false,
+          message:
+            "Hồ sơ không còn ở trạng thái được sửa hoặc đã thay đổi. Vui lòng đóng chi tiết và mở lại.",
+        });
+    }
+    const isEditingPendingUpdate =
+      current.verificationStatus === "VERIFIED" &&
       ["PENDING", "CHANGES_REQUESTED"].includes(current.pendingChanges?.status);
     const prefix = isEditingPendingUpdate ? "pendingChanges." : "";
     const profile = await Artisan.findOneAndUpdate(
-      { userId },
+      {
+        _id: current._id,
+        updatedAt: current.updatedAt,
+        verificationStatus: current.verificationStatus,
+      },
       {
         $set: {
           [`${prefix}bio`]: bio.trim(),
@@ -329,13 +582,29 @@ const updateAdminArtisanProfile = async (req, res) => {
         },
       },
       { new: true, runValidators: true },
-    ).populate("userId", "fullName email role accountStatus")
+    )
+      .select("-isPublic")
+      .populate("userId", "fullName email role accountStatus")
       .populate("lastAdminEditedBy", "fullName email");
-    if (!profile) return res.status(404).json({ success: false, message: "Không tìm thấy hồ sơ nghệ nhân" });
-    return res.status(200).json({ success: true, message: "Đã cập nhật thông tin quản trị hồ sơ", data: { profile } });
+    if (!profile)
+      return res
+        .status(409)
+        .json({
+          success: false,
+          message: "Hồ sơ vừa thay đổi. Vui lòng mở lại chi tiết.",
+        });
+    return res
+      .status(200)
+      .json({
+        success: true,
+        message: "Đã cập nhật thông tin quản trị hồ sơ",
+        data: { profile },
+      });
   } catch (error) {
     console.error("Update Admin Artisan Profile Error:", error);
-    return res.status(500).json({ success: false, message: "Không thể cập nhật hồ sơ nghệ nhân" });
+    return res
+      .status(500)
+      .json({ success: false, message: "Không thể cập nhật hồ sơ nghệ nhân" });
   }
 };
 

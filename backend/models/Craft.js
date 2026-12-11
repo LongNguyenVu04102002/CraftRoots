@@ -126,6 +126,12 @@ const craftSchema = new mongoose.Schema(
   },
 );
 
+// Index phục vụ API danh sách nghề thủ công công khai
+craftSchema.index({
+  isDeleted: 1,
+  isPublished: 1,
+  createdAt: -1,
+});
 // Tạo Model Craft
 const Craft = mongoose.models.Craft || mongoose.model("Craft", craftSchema);
 

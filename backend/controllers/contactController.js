@@ -1,5 +1,6 @@
 // XỬ LÝ NGHIỆP VỤ LIÊN HỆ
 const Contact = require("../models/Contact");
+const { parsePagination } = require("../utils/pagination");
 
 const {
   validateContact,
@@ -67,11 +68,17 @@ const getContacts = async (req, res) => {
       });
     }
     //3. Phân trang
-    const requestedPage = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = Math.min(
-      10,
-      Math.max(1, parseInt(req.query.limit, 10) || 10),
-    );
+    const pagination = parsePagination(req.query, {
+      defaultLimit: 10,
+      maxLimit: 10,
+    });
+    if (!pagination) {
+      return res.status(400).json({
+        success: false,
+        message: "Tham số phân trang không hợp lệ.",
+      });
+    }
+    const { page: requestedPage, limit } = pagination;
     //4. Tạo điều kiện lọc
     const filter = {};
     if (status !== "ALL") {

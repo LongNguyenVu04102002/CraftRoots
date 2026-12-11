@@ -1,178 +1,123 @@
-import { useCallback, useEffect, useState } from "react";
-import { message } from "antd";
-import {
-  getMyArtisanProfile,
-  updateMyArtisanProfile,
-} from "../../services/artisanService";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Award, Clock3, RefreshCw, Pencil, CircleCheck, AlertCircle, FileText, Send } from "lucide-react";
+import { ToastProvider, useToast } from "../../contexts/ToastContext";
+import { getMyArtisanProfile, updateMyArtisanProfile } from "../../services/artisanService";
+import { ProfileContent, ProfileForm, ProfileStatus } from "../../components/artisanProfile/ProfileParts";
+import { toForm, toPayload, validateForm, formatDate, hasActiveRevision, errorMessage } from "../../components/artisanProfile/profileUtils";
+import "./ArtisanProfile.css";
 
-const emptyForm = { bio: "", experienceYears: "", evidenceUrls: [""] };
-
-const statusLabels = {
-  DRAFT: "Cần bổ sung hồ sơ",
-  PENDING: "Đang chờ admin duyệt",
-  CHANGES_REQUESTED: "Admin yêu cầu bổ sung",
-  VERIFIED: "Đã được xác minh",
-  REJECTED: "Hồ sơ bị từ chối",
-  SUSPENDED: "Hồ sơ đang bị đình chỉ",
+const messages = {
+  DRAFT: ["Hoàn thiện hồ sơ của bạn", "Bổ sung giới thiệu, kinh nghiệm và minh chứng rồi gửi quản trị viên xác minh."],
+  PENDING: ["Hồ sơ đang chờ duyệt", "Bạn có thể xem nội dung đã gửi nhưng chưa thể chỉnh sửa trong thời gian xét duyệt."],
+  CHANGES_REQUESTED: ["Bạn cần bổ sung hồ sơ", "Đọc phản hồi bên dưới và gửi lại hồ sơ trước thời hạn 48 giờ."],
+  VERIFIED: ["Hồ sơ đã được xác minh", "Bạn có thể gửi bản chỉnh sửa mới để quản trị viên xét duyệt."],
+  REJECTED: ["Hồ sơ đã bị từ chối", "Vui lòng liên hệ quản trị viên nếu cần hỗ trợ."],
+  SUSPENDED: ["Đã thu hồi quyền nghệ nhân", "Bạn không còn quyền sử dụng chức năng nghệ nhân. Vui lòng liên hệ quản trị viên."],
 };
 
-export default function ArtisanProfile() {
+function ArtisanProfilePage() {
+  const { showToast } = useToast();
   const [profile, setProfile] = useState(null);
-  const [form, setForm] = useState(emptyForm);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [form, setForm] = useState(() => toForm());
+  const [errors, setErrors] = useState({});
   const [editing, setEditing] = useState(false);
-
-  const loadProfile = useCallback(async (showLoading = true) => {
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const requestId = useRef(0);
+  const savingRef = useRef(false);
+  const editVersion = useRef(null);
+  const load = useCallback(async (initial = false, silent = false) => {
+    if (savingRef.current) return;
+    const id = ++requestId.current;
+    if (initial) setLoading(true);
+    else if (!silent) setRefreshing(true);
     try {
-      if (showLoading) setLoading(true);
-      setError("");
       const result = await getMyArtisanProfile();
+      if (id !== requestId.current) return;
       setProfile(result);
-      // Polling chỉ cập nhật trạng thái, không ghi đè nội dung đang nhập.
-      if (!showLoading) return;
-      const draft = ["PENDING", "CHANGES_REQUESTED"].includes(result.pendingChanges?.status)
-        ? result.pendingChanges
-        : result;
-      setForm({
-        bio: draft.bio || "",
-        experienceYears: String(draft.experienceYears ?? ""),
-        evidenceUrls: draft.evidenceUrls?.length ? [...draft.evidenceUrls] : [""],
-      });
-      if (result.verificationStatus === "DRAFT" || result.verificationStatus === "CHANGES_REQUESTED" || result.pendingChanges?.status === "CHANGES_REQUESTED") {
-        setEditing(true);
-      }
+      setLoadError("");
     } catch (err) {
-      setError(err.response?.data?.message || err.message || "Không tải được hồ sơ nghệ nhân.");
+      if (id === requestId.current) setLoadError(errorMessage(err, "Không tải được hồ sơ nghệ nhân."));
     } finally {
-      if (showLoading) setLoading(false);
+      if (id === requestId.current) { setLoading(false); setRefreshing(false); }
     }
   }, []);
-
+  useEffect(() => { load(true); return () => { requestId.current += 1; }; }, [load]);
+  // Tự cập nhật khi đang chờ duyệt/bổ sung, không ghi đè form đang nhập.
+  const waitingForReview = ["PENDING", "CHANGES_REQUESTED"].includes(profile?.verificationStatus) ||
+    hasActiveRevision(profile);
   useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
+    if (!waitingForReview) return undefined;
+    const interval = setInterval(() => load(false, true), 30000);
+    return () => clearInterval(interval);
+  }, [waitingForReview, load]);
 
-  useEffect(() => {
-    if (profile?.verificationStatus !== "CHANGES_REQUESTED" && profile?.pendingChanges?.status !== "CHANGES_REQUESTED") return undefined;
-    const timer = setInterval(() => loadProfile(false), 60 * 1000);
-    return () => clearInterval(timer);
-  }, [profile?.verificationStatus, profile?.pendingChanges?.status, loadProfile]);
+  const verified = profile?.verificationStatus === "VERIFIED";
+  const revision = verified ? profile.pendingChanges : null;
+  const activeRevision = hasActiveRevision(profile);
+  const status = activeRevision ? revision.status : profile?.verificationStatus;
+  const review = revision || profile;
+  const correction = status === "CHANGES_REQUESTED";
+  const expired = correction && (!review?.correctionDeadline || new Date(review.correctionDeadline) <= new Date());
+  const canEdit = Boolean(profile && (status === "DRAFT" || (correction && !expired) || (verified && !activeRevision)));
+  const editSource = activeRevision ? revision : profile;
 
-  const setEvidence = (index, value) => {
-    setForm((current) => ({
-      ...current,
-      evidenceUrls: current.evidenceUrls.map((url, itemIndex) => itemIndex === index ? value : url),
-    }));
-  };
+  const startEdit = () => { editVersion.current = profile.updatedAt; setForm(toForm(editSource)); setErrors({}); setEditing(true); };
+  const cancelEdit = () => { setForm(toForm(editSource)); setErrors({}); setEditing(false); };
+  // Đóng form nếu hồ sơ chuyển sang trạng thái không được sửa, kể cả khi polling.
+  useEffect(() => { if (!canEdit) setEditing(false); }, [canEdit]);
 
   const handleSave = async (event) => {
     event.preventDefault();
-    const years = Number(form.experienceYears);
-    const urls = form.evidenceUrls.map((url) => url.trim()).filter(Boolean);
-    if (form.bio.trim().length < 20 || form.bio.trim().length > 1000) {
-      message.error("Phần giới thiệu cần có từ 20 đến 1000 ký tự.");
-      return;
-    }
-    if (!form.experienceYears.trim() || !Number.isInteger(years) || years < 0 || years > 80) {
-      message.error("Số năm kinh nghiệm phải là số nguyên từ 0 đến 80.");
-      return;
-    }
-    if (urls.length > 5 || urls.some((url) => {
-      try { return url.length > 500 || !["http:", "https:"].includes(new URL(url).protocol); }
-      catch { return true; }
-    })) {
-      message.error("Mỗi minh chứng cần là URL HTTP/HTTPS hợp lệ, tối đa 5 URL.");
-      return;
-    }
+    if (savingRef.current || !canEdit) return;
+    const validation = validateForm(form);
+    setErrors(validation);
+    if (Object.keys(validation).length) return;
+    savingRef.current = true;
+    setSaving(true);
+    requestId.current += 1;
+    setRefreshing(false);
     try {
-      setSaving(true);
-      const updated = await updateMyArtisanProfile({ bio: form.bio.trim(), experienceYears: years, evidenceUrls: urls });
+      const updated = await updateMyArtisanProfile({ ...toPayload(form), expectedUpdatedAt: editVersion.current || undefined });
       setProfile(updated);
-      setForm({ bio: form.bio.trim(), experienceYears: String(years), evidenceUrls: urls.length ? urls : [""] });
+      setLoadError("");
       setEditing(false);
-      message.success("Đã gửi hồ sơ, chờ admin duyệt.");
+      showToast({ title: "Gửi hồ sơ thành công", description: "Hồ sơ của bạn đang chờ quản trị viên duyệt." });
     } catch (err) {
-      message.error(err.response?.data?.message || err.message || "Không gửi được hồ sơ.");
-      // Giữ nội dung người dùng vừa nhập nếu API trả lỗi.
-      await loadProfile(false);
+      showToast({ type: "warning", title: "Không gửi được hồ sơ", description: errorMessage(err, "Vui lòng thử lại.") });
     } finally {
+      savingRef.current = false;
       setSaving(false);
+      load(false, true);
     }
   };
 
-  if (loading) return <p>Đang tải hồ sơ nghệ nhân...</p>;
-  if (error) return <p className="artisan-dashboard-error" role="alert">{error}</p>;
-  if (!profile) return <p>Chưa có hồ sơ nghệ nhân. Vui lòng liên hệ quản trị viên.</p>;
+  if (loading) return <div className="ap-page-empty" role="status">Đang tải hồ sơ nghệ nhân...</div>;
+  if (!profile) return <div className="ap-page-empty"><AlertCircle size={28} /><h2>Chưa tải được hồ sơ</h2><p>{loadError || "Vui lòng liên hệ quản trị viên."}</p><button className="ap-button" onClick={() => load(true)}>Thử lại</button></div>;
+  const [heading, description] = messages[status] || ["Hồ sơ nghệ nhân", "Theo dõi trạng thái hồ sơ tại đây."];
+  const StatusIcon = status === "VERIFIED" ? CircleCheck : ["REJECTED", "CHANGES_REQUESTED", "SUSPENDED"].includes(status) ? AlertCircle : status === "PENDING" ? Clock3 : FileText;
+  const note = review?.reviewNote;
+  return <section className="ap-owner-page">
+    <header className="ap-owner-heading"><div><span className="ap-owner-eyebrow">HỒ SƠ CHUYÊN MÔN</span><h2>Hồ sơ nghệ nhân</h2><p>Quản lý thông tin làm nghề và theo dõi tiến độ xác minh.</p></div><button type="button" className="ap-button" disabled={refreshing || saving} onClick={() => load()}><RefreshCw size={16} />{refreshing ? "Đang tải..." : "Làm mới"}</button></header>
+    {loadError && <p className="ap-load-error" role="alert">Không cập nhật được trạng thái mới nhất: {loadError}</p>}
+    <div className="ap-owner-identity"><div className="ap-owner-avatar"><Award size={28} /></div><div><h3>{profile.displayName}</h3><p>Hồ sơ chuyên môn</p></div><ProfileStatus status={status} /></div>
+    <div className={`ap-owner-feedback ap-feedback--${status?.toLowerCase()}`}>
+      <div className="ap-feedback-main"><StatusIcon size={24} /><div><h3>{heading}</h3><p>{description}</p>{activeRevision && <p>Bản đã xác minh được giữ nguyên trong khi bản chỉnh sửa được xét duyệt.</p>}{verified && revision?.status === "REJECTED" && <p>Bản chỉnh sửa gần nhất đã bị từ chối. Bản đã xác minh không thay đổi.</p>}</div></div>
+      {correction && <div className="ap-deadline"><Clock3 size={17} /><div><strong>{expired ? "Đã hết hạn bổ sung" : "Hạn bổ sung"}</strong><span>{formatDate(review.correctionDeadline)}</span>{expired && <small>Hệ thống sẽ tự động từ chối yêu cầu quá hạn.</small>}</div></div>}
+      {note && <div className="ap-review-feedback"><strong>Phản hồi của quản trị viên</strong><p>{note}</p></div>}
+      {verified && revision && <div className="ap-revision-result"><span>Kết quả bản chỉnh sửa gần nhất</span><ProfileStatus status={revision.status} /></div>}
+      <div className="ap-review-dates"><span>Gửi duyệt: <strong>{formatDate(review?.submittedAt)}</strong></span><span>Xét duyệt: <strong>{formatDate(review?.reviewedAt || (!revision && profile.verifiedAt))}</strong></span></div>
+    </div>
+    {canEdit && !editing && <div className="ap-owner-edit-cta"><div><strong>{status === "DRAFT" ? "Bắt đầu hoàn thiện hồ sơ" : correction ? "Cập nhật theo yêu cầu của Admin" : "Bạn muốn cập nhật hồ sơ?"}</strong><p>{verified ? "Thông tin mới phải được duyệt trước khi thay thế bản đã xác minh." : "Hãy kiểm tra thông tin trước khi gửi duyệt."}</p></div><button type="button" className="ap-button ap-primary" onClick={startEdit}><Pencil size={16} />{correction ? "Bổ sung hồ sơ" : status === "DRAFT" ? "Hoàn thiện hồ sơ" : "Chỉnh sửa hồ sơ"}</button></div>}
+    {editing && canEdit && <section className="ap-owner-form-card"><h3><Send size={19} />{correction ? "Bổ sung thông tin" : "Cập nhật hồ sơ"}</h3><ProfileForm form={form} setForm={updater => { setForm(updater); setErrors({}); }} errors={errors} busy={saving} onSubmit={handleSave} onCancel={cancelEdit} submitLabel="Gửi cho Admin duyệt" /></section>}
+    {verified && <ProfileContent data={profile} title="Hồ sơ đã xác minh"><ProfileStatus status="VERIFIED" /></ProfileContent>}
+    {verified && revision && ["PENDING", "CHANGES_REQUESTED", "REJECTED"].includes(revision.status) && <ProfileContent data={revision} title="Bản chỉnh sửa gần nhất"><ProfileStatus status={revision.status} /></ProfileContent>}
+    {!verified && status !== "DRAFT" && <ProfileContent data={profile} title="Nội dung hồ sơ đã gửi"><ProfileStatus status={status} /></ProfileContent>}
+  </section>;
+}
 
-  const pendingStatus = profile.pendingChanges?.status;
-  const isExistingProfileEdit = profile.verificationStatus === "VERIFIED";
-  const correctionDeadline = isExistingProfileEdit
-    ? profile.pendingChanges?.correctionDeadline
-    : profile.correctionDeadline;
-  const reviewNote = isExistingProfileEdit && ["CHANGES_REQUESTED", "REJECTED"].includes(pendingStatus)
-    ? profile.pendingChanges?.reviewNote
-    : profile.reviewNote;
-  const isCorrectionExpired = (profile.verificationStatus === "CHANGES_REQUESTED" || pendingStatus === "CHANGES_REQUESTED") &&
-    correctionDeadline && new Date(correctionDeadline) <= new Date();
-  const canEdit = profile.verificationStatus === "DRAFT" ||
-    (profile.verificationStatus === "CHANGES_REQUESTED" && !isCorrectionExpired) ||
-    (isExistingProfileEdit && pendingStatus === "CHANGES_REQUESTED" && !isCorrectionExpired) ||
-    (isExistingProfileEdit && !["PENDING", "CHANGES_REQUESTED"].includes(pendingStatus) && editing);
-  const displayStatus = isExistingProfileEdit && ["PENDING", "CHANGES_REQUESTED"].includes(pendingStatus)
-    ? pendingStatus
-    : profile.verificationStatus;
-
-  return (
-    <section className="artisan-profile-view">
-      <h2 className="artisan-dashboard-section-title">Hồ sơ nghệ nhân</h2>
-      <p><strong>Trạng thái:</strong> {statusLabels[displayStatus] || displayStatus}</p>
-      {correctionDeadline && displayStatus === "CHANGES_REQUESTED" && (
-        <p><strong>Hạn bổ sung:</strong> {new Date(correctionDeadline).toLocaleString("vi-VN")}</p>
-      )}
-      {reviewNote && (
-        <div className="artisan-application-review"><strong>Ghi chú của admin</strong><p>{reviewNote}</p></div>
-      )}
-      {(profile.verificationStatus === "PENDING" || pendingStatus === "PENDING") && <p>{isExistingProfileEdit ? "Bản chỉnh sửa đang chờ admin duyệt; hồ sơ công khai hiện tại vẫn được giữ nguyên." : "Hồ sơ đã gửi và đang chờ admin kiểm tra."}</p>}
-      {profile.verificationStatus === "VERIFIED" && (
-        <p>Hồ sơ đã được duyệt và đang hiển thị công khai.</p>
-      )}
-      {isExistingProfileEdit && pendingStatus === "REJECTED" && (
-        <p>Bản chỉnh sửa trước chưa được chấp thuận; thông tin đã duyệt trước đó vẫn đang công khai.</p>
-      )}
-      {profile.verificationStatus === "REJECTED" && (
-        <p>Hồ sơ đã bị từ chối. Vui lòng liên hệ quản trị viên nếu cần hỗ trợ.</p>
-      )}
-      {profile.verificationStatus === "SUSPENDED" && <p>Hồ sơ hiện không được hiển thị công khai.</p>}
-      {isExistingProfileEdit && pendingStatus !== "PENDING" && !editing && (
-        <button type="button" onClick={() => setEditing(true)}>Chỉnh sửa hồ sơ</button>
-      )}
-      {canEdit && (
-        <form className="artisan-profile-form" onSubmit={handleSave}>
-          <label>Giới thiệu bản thân<textarea required minLength={20} maxLength={1000} value={form.bio} onChange={(event) => setForm({ ...form, bio: event.target.value })} /></label>
-          <label>Số năm kinh nghiệm<input required type="number" min="0" max="80" step="1" value={form.experienceYears} onChange={(event) => setForm({ ...form, experienceYears: event.target.value })} /></label>
-          <div className="artisan-profile-evidence"><strong>Đường dẫn minh chứng (tối đa 5)</strong>
-            {form.evidenceUrls.map((url, index) => <div className="artisan-profile-evidence-row" key={index}>
-              <input type="url" placeholder="https://..." value={url} onChange={(event) => setEvidence(index, event.target.value)} />
-              <button type="button" aria-label="Xóa minh chứng" onClick={() => setForm({ ...form, evidenceUrls: form.evidenceUrls.filter((_, i) => i !== index) })}>Xóa</button>
-            </div>)}
-            {form.evidenceUrls.length < 5 && <button type="button" onClick={() => setForm({ ...form, evidenceUrls: [...form.evidenceUrls, ""] })}>Thêm minh chứng</button>}
-          </div>
-          <div className="artisan-profile-actions">
-            {isExistingProfileEdit && <button type="button" disabled={saving} onClick={() => setEditing(false)}>Hủy</button>}
-            <button type="submit" disabled={saving}>{saving ? "Đang gửi..." : "Gửi cho admin duyệt"}</button>
-          </div>
-        </form>
-      )}
-      {isCorrectionExpired && <p className="artisan-dashboard-error">Đã quá hạn 2 ngày để bổ sung. Hồ sơ sẽ được tự động từ chối.</p>}
-      {profile.verificationStatus === "VERIFIED" && (
-        <>
-          <p><strong>Số năm kinh nghiệm:</strong> {profile.experienceYears} năm</p>
-          <div className="artisan-application-description"><strong>Giới thiệu</strong><p>{profile.bio || "Chưa có"}</p></div>
-          <div><strong>Minh chứng</strong>{profile.evidenceUrls?.length ? <ul>{profile.evidenceUrls.map((url, index) => <li key={`${url}-${index}`}><a href={url} target="_blank" rel="noreferrer">Minh chứng {index + 1}</a></li>)}</ul> : <p>Chưa có minh chứng.</p>}</div>
-        </>
-      )}
-    </section>
-  );
+export default function ArtisanProfile() {
+  return <ToastProvider><ArtisanProfilePage /></ToastProvider>;
 }

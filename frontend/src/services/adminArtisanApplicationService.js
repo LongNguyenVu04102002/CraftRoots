@@ -1,9 +1,10 @@
 import api from "./api";
 
 //1. Lấy danh sách đơn đăng ký nghệ nhân
-const getAdminArtisanApplications = async (params = {}) => {
+const getAdminArtisanApplications = async (params = {}, { signal } = {}) => {
   const response = await api.get("/admin/artisan-applications", {
     params,
+    signal,
     requiresAuth: true,
   });
 

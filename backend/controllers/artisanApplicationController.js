@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { parsePagination } = require("../utils/pagination");
 
 const User = require("../models/User");
 const Artisan = require("../models/Artisan");
@@ -142,7 +143,9 @@ const getMyArtisanApplication = async (req, res) => {
   try {
     await rejectOverdueArtisanChanges();
     //1. Lấy User từ middleware authenticate
-    const user = await User.findById(req.user._id).lean();
+    const user = await User.findById(req.user._id)
+      .select("role artisanRevokedAt artisanAccess artisanApplication")
+      .lean();
     if (!user) {
       return res.status(404).json({ success: false, message: "Không tìm thấy tài khoản" });
     }
@@ -182,12 +185,17 @@ const getMyArtisanApplication = async (req, res) => {
 const getArtisanApplications = async (req, res) => {
   try {
     //1. Phân trang
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = Math.min(
-      20,
-      Math.max(1, parseInt(req.query.limit, 10) || 10),
-    );
-    const skip = (page - 1) * limit;
+    const pagination = parsePagination(req.query, {
+      defaultLimit: 10,
+      maxLimit: 20,
+    });
+    if (!pagination) {
+      return res.status(400).json({
+        success: false,
+        message: "Tham số phân trang không hợp lệ.",
+      });
+    }
+    const { page, limit, skip } = pagination;
     //2. Lọc theo trạng thái đơn
     await rejectOverdueArtisanChanges();
     const status =
@@ -212,26 +220,36 @@ const getArtisanApplications = async (req, res) => {
         : {
             "artisanApplication.status": status,
           };
-    // 4. Lấy danh sách đơn
-    const applications = await User.find(filter)
-      .select(
-        "fullName email phone avatarUrl role accountStatus artisanApplication createdAt",
-      )
-      .sort({
-        "artisanApplication.submittedAt": -1,
-        _id: -1,
-      })
-      .skip(skip)
-      .limit(limit)
-      .lean();
-    // 5. Đếm tổng số đơn thỏa điều kiện
-    const total = await User.countDocuments(filter);
+    // 4. Lấy danh sách, tổng số đơn và thống kê đồng thời
+    const statuses = ["PENDING", "CHANGES_REQUESTED", "SUPPLEMENTED", "APPROVED", "REJECTED"];
+    const [applications, total, grouped] = await Promise.all([
+      User.find(filter)
+        .select(
+          "fullName email phone avatarUrl role accountStatus artisanApplication createdAt",
+        )
+        .sort({
+          "artisanApplication.submittedAt": -1,
+          _id: -1,
+        })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      User.countDocuments(filter),
+      User.aggregate([
+        { $match: { "artisanApplication.status": { $in: statuses } } },
+        { $group: { _id: "$artisanApplication.status", count: { $sum: 1 } } },
+      ]),
+    ]);
+    const statistics = Object.fromEntries(statuses.map(value => [value, 0]));
+    for (const row of grouped) statistics[row._id] = row.count;
+    statistics.total = statuses.reduce((sum, value) => sum + statistics[value], 0);
     // 6. Trả kết quả
     return res.status(200).json({
       success: true,
       message: "Lấy danh sách đơn đăng ký thành công",
       data: {
         applications,
+        statistics,
         pagination: {
           page,
           limit,

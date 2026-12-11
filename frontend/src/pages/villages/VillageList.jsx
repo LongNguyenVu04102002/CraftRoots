@@ -10,7 +10,7 @@ import SkeletonCardGrid from "../../components/motion/SkeletonCardGrid";
 import PublicListPagination, {
   DEFAULT_PAGE_SIZE,
 } from "../../components/PublicListPagination";
-
+import useDebounce from "../../hooks/useDebounce";
 export default function VillageList({ artisanMode = false, villagePath }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [villages, setVillages] = useState([]);
@@ -24,6 +24,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   const q = searchParams.get("q") || "";
+  const debouncedQ = useDebounce(q, 300);
   const regionId = searchParams.get("regionId") || "";
   const province = searchParams.get("province") || "";
   const commune = searchParams.get("commune") || "";
@@ -115,12 +116,38 @@ export default function VillageList({ artisanMode = false, villagePath }) {
 
   useEffect(() => {
     setLoading(true);
+
+    // Chưa gõ xong thì chưa gửi request mới
+    if (q !== debouncedQ) return;
+
+    const controller = new AbortController();
+
     villageService
-      .getAll({ q, regionId, province, commune })
-      .then((data) => setVillages(Array.isArray(data) ? data : []))
-      .catch(() => setVillages([]))
-      .finally(() => setLoading(false));
-  }, [q, regionId, province, commune]);
+      .getAll({
+        q: debouncedQ,
+        regionId,
+        province,
+        commune,
+        signal: controller.signal,
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setVillages(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setVillages([]);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [q, debouncedQ, regionId, province, commune]);
 
   return (
     <div className="heritage-list-page heritage-village-list">

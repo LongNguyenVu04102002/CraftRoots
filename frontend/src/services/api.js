@@ -49,6 +49,11 @@ api.interceptors.response.use(
   (response) => response,
 
   async (error) => {
+    // Hủy request GET là hành vi bình thường, không phải lỗi xác thực.
+    if (axios.isCancel(error) || error.config?.signal?.aborted) {
+      return Promise.reject(error);
+    }
+
     const originalRequest = error.config;
     const status = error.response?.status;
     const code = error.response?.data?.code;

@@ -186,11 +186,6 @@ const artisanSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
-    // 12. Trạng thái hiển thị công khai
-    isPublic: {
-      type: Boolean,
-      default: false,
-    },
   },
   { timestamps: true, collection: "artisans" },
 );

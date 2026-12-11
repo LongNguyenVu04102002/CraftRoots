@@ -34,7 +34,7 @@ const validateVillageIds = async (villageIds) => {
   const villages = await Village.find({
     _id: { $in: uniqueIds },
     isDeleted: false,
-  });
+  }).select("_id").lean();
 
   if (villages.length !== uniqueIds.length) {
     return {
@@ -58,7 +58,7 @@ const validateDirectory = async (directoryId) => {
     };
   }
 
-  const directory = await CraftDirectory.findOne({
+  const directory = await CraftDirectory.exists({
     _id: directoryId,
     isActive: true,
   });
@@ -103,7 +103,7 @@ const syncVillageCrafts = async (craftId, oldVillageIds, newVillageIds) => {
 // 1. LẤY DANH SÁCH NGHỀ CÔNG KHAI
 // ==========================================
 
-const getPublicCrafts = async (req, res) => {
+const getPublicCrafts = async (req, res, next) => {
   try {
     const crafts = await Craft.find({
       isPublished: true,
@@ -112,7 +112,12 @@ const getPublicCrafts = async (req, res) => {
       .populate("directoryId", "name slug")
       .populate("villageIds", "name slug province commune mainImage")
       .sort({ createdAt: -1 })
-      .select("-__v");
+      .select(
+        "_id name slug description history images " +
+          "directoryId villageIds materials tools " +
+          "isPublished isDeleted",
+      )
+      .lean();
 
     return res.status(200).json({
       success: true,
@@ -120,11 +125,7 @@ const getPublicCrafts = async (req, res) => {
       data: crafts,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Lỗi khi lấy danh sách nghề thủ công",
-      error: error.message,
-    });
+    return next(error);
   }
 };
 
@@ -132,7 +133,7 @@ const getPublicCrafts = async (req, res) => {
 // 2. XEM CHI TIẾT NGHỀ THỦ CÔNG
 // ==========================================
 
-const getCraftDetail = async (req, res) => {
+const getCraftDetail = async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -150,7 +151,8 @@ const getCraftDetail = async (req, res) => {
     })
       .populate("directoryId", "name slug")
       .populate("villageIds", "name slug province commune address mainImage")
-      .select("-__v");
+      .select("-__v")
+      .lean();
 
     if (!craft) {
       return res.status(404).json({
@@ -165,11 +167,7 @@ const getCraftDetail = async (req, res) => {
       data: craft,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Lỗi khi lấy chi tiết nghề thủ công",
-      error: error.message,
-    });
+    return next(error);
   }
 };
 
@@ -177,7 +175,7 @@ const getCraftDetail = async (req, res) => {
 // 3. ADMIN LẤY TẤT CẢ NGHỀ THỦ CÔNG
 // ==========================================
 
-const getAdminCrafts = async (req, res) => {
+const getAdminCrafts = async (req, res, next) => {
   try {
     const crafts = await Craft.find({
       isDeleted: false,
@@ -185,7 +183,8 @@ const getAdminCrafts = async (req, res) => {
       .populate("directoryId", "name slug")
       .populate("villageIds", "name slug")
       .sort({ createdAt: -1 })
-      .select("-__v");
+      .select("-__v")
+      .lean();
 
     return res.status(200).json({
       success: true,
@@ -193,11 +192,7 @@ const getAdminCrafts = async (req, res) => {
       data: crafts,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Lỗi khi lấy danh sách nghề thủ công",
-      error: error.message,
-    });
+    return next(error);
   }
 };
 
@@ -205,7 +200,7 @@ const getAdminCrafts = async (req, res) => {
 // 4. ADMIN THÊM NGHỀ THỦ CÔNG
 // ==========================================
 
-const createCraft = async (req, res) => {
+const createCraft = async (req, res, next) => {
   try {
     const {
       name,
@@ -285,15 +280,11 @@ const createCraft = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
-        message: error.message,
+        message: "Dữ liệu không hợp lệ.",
       });
     }
 
-    return res.status(500).json({
-      success: false,
-      message: "Lỗi khi thêm nghề thủ công",
-      error: error.message,
-    });
+    return next(error);
   }
 };
 
@@ -301,7 +292,7 @@ const createCraft = async (req, res) => {
 // 5. ADMIN CẬP NHẬT NGHỀ THỦ CÔNG
 // ==========================================
 
-const updateCraft = async (req, res) => {
+const updateCraft = async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -410,15 +401,11 @@ const updateCraft = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
-        message: error.message,
+        message: "Dữ liệu không hợp lệ.",
       });
     }
 
-    return res.status(500).json({
-      success: false,
-      message: "Lỗi khi cập nhật nghề thủ công",
-      error: error.message,
-    });
+    return next(error);
   }
 };
 
@@ -426,7 +413,7 @@ const updateCraft = async (req, res) => {
 // 6. ADMIN XÓA MỀM NGHỀ THỦ CÔNG
 // ==========================================
 
-const deleteCraft = async (req, res) => {
+const deleteCraft = async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -464,11 +451,7 @@ const deleteCraft = async (req, res) => {
       message: "Xóa nghề thủ công thành công",
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Lỗi khi xóa nghề thủ công",
-      error: error.message,
-    });
+    return next(error);
   }
 };
 

@@ -3,6 +3,7 @@
 // sử dụng userController.js, userRoutes.js, userService.js
 // gửi đơn trở thành nghệ nhân và xử lý đơn đăng ký (phối hợp Admin).
 const mongoose = require("mongoose");
+const { parsePagination } = require("../utils/pagination");
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const {
@@ -42,7 +43,7 @@ const getMe = (req, res) => {
 };
 
 //Cập nhật thông tin Profile
-const updateProfile = async (req, res) => {
+const updateProfile = async (req, res, next) => {
   try {
     //1.Lấy userId từ middleware authenticate
     const userId = req.user._id;
@@ -96,10 +97,12 @@ const updateProfile = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error(error);
-    return res.status(400).json({
-      message: error.message,
-    });
+    if (error?.name === "ValidationError" || error?.name === "CastError") {
+      return res.status(400).json({
+        message: "Dữ liệu hồ sơ không hợp lệ.",
+      });
+    }
+    return next(error);
   }
 };
 
@@ -167,104 +170,133 @@ const changePassword = async (req, res) => {
   }
 };
 
+// Chỉ xóa ảnh WebP do luồng upload avatar của hệ thống tạo ra.
+// Không xóa ảnh seed, URL bên ngoài hoặc đường dẫn do client cung cấp.
+const removeOldAvatar = async (avatarUrl, avatarDirectory) => {
+  const match = typeof avatarUrl === "string" && avatarUrl.match(
+    /^\/uploads\/avatars\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp)$/i,
+  );
+  if (!match) return;
+
+  try {
+    // Giữ ảnh nếu vẫn được tài khoản khác sử dụng.
+    if (await User.exists({ avatarUrl })) return;
+    await fs.unlink(path.join(avatarDirectory, match[1]));
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.error("Không thể dọn ảnh đại diện cũ:", error);
+    }
+    // Dọn ảnh cũ thất bại không làm hỏng cập nhật avatar đã thành công.
+  }
+};
+
 const uploadAvatar = async (req, res) => {
   let savedFilePath = null;
+  let updateAttempted = false;
   try {
-    //1. Kiểm tra Multer đã nhận đc file chưa
     if (!req.file) {
       return res.status(400).json({
         success: false,
         message: "Vui lòng chọn ảnh đại diện",
       });
     }
-    //2. Lấy dữ liệu ảnh từ RAM
+
     const imageBuffer = req.file.buffer;
-    //3. Kiểm tra nội dung ảnh thật = Sharp
-    let metadata;
+    let processedImage;
     try {
-      metadata = await sharp(imageBuffer, {
-        limitInputPixels: 16000000, // giới hạn số pixel ảnh đầu vào mà Sharp được phép xử lý => bảo vệ bổ sung bên cạnh 3 MiB của Multer
+      const metadata = await sharp(imageBuffer, {
+        limitInputPixels: 16000000,
       }).metadata();
-      //mẫu của metadata{
-      //   format: "png",
-      //   width: 1200,
-      //   height: 900,
-      //   channels: 4
-      // }
+      const allowedFormats = ["jpeg", "png", "webp"];
+      const frames = metadata.pages || 1;
+      const frameHeight = metadata.pageHeight || metadata.height;
+
+      if (
+        !allowedFormats.includes(metadata.format) ||
+        !metadata.width ||
+        !frameHeight ||
+        metadata.width > 4000 ||
+        frameHeight > 4000 ||
+        metadata.width * frameHeight * frames > 16000000
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Ảnh không hợp lệ hoặc kích thước quá lớn",
+        });
+      }
+
+      // Giải mã và mã hóa lại trước khi ghi file. Avatar vẫn là ảnh tĩnh.
+      processedImage = await sharp(imageBuffer, {
+        limitInputPixels: 16000000,
+        failOn: "warning",
+      })
+        .rotate()
+        .resize(256, 256, { fit: "cover" })
+        .webp({ quality: 80 })
+        .toBuffer();
     } catch {
       return res.status(400).json({
         success: false,
         message: "File ảnh không hợp lệ",
       });
     }
-    //Chỉ chấp nhận JPEG, PNG và WebP
-    const allowedFormats = ["jpeg", "png", "webp"];
 
-    if (
-      !allowedFormats.includes(metadata.format) ||
-      !metadata.width ||
-      !metadata.height ||
-      metadata.width > 4000 ||
-      metadata.height > 4000
-    ) {
-      return res.status(400).json({
+    if (processedImage.length > 3 * 1024 * 1024) {
+      return res.status(413).json({
         success: false,
-        message: "Ảnh không hợp lệ hoặc kích thước quá lớn",
+        message: "Ảnh đại diện sau xử lý không được vượt quá 3 MiB",
       });
     }
-    //4. Xác định folder lưu Avatar
+
     const avatarDirectory = path.join(__dirname, "..", "uploads", "avatars");
-    // Tạo thư mục nếu chưa tồn tại
     await fs.mkdir(avatarDirectory, { recursive: true });
-    //5. Tạo tên file mới
     const filename = `${randomUUID()}.webp`;
     savedFilePath = path.join(avatarDirectory, filename);
-    //6. Xử lý và lưu ảnh
-    await sharp(imageBuffer, {
-      limitInputPixels: 16000000,
-    })
-      .rotate()
-      .resize(256, 256, { fit: "cover" }) //VD người dùng nhập ảnh 2000 x 1500 px => đưa về 256x256, fit:cover là ảnh đc thu phóng và cắt bớt phần thừa ko kéo méo ảnh
-      .webp({ quality: 80 }) //webp giúp giảm dung lượng so với ảnh gốc và cx ko giữ đuôi .png hay .jpg nên việc quản lý đơn giản hơn
-      .toFile(savedFilePath);
-    //7.Tạo đường dẫn để lưu ảnh trong MongoDB
-    const avatarUrl = `/uploads/avatars/${filename}`; //mongoDB chỉ lưu đường dẫn file ảnh thật nằm trong backend/uploads/avatars
+    await fs.writeFile(savedFilePath, processedImage);
+    const avatarUrl = `/uploads/avatars/${filename}`;
 
-    //8.Cập nhật Avatar cho tài khoản đã xác thực
-    const updatedUser = await User.findByIdAndUpdate(
-      req.user._id, //từ authenticate
+    // Lấy đúng avatar trước cập nhật từ thao tác atomic, không dùng req.user.avatarUrl
+    // vì req.user có thể đã cũ khi hai lượt upload diễn ra đồng thời.
+    updateAttempted = true;
+    const previousUser = await User.findByIdAndUpdate(
+      req.user._id,
       { avatarUrl },
-      { new: true, runValidators: true },
+      { new: false, runValidators: true },
     );
-    if (!updatedUser) {
-      await fs.unlink(savedFilePath);
+    if (!previousUser) {
+      await fs.unlink(savedFilePath).catch(() => {});
       savedFilePath = null;
-
       return res.status(404).json({
         success: false,
         message: "Không tìm thấy người dùng",
       });
     }
-    //9.Trả kết quả cùng cấu trúc GET Profile
+
+    // DB đã trỏ tới ảnh mới; chỉ dọn ảnh cũ thuộc hệ thống.
+    if (previousUser.avatarUrl !== avatarUrl) {
+      await removeOldAvatar(previousUser.avatarUrl, avatarDirectory);
+    }
+
     return res.status(200).json({
       success: true,
       message: "Cập nhật ảnh đại diện thành công",
       data: {
         user: {
-          _id: updatedUser._id,
-          fullName: updatedUser.fullName,
-          email: updatedUser.email,
-          phone: updatedUser.phone,
-          avatarUrl: updatedUser.avatarUrl,
-          role: updatedUser.role,
-          accountStatus: updatedUser.accountStatus,
+          _id: previousUser._id,
+          fullName: previousUser.fullName,
+          email: previousUser.email,
+          phone: previousUser.phone,
+          avatarUrl,
+          role: previousUser.role,
+          accountStatus: previousUser.accountStatus,
         },
       },
     });
   } catch (error) {
     console.error(error);
-    //Nếu xử lý/Lưu DB thất bại thì dọn file mới
-    if (savedFilePath) {
+    // Chỉ dọn ảnh mới nếu chắc chắn chưa gửi cập nhật DB. Nếu DB lỗi mạng
+    // sau khi gửi cập nhật, giữ file để tránh xóa ảnh có thể đã được tham chiếu.
+    if (savedFilePath && !updateAttempted) {
       await fs.unlink(savedFilePath).catch(() => {});
     }
     return res.status(500).json({
@@ -277,39 +309,47 @@ const uploadAvatar = async (req, res) => {
 //User management
 
 //ADMIN: Lấy danh sách tài khoản có phân trang
-const getAllUsers = async (req, res) => {
+const getAllUsers = async (req, res, next) => {
   try {
-    //1. Đọc page và limit từ query
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1); //Giá trị mặc định của page là 1
+    //1. Kiểm tra và chuẩn hóa phân trang
+    const pagination = parsePagination(req.query, {
+      defaultLimit: 10,
+      maxLimit: 20,
+    });
+    if (!pagination) {
+      return res.status(400).json({
+        success: false,
+        message: "Tham số phân trang không hợp lệ.",
+      });
+    }
+    const { page, limit, skip } = pagination;
+    let filter;
+    try {
+      filter = buildUserFilter(req.query);
+    } catch (error) {
+      if (error instanceof UserFilterError) {
+        return res.status(400).json({ success: false, message: error.message });
+      }
+      throw error;
+    }
 
-    const limit = Math.min(
-      20,
-      Math.max(1, parseInt(req.query.limit, 10)) || 10,
-    );
-
-    //2. Tính số bản ghi cần bỏ qua
-    const skip = (page - 1) * limit;
-    const filter = buildUserFilter(req.query);
-
-    //3. Truy vấn mongo
-    const users = await User.find(filter)
-      .select(
-        "fullName email phone avatarUrl role artisanApplication.status accountStatus lastLoginAt createdAt",
-      )
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean();
-
-    //4. Đếm số tài khoản và thống kê tài khoản
-    //Promise.all giúp chạy đồng thời nhiều truy vấn
+    //3. Lấy danh sách và thống kê bằng các truy vấn đọc độc lập
     const [
+      users,
       total,
       totalAccounts,
       activeAccounts,
       artisanAccounts,
       lockedAccounts,
     ] = await Promise.all([
+      User.find(filter)
+        .select(
+          "fullName email phone avatarUrl role artisanApplication.status accountStatus lastLoginAt createdAt",
+        )
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
       User.countDocuments(filter),
       User.countDocuments({}),
       User.countDocuments({ accountStatus: "ACTIVE" }),
@@ -339,20 +379,12 @@ const getAllUsers = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error(error);
-
-    const statusCode = error.statusCode === 400 ? 400 : 500;
-
-    return res.status(statusCode).json({
-      success: false,
-      message:
-        statusCode === 400
-          ? error.message
-          : "Lỗi server khi lấy danh sách người dùng",
-    });
+    return next(error);
   }
 };
 // ADMIN: Tìm kiếm theo tên, role, trạng thái tài khoản
+class UserFilterError extends Error {}
+
 const buildUserFilter = ({ search, role, accountStatus }) => {
   const filter = {};
 
@@ -362,7 +394,7 @@ const buildUserFilter = ({ search, role, accountStatus }) => {
       typeof role !== "string" ||
       !["USER", "ARTISAN", "ADMIN"].includes(role.trim().toUpperCase())
     ) {
-      throw new Error("Role không hợp lệ");
+      throw new UserFilterError("Role không hợp lệ");
     }
     filter.role = role.trim().toUpperCase();
   }
@@ -375,7 +407,7 @@ const buildUserFilter = ({ search, role, accountStatus }) => {
         accountStatus.trim().toUpperCase(),
       )
     ) {
-      throw new Error("Trạng thái tài khoản không hợp lệ");
+      throw new UserFilterError("Trạng thái tài khoản không hợp lệ");
     }
 
     filter.accountStatus = accountStatus.trim().toUpperCase();
@@ -384,7 +416,7 @@ const buildUserFilter = ({ search, role, accountStatus }) => {
   //Tìm theo tên, email , số điện thoại
   if (search !== undefined) {
     if (typeof search !== "string" || search.length > 100) {
-      throw new Error("Từ khóa tìm kiếm không hợp lệ");
+      throw new UserFilterError("Từ khóa tìm kiếm không hợp lệ");
     }
     const keyword = search.trim();
     if (keyword) {

@@ -1,14 +1,18 @@
-// Card thống kê thuần trình bày, không gọi API và không xử lý bộ lọc.
-export default function AdminStatCard({ label, value, icon: Icon, tone = "primary" }) {
-  const safeTone = ["primary", "success", "neutral", "warning", "danger", "info"].includes(tone)
+// Card thống kê dùng chung. Trang cha quản lý bộ lọc và dữ liệu.
+export default function AdminStatCard({ label, value, icon: Icon, tone = "primary", selected = false, onClick }) {
+  const safeTone = ["primary", "success", "neutral", "warning", "danger", "info", "changes"].includes(tone)
     ? tone : "primary";
+  const Tag = onClick ? "button" : "div";
   return (
-    <div className={`admin-stat-card admin-stat-tone-${safeTone}`}>
-      <div className="admin-stat-top">
+    <Tag
+      className={`admin-stat-card admin-stat-tone-${safeTone}${onClick ? " admin-stat-filter" : ""}${onClick && selected ? " is-selected" : ""}`}
+      {...(onClick ? { type: "button", onClick, "aria-pressed": selected } : {})}
+    >
+      <span className="admin-stat-top">
         <span>{label}</span>
         {Icon && <span className="admin-stat-icon"><Icon size={22} aria-hidden="true" /></span>}
-      </div>
+      </span>
       <strong>{value ?? "—"}</strong>
-    </div>
+    </Tag>
   );
 }

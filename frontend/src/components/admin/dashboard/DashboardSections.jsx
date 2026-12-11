@@ -72,10 +72,10 @@ export function WelcomeBanner({ name, generatedAt, loading, onRefresh }) {
 }
 
 const heritageItems = [
-  ["regions", "Vùng miền", Map, "primary"],
-  ["villages", "Làng nghề", MapPin, "success"],
-  ["crafts", "Nghề thủ công", Hammer, "info"],
-  ["artifacts", "Hiện vật", Package, "warning"],
+  ["regions", "Vùng miền", Map, "primary", "/admin/regions"],
+  ["villages", "Làng nghề", MapPin, "success", "/admin/villages"],
+  ["crafts", "Nghề thủ công", Hammer, "info", "/admin/crafts"],
+  ["artifacts", "Hiện vật", Package, "warning", "/admin/artifacts"],
 ];
 const communityItems = [
   ["totalAccounts", "Tổng số tài khoản", Users, "primary"],
@@ -88,11 +88,15 @@ function StatGroup({ title, id, items, getValue }) {
   return <section aria-labelledby={id}>
     <h2 className="dashboard-section-title" id={id}>{title}</h2>
     <div className="admin-stat-grid dashboard-stat-grid">
-      {items.map(([key, label, Icon, tone], index) => (
-        <div className="dashboard-enter" style={{ "--dashboard-index": index }} key={key}>
-          <AdminStatCard label={label} value={<CountUp value={getValue(key)} />} icon={Icon} tone={tone} />
-        </div>
-      ))}
+      {items.map(([key, label, Icon, tone, to], index) => {
+        const card = <AdminStatCard label={label} value={<CountUp value={getValue(key)} />} icon={Icon} tone={tone} />;
+        return (
+          <div className="dashboard-enter" style={{ "--dashboard-index": index }} key={key}>
+            {/* Chỉ nhóm di sản có đường dẫn; card cộng đồng vẫn chỉ thống kê. */}
+            {to ? <Link className="dashboard-stat-link" to={to}>{card}</Link> : card}
+          </div>
+        );
+      })}
     </div>
   </section>;
 }

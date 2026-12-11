@@ -420,9 +420,9 @@ function ArtifactAdminList() {
       </div>
       <ErrorNotice message={error} onRetry={load} />
       <div className="admin-stat-grid">
-        <AdminStatCard label="Tổng hiện vật" value={loading ? "…" : error && !items.length ? "—" : items.length} icon={Package} />
-        <AdminStatCard label="Đã bật công khai" value={loading ? "…" : error && !items.length ? "—" : items.filter((x) => x.isPublished).length} icon={Eye} tone="success" />
-        <AdminStatCard label="Chưa công khai" value={loading ? "…" : error && !items.length ? "—" : items.filter((x) => !x.isPublished).length} icon={EyeOff} tone="neutral" />
+        <AdminStatCard label="Tổng hiện vật" value={loading ? "…" : error && !items.length ? "—" : items.length} icon={Package} selected={status === ""} onClick={() => { setStatus(""); setPage(1); }} />
+        <AdminStatCard label="Đã bật công khai" value={loading ? "…" : error && !items.length ? "—" : items.filter((x) => x.isPublished).length} icon={Eye} tone="success" selected={status === "published"} onClick={() => { setStatus("published"); setPage(1); }} />
+        <AdminStatCard label="Chưa công khai" value={loading ? "…" : error && !items.length ? "—" : items.filter((x) => !x.isPublished).length} icon={EyeOff} tone="neutral" selected={status === "hidden"} onClick={() => { setStatus("hidden"); setPage(1); }} />
       </div>
       <div className="admin-filter-card admin-heritage-filters">
         <label className="admin-search">

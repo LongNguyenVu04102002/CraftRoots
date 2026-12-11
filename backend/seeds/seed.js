@@ -25,6 +25,7 @@ const { loadSlugMap, getRequiredId } = require("./helpers/loadSlugMap");
 const seedImages = require("./helpers/seedImages");
 
 const seedBusinessData = require("./seedBusinessData");
+const { enrich, refreshHeritage } = require("./helpers/enrichHeritage");
 //6. Thực hiện Seed
 const seed = async () => {
   try {
@@ -53,7 +54,7 @@ const seed = async () => {
     });
 
     // Chuẩn bị dữ liệu làng nghề
-    const villageData = villages.map(({ regionSlug, ...item }) => {
+    const villageData = villages.map((item) => enrich("villages", item)).map(({ regionSlug, ...item }) => {
       return {
         ...item,
         regionId: getRequiredId(regionMap, regionSlug, "Region"),
@@ -79,7 +80,7 @@ const seed = async () => {
     ]);
 
     // Chuyển slug thành ObjectId
-    const craftData = crafts.map(({ directorySlug, villageSlugs, ...item }) => {
+    const craftData = crafts.map((item) => enrich("crafts", item)).map(({ directorySlug, villageSlugs, ...item }) => {
       return {
         ...item,
 
@@ -107,7 +108,7 @@ const seed = async () => {
       },
     });
     // Chuyển slug thành ObjectId
-    const artifactData = artifacts.map(
+    const artifactData = artifacts.map((item) => enrich("artifacts", item)).map(
       ({ craftSlug, villageSlug, ...item }) => {
         return {
           ...item,
@@ -124,6 +125,11 @@ const seed = async () => {
     );
 
     await seedBySlug(Artifact, artifactData);
+
+    // Bổ sung nội dung cho bản ghi seed đã tồn tại (không ghi đè nội dung tự sửa).
+    await refreshHeritage(Village, "villages", villages);
+    await refreshHeritage(Craft, "crafts", crafts);
+    await refreshHeritage(Artifact, "artifacts", artifacts);
 
     // 6. BỔ SUNG HÌNH ẢNH DỮ LIỆU MẪU
     await seedImages(

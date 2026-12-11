@@ -72,7 +72,35 @@ const contactLimiter = rateLimit({
   },
 });
 
+// 6. Giới hạn upload theo tài khoản đã xác thực.
+// Đặt sau authenticate/authorize và trước Multer.
+const avatarUploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => String(req.user._id),
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Bạn đã đổi ảnh đại diện quá nhiều lần. Vui lòng thử lại sau.",
+  },
+});
+
+const adminImageUploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  keyGenerator: (req) => String(req.user._id),
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Bạn đã tải quá nhiều ảnh. Vui lòng thử lại sau.",
+  },
+});
+
 module.exports = {
+  avatarUploadLimiter,
+  adminImageUploadLimiter,
   registerLimiter,
   loginLimiter,
   forgotPasswordLimiter,

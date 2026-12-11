@@ -1278,9 +1278,9 @@ function CraftManagement({ mode, editingId }) {
       {!isFormPage && (
         <>
           <div className="admin-stat-grid">
-            <AdminStatCard label="Tổng số nghề" value={loading ? "…" : error && !crafts.length ? "—" : totalCrafts} icon={Hammer} />
-            <AdminStatCard label="Đang công khai" value={loading ? "…" : error && !crafts.length ? "—" : publishedCount} icon={Eye} tone="success" />
-            <AdminStatCard label="Chưa công khai" value={loading ? "…" : error && !crafts.length ? "—" : hiddenCount} icon={EyeOff} tone="neutral" />
+            <AdminStatCard label="Tổng số nghề" value={loading ? "…" : error && !crafts.length ? "—" : totalCrafts} icon={Hammer} selected={statusFilter === ""} onClick={() => { setStatusFilter(""); setPage(1); }} />
+            <AdminStatCard label="Đang công khai" value={loading ? "…" : error && !crafts.length ? "—" : publishedCount} icon={Eye} tone="success" selected={statusFilter === "published"} onClick={() => { setStatusFilter("published"); setPage(1); }} />
+            <AdminStatCard label="Chưa công khai" value={loading ? "…" : error && !crafts.length ? "—" : hiddenCount} icon={EyeOff} tone="neutral" selected={statusFilter === "hidden"} onClick={() => { setStatusFilter("hidden"); setPage(1); }} />
           </div>
 
           {/* TÌM KIẾM VÀ BỘ LỌC */}

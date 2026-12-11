@@ -51,9 +51,12 @@ const createOrRestoreArtisanProfile = async (user, session) => {
     profile.verificationStatus = approvedApplication ? "VERIFIED" : "DRAFT";
     profile.verifiedBy = approvedApplication ? access.grantedBy : null;
     profile.verifiedAt = approvedApplication ? access.grantedAt : null;
-    profile.isPublic = approvedApplication;
     profile.reviewNote = "";
     profile.correctionDeadline = null;
+    profile.pendingChanges = undefined;
+    profile.submittedAt = null;
+    profile.reviewedAt = null;
+    profile.reviewedBy = null;
 
     await profile.save({ session });
 
@@ -75,7 +78,6 @@ const createOrRestoreArtisanProfile = async (user, session) => {
     verifiedBy: fromApplication ? access.grantedBy : null,
     verifiedAt: fromApplication ? access.grantedAt : null,
 
-    isPublic: fromApplication,
   });
   // 8. Lưu hồ sơ trong cùng Transaction
   await newProfile.save({ session });
@@ -93,7 +95,7 @@ const rejectOverdueArtisanChanges = async () => {
         verificationStatus: "CHANGES_REQUESTED",
         correctionDeadline: { $lte: now },
       },
-      { $set: { verificationStatus: "REJECTED", reviewNote: reason, reviewedAt: now, reviewedBy: null, isPublic: false } },
+      { $set: { verificationStatus: "REJECTED", reviewNote: reason, reviewedAt: now, reviewedBy: null } },
     ),
     Artisan.updateMany(
       { "pendingChanges.status": "CHANGES_REQUESTED", "pendingChanges.correctionDeadline": { $lte: now } },
@@ -120,13 +122,12 @@ const suspendArtisanProfile = async (userId, session) => {
   // 1. Kiểm tra Transaction
   requireTransaction(session);
 
-  // 2. Đình chỉ và ẩn hồ sơ
+  // 2. Đánh dấu hồ sơ đã bị thu hồi quyền nghệ nhân
   return Artisan.findOneAndUpdate(
     { userId },
     {
       $set: {
         verificationStatus: "SUSPENDED",
-        isPublic: false,
       },
     },
     {

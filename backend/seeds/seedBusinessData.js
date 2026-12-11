@@ -10,6 +10,7 @@ const users = require("./data/users");
 const contacts = require("./data/contacts");
 
 const seedByKey = require("./helpers/seedByKey");
+const seedArtisans = require("./seedArtisans");
 
 // I. SEED TÀI KHOẢN
 const seedUsers = async () => {
@@ -96,6 +97,9 @@ const seedBusinessData = async () => {
 
   // 2. Seed liên hệ
   await seedContacts(adminId);
+
+  // 3. Seed tài khoản và hồ sơ nghệ nhân mẫu
+  await seedArtisans(adminId);
 };
 
 module.exports = seedBusinessData;

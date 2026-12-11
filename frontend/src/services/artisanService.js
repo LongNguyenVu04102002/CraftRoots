@@ -10,15 +10,15 @@ export const updateMyArtisanProfile = async (values) => {
   return response.data.data.profile;
 };
 
-export const getAdminArtisanProfiles = async (params = {}) => {
-  const response = await api.get("/admin/artisans", { params, requiresAuth: true });
+export const getAdminArtisanProfiles = async (params = {}, { signal } = {}) => {
+  const response = await api.get("/admin/artisans", { params, requiresAuth: true, signal });
   return response.data.data;
 };
 
-export const reviewAdminArtisanProfile = async (userId, decision, reviewNote = "") => {
+export const reviewAdminArtisanProfile = async (userId, decision, reviewNote = "", expectedUpdatedAt) => {
   const response = await api.patch(
     `/admin/artisans/${userId}/review`,
-    { decision, reviewNote },
+    { decision, reviewNote, expectedUpdatedAt },
     { requiresAuth: true },
   );
   return response.data.data.profile;

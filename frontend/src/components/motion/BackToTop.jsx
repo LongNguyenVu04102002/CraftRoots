@@ -3,14 +3,27 @@ import { ArrowUp } from "lucide-react";
 import "../../styles/navigation-motion.css";
 
 const SHOW_AFTER = 480;
+
+// Chỉ kiểm tra vùng nội dung chính, không cuộn sidebar, bảng hay modal.
+function getContentElement(admin) {
+  return document.querySelector(admin ? ".admin-main" : ".main-content");
+}
+function getContentScroller(element) {
+  if (!element || element.scrollHeight <= element.clientHeight) return null;
+  return /^(auto|scroll|overlay)$/.test(window.getComputedStyle(element).overflowY)
+    ? element : null;
+}
 export default function BackToTop({ admin = false }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
+    const content = getContentElement(admin);
     let frame = 0;
     let lastVisible;
     function update() {
       frame = 0;
-      const next = window.scrollY > SHOW_AFTER;
+      const rootTop = document.scrollingElement?.scrollTop ?? window.scrollY;
+      const contentTop = getContentScroller(content)?.scrollTop ?? 0;
+      const next = Math.max(rootTop, contentTop) > SHOW_AFTER;
       if (lastVisible !== next) {
         lastVisible = next;
         setVisible(next);
@@ -22,15 +35,19 @@ export default function BackToTop({ admin = false }) {
     update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    content?.addEventListener("scroll", schedule, { passive: true });
     return () => {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      content?.removeEventListener("scroll", schedule);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [admin]);
   function goTop() {
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    window.scrollTo({ top: 0, behavior: reduce ? "instant" : "smooth" });
+    // Cuộn tức thì đến y = 0, không để animation smooth bị ngắt giữa chừng.
+    const content = getContentScroller(getContentElement(admin));
+    content?.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
   return (
     <button

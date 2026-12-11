@@ -65,6 +65,7 @@ export const villageService = {
       .get(admin ? "/admin/villages" : "/public/villages", {
         params: query,
         requiresAuth: admin,
+        signal: params.signal,
       })
       .then(unwrapList)
       .then((villages) => {
