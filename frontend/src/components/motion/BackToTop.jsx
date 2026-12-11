@@ -10,8 +10,11 @@ function getContentElement(admin) {
 }
 function getContentScroller(element) {
   if (!element || element.scrollHeight <= element.clientHeight) return null;
-  return /^(auto|scroll|overlay)$/.test(window.getComputedStyle(element).overflowY)
-    ? element : null;
+  return /^(auto|scroll|overlay)$/.test(
+    window.getComputedStyle(element).overflowY,
+  )
+    ? element
+    : null;
 }
 export default function BackToTop({ admin = false }) {
   const [visible, setVisible] = useState(false);
@@ -44,10 +47,16 @@ export default function BackToTop({ admin = false }) {
     };
   }, [admin]);
   function goTop() {
-    // Cuộn tức thì đến y = 0, không để animation smooth bị ngắt giữa chừng.
+    const reduced = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    )?.matches;
+
+    const behavior = reduced ? "instant" : "smooth";
+
     const content = getContentScroller(getContentElement(admin));
-    content?.scrollTo({ top: 0, behavior: "instant" });
-    window.scrollTo({ top: 0, behavior: "instant" });
+
+    content?.scrollTo({ top: 0, behavior });
+    window.scrollTo({ top: 0, behavior });
   }
   return (
     <button
