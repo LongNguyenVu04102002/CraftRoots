@@ -562,28 +562,28 @@ export default function ManageUsers() {
       {/* Bảng danh sách */}
       {!error && (
         <div className="admin-table-wrapper manage-users-table-wrapper" aria-busy={loading}>
-          <table className="admin-table manage-users-table">
-            <thead>
-              <tr>
-                <th>STT</th>
-                <th>Người dùng</th>
-                <th>Vai trò</th>
-                <th>Trạng thái</th>
-                <th>Ngày tạo</th>
-                <th>Action</th>
+          <table role="table" data-responsive-table="true" className="admin-table manage-users-table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">STT</th>
+                <th role="columnheader" scope="col">Người dùng</th>
+                <th role="columnheader" scope="col">Vai trò</th>
+                <th role="columnheader" scope="col">Trạng thái</th>
+                <th role="columnheader" scope="col">Ngày tạo</th>
+                <th role="columnheader" scope="col">Action</th>
               </tr>
             </thead>
 
-            <tbody>
+            <tbody role="rowgroup">
               {users.map((user, index) => (
-                <tr key={user._id}>
+                <tr role="row" key={user._id}>
                   {/* 1. Số thứ tự */}
-                  <td>
+                  <td role="cell" data-label="STT">
                     {(pagination.page - 1) * pagination.limit + index + 1}
                   </td>
 
                   {/* 2. Avatar + Tên + Email */}
-                  <td>
+                  <td role="cell" data-label="Người dùng">
                     <div className="manage-users-person">
                       <div className="manage-users-avatar">
                         {user.avatarUrl ? (
@@ -607,7 +607,7 @@ export default function ManageUsers() {
                   </td>
 
                   {/* 3. Vai trò */}
-                  <td>
+                  <td role="cell" data-label="Vai trò">
                     <span
                       className={`manage-users-role role-${user.role?.toLowerCase() ?? "unknown"}`}
                     >
@@ -616,7 +616,7 @@ export default function ManageUsers() {
                   </td>
 
                   {/* 4. Trạng thái */}
-                  <td>
+                  <td role="cell" data-label="Trạng thái">
                     <span
                       className={`manage-users-status status-${user.accountStatus?.toLowerCase() ?? "unknown"}`}
                     >
@@ -626,12 +626,12 @@ export default function ManageUsers() {
                   </td>
 
                   {/* 5. Ngày tạo */}
-                  <td>
+                  <td role="cell" data-label="Ngày tạo">
                     {new Date(user.createdAt).toLocaleDateString("vi-VN")}
                   </td>
 
                   {/* 6. Dropdown Action — giao diện trước */}
-                  <td className="manage-users-action-cell">
+                  <td role="cell" data-label="Thao tác" data-mobile-wide="true" className="manage-users-action-cell">
                     <details
                       open={openActionId === user._id}
                       className="manage-users-action"
@@ -735,8 +735,8 @@ export default function ManageUsers() {
               ))}
 
               {users.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="admin-table-empty manage-users-empty">
+                <tr role="row">
+                  <td role="cell" colSpan={6} className="admin-table-empty manage-users-empty">
                     {loading
                       ? "Đang tải danh sách tài khoản..."
                       : "Không tìm thấy tài khoản nào"}

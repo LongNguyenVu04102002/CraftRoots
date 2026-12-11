@@ -160,7 +160,7 @@ export default function ManageRegions() {
       {error && <div role="alert" className="alert-error" style={{ marginBottom: 16 }}>{error}</div>}
       {showForm && <form onSubmit={saveRegion} className="form-card" style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h3 style={{ margin: 0 }}>{editingId ? 'Cập nhật vùng miền' : 'Thêm vùng miền'}</h3><button type="button" className="btn-icon" aria-label="Đóng biểu mẫu" onClick={closeForm}><X size={17} /></button></div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 14 }}>
+        <div className="cr-responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 14 }}>
           <input required maxLength={120} placeholder="Tên vùng miền *" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
           <input maxLength={160} placeholder="Slug (tự tạo nếu để trống)" value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value })} />
         </div>
@@ -169,12 +169,12 @@ export default function ManageRegions() {
       </form>}
 
       <div className="admin-table-wrapper admin-heritage-table-wrapper">
-        <table className="admin-table">
-          <thead><tr><th>Vùng miền</th><th>Slug</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-          <tbody>{visibleRegions.map((region) => <tr key={region._id} >
-            <td><strong>{region.name}</strong><div style={{ color: 'var(--text-muted)', fontSize: '.88rem', marginTop: 4 }}>{region.description || 'Chưa có mô tả'}</div></td>
-            <td>{region.slug}</td><td><span className={`admin-publication-badge ${region.isPublished ? "is-published" : ""}` }>{region.isPublished ? 'Đang công khai' : 'Đang ẩn'}</span></td>
-            <td><div style={{ display: 'flex', gap: 8 }}><button type="button" className="btn-outline" onClick={() => editRegion(region)}><Pencil size={14} /> Sửa</button><button type="button" className="btn-outline" onClick={() => togglePublished(region)}>{region.isPublished ? 'Ẩn' : 'Công khai'}</button><button type="button" className="btn-outline" style={{ color: '#c62828', borderColor: '#f5c2c7' }} onClick={() => deleteRegion(region)}><Trash2 size={14} /> Xóa</button></div></td>
+        <table role="table" data-responsive-table="true" className="admin-table">
+          <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Vùng miền</th><th role="columnheader" scope="col">Slug</th><th role="columnheader" scope="col">Trạng thái</th><th role="columnheader" scope="col">Thao tác</th></tr></thead>
+          <tbody role="rowgroup">{visibleRegions.map((region) => <tr role="row" key={region._id} >
+            <td role="cell" data-label="Vùng miền"><strong>{region.name}</strong><div style={{ color: 'var(--text-muted)', fontSize: '.88rem', marginTop: 4 }}>{region.description || 'Chưa có mô tả'}</div></td>
+            <td role="cell" data-label="Slug">{region.slug}</td><td role="cell" data-label="Trạng thái"><span className={`admin-publication-badge ${region.isPublished ? "is-published" : ""}` }>{region.isPublished ? 'Đang công khai' : 'Đang ẩn'}</span></td>
+            <td role="cell" data-label="Thao tác" data-mobile-wide="true"><div style={{ display: 'flex', gap: 8 }}><button type="button" className="btn-outline" onClick={() => editRegion(region)}><Pencil size={14} /> Sửa</button><button type="button" className="btn-outline" onClick={() => togglePublished(region)}>{region.isPublished ? 'Ẩn' : 'Công khai'}</button><button type="button" className="btn-outline" style={{ color: '#c62828', borderColor: '#f5c2c7' }} onClick={() => deleteRegion(region)}><Trash2 size={14} /> Xóa</button></div></td>
           </tr>)}</tbody>
         </table>
         {!loading && filteredRegions.length === 0 && <p style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>Không tìm thấy vùng miền.</p>}

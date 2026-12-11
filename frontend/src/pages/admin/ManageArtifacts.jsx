@@ -484,9 +484,9 @@ function ArtifactAdminList() {
         </div>
       </div>
       <div className="admin-table-wrapper admin-heritage-table-wrapper ar-table-wrap">
-        <table className="admin-table">
-          <thead>
-            <tr>
+        <table role="table" data-responsive-table="true" className="admin-table">
+          <thead role="rowgroup">
+            <tr role="row">
               {[
                 "Hình ảnh",
                 "Tên hiện vật",
@@ -495,18 +495,18 @@ function ArtifactAdminList() {
                 "Trạng thái",
                 "Thao tác",
               ].map((x) => (
-                <th scope="col" key={x}>
+                <th role="columnheader" scope="col" key={x}>
                   {x}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {filtered
               .slice((current - 1) * pageSize, current * pageSize)
               .map((x) => (
-                <tr key={x._id}>
-                  <td>
+                <tr role="row" key={x._id}>
+                  <td role="cell" data-label="Hình ảnh">
                     <ArtifactImage
                       image={x.images?.[0]}
                       alt={x.name}
@@ -514,15 +514,15 @@ function ArtifactAdminList() {
                     />
                     <small>{x.images?.length || 0} ảnh</small>
                   </td>
-                  <td>
+                  <td role="cell" data-label="Tên hiện vật">
                     <strong>{x.name}</strong>
                     <div className="ar-muted">
                       {x.artisanName || "Chưa rõ nghệ nhân"}
                     </div>
                   </td>
-                  <td>{x.craftName || "Nghề không còn tồn tại"}</td>
-                  <td>{x.villageId?.name || "—"}</td>
-                  <td>
+                  <td role="cell" data-label="Nghề thủ công">{x.craftName || "Nghề không còn tồn tại"}</td>
+                  <td role="cell" data-label="Làng nghề">{x.villageId?.name || "—"}</td>
+                  <td role="cell" data-label="Trạng thái">
                     <span
                       className={`admin-publication-badge ${x.isPublished && x.isVisiblePublicly !== false ? "is-published" : ""}`}
                     >
@@ -533,7 +533,7 @@ function ArtifactAdminList() {
                         : "Đã ẩn"}
                     </span>
                   </td>
-                  <td>
+                  <td role="cell" data-label="Thao tác" data-mobile-wide="true">
                     <div className="ar-row">
                       <button
                         type="button"

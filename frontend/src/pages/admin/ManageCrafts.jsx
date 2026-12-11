@@ -2118,33 +2118,33 @@ function CraftManagement({ mode, editingId }) {
           <div
             className="admin-table-wrapper admin-heritage-table-wrapper"
           >
-            <table className="admin-table"
+            <table role="table" data-responsive-table="true" className="admin-table"
             >
-              <thead>
-                <tr
+              <thead role="rowgroup">
+                <tr role="row"
                 >
-                  <th scope="col" style={{ width: 116 }}>
+                  <th role="columnheader" scope="col" style={{ width: 116 }}>
                     Hình ảnh
                   </th>
 
-                  <th>Tên nghề</th>
+                  <th role="columnheader" scope="col">Tên nghề</th>
 
-                  <th>Danh mục</th>
+                  <th role="columnheader" scope="col">Danh mục</th>
 
-                  <th>Số làng nghề</th>
+                  <th role="columnheader" scope="col">Số làng nghề</th>
 
-                  <th>Trạng thái</th>
+                  <th role="columnheader" scope="col">Trạng thái</th>
 
-                  <th>Thao tác</th>
+                  <th role="columnheader" scope="col">Thao tác</th>
                 </tr>
               </thead>
 
-              <tbody>
+              <tbody role="rowgroup">
                 {paginatedCrafts.map((craft) => (
-                  <tr
+                  <tr role="row"
                     key={craft._id}
                   >
-                    <td
+                    <td role="cell" data-label="Ảnh"
                       style={{ verticalAlign: "middle" }}
                     >
                       <div style={{ width: "var(--image-admin-width)" }}>
@@ -2187,13 +2187,13 @@ function CraftManagement({ mode, editingId }) {
                       </div>
                     </td>
 
-                    <td
+                    <td role="cell" data-label="Tên nghề"
                       style={{ fontWeight: 600 }}
                     >
                       {craft.name}
                     </td>
 
-                    <td>
+                    <td role="cell" data-label="Danh mục">
                       {(() => {
                         const directory = directoryById.get(
                           getDirectoryId(craft.directoryId),
@@ -2204,15 +2204,15 @@ function CraftManagement({ mode, editingId }) {
                       })()}
                     </td>
 
-                    <td>
+                    <td role="cell" data-label="Số làng nghề">
                       {craft.villageIds?.length || 0}
                     </td>
 
-                    <td>
+                    <td role="cell" data-label="Trạng thái">
                       <span className={`admin-publication-badge ${craft.isPublished ? "is-published" : ""}`}>{craft.isPublished ? "Đang công khai" : "Đang ẩn"}</span>
                     </td>
 
-                    <td>
+                    <td role="cell" data-label="Thao tác" data-mobile-wide="true">
                       <div
                         style={{
                           display: "flex",

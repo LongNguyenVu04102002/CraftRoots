@@ -365,26 +365,26 @@ export default function ManageContacts() {
 
       {/* 5. Bảng danh sách liên hệ */}
       <div className="admin-table-wrapper manage-contacts-table-wrapper" aria-busy={loading}>
-        <table className="admin-table manage-contacts-table">
-          <thead>
-            <tr>
-              <th>STT</th>
-              <th>Người gửi</th>
-              <th>Tiêu đề</th>
-              <th>Ngày gửi</th>
-              <th>Trạng thái</th>
-              <th>Thao tác</th>
+        <table role="table" data-responsive-table="true" className="admin-table manage-contacts-table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">STT</th>
+              <th role="columnheader" scope="col">Người gửi</th>
+              <th role="columnheader" scope="col">Tiêu đề</th>
+              <th role="columnheader" scope="col">Ngày gửi</th>
+              <th role="columnheader" scope="col">Trạng thái</th>
+              <th role="columnheader" scope="col">Thao tác</th>
             </tr>
           </thead>
 
-          <tbody>
+          <tbody role="rowgroup">
             {contacts.map((contact, index) => (
-              <tr key={contact._id}>
+              <tr role="row" key={contact._id}>
                 {/* Số thứ tự */}
-                <td>{(pagination.page - 1) * pagination.limit + index + 1}</td>
+                <td role="cell" data-label="STT">{(pagination.page - 1) * pagination.limit + index + 1}</td>
 
                 {/* Người gửi */}
-                <td>
+                <td role="cell" data-label="Người gửi">
                   <div className="manage-contacts-person">
                     <strong>{contact.fullName}</strong>
                     <span>{contact.email}</span>
@@ -392,13 +392,13 @@ export default function ManageContacts() {
                 </td>
 
                 {/* Tiêu đề */}
-                <td>{contact.subject || "Không có tiêu đề"}</td>
+                <td role="cell" data-label="Tiêu đề">{contact.subject || "Không có tiêu đề"}</td>
 
                 {/* Ngày gửi */}
-                <td>{formatDate(contact.createdAt)}</td>
+                <td role="cell" data-label="Ngày gửi">{formatDate(contact.createdAt)}</td>
 
                 {/* Trạng thái */}
-                <td>
+                <td role="cell" data-label="Trạng thái">
                   <span
                     className={`manage-contacts-badge ${contact.status.toLowerCase()}`}
                   >
@@ -406,7 +406,7 @@ export default function ManageContacts() {
                   </span>
                 </td>
                 {/* Xem chi tiết liên hệ */}
-                <td>
+                <td role="cell" data-label="Thao tác" data-mobile-wide="true">
                   <button
                     type="button"
                     className="manage-contacts-view"
@@ -422,8 +422,8 @@ export default function ManageContacts() {
 
             {/* Khi chưa có dữ liệu */}
             {contacts.length === 0 && (
-              <tr>
-                <td colSpan={6} className="admin-table-empty manage-contacts-empty">
+              <tr role="row">
+                <td role="cell" colSpan={6} className="admin-table-empty manage-contacts-empty">
                   {loading
                     ? "Đang tải danh sách liên hệ..."
                     : error

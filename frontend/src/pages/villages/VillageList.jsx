@@ -1,3 +1,4 @@
+import ResponsiveFilter from "../../components/responsive/ResponsiveFilter";
 // TRANG DANH SÁCH LÀNG NGHỀ
 // Hiển thị, tìm kiếm và lọc các làng nghề công khai.
 import { useEffect, useState } from "react";
@@ -201,6 +202,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
       </div>
       <div className="container heritage-list-content">
         {/* Bộ lọc giữ nguyên dữ liệu và nghiệp vụ */}
+        <ResponsiveFilter active={Boolean(regionId || province || commune)}>
         <div
           className="filter-bar heritage-village-filters"
           style={{ flexWrap: "wrap" }}
@@ -272,6 +274,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
             </button>
           )}
         </div>
+        </ResponsiveFilter>
 
         {loading ? (
           <SkeletonCardGrid

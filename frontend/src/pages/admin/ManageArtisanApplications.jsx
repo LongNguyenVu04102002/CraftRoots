@@ -436,31 +436,31 @@ export default function ManageArtisanApplications() {
           className="admin-table-wrapper manage-applications-table-wrapper"
           aria-busy={loading}
         >
-          <table className="admin-table manage-applications-table">
-            <thead>
-              <tr>
-                <th>STT</th>
-                <th>Người đăng ký</th>
-                <th>Kinh nghiệm</th>
-                <th>Ngày gửi đơn</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
+          <table role="table" data-responsive-table="true" className="admin-table manage-applications-table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">STT</th>
+                <th role="columnheader" scope="col">Người đăng ký</th>
+                <th role="columnheader" scope="col">Kinh nghiệm</th>
+                <th role="columnheader" scope="col">Ngày gửi đơn</th>
+                <th role="columnheader" scope="col">Trạng thái</th>
+                <th role="columnheader" scope="col">Thao tác</th>
               </tr>
             </thead>
 
-            <tbody>
+            <tbody role="rowgroup">
               {applications.map((user, index) => {
                 const application = user.artisanApplication;
 
                 return (
-                  <tr key={user._id}>
+                  <tr role="row" key={user._id}>
                     {/* 1. Số thứ tự */}
-                    <td>
+                    <td role="cell" data-label="STT">
                       {(pagination.page - 1) * pagination.limit + index + 1}
                     </td>
 
                     {/* 2. Thông tin người đăng ký */}
-                    <td>
+                    <td role="cell" data-label="Người đăng ký">
                       <div className="manage-applications-person">
                         <div className="manage-applications-avatar">
                           {user.avatarUrl ? (
@@ -484,17 +484,17 @@ export default function ManageArtisanApplications() {
                     </td>
 
                     {/* 3. Kinh nghiệm */}
-                    <td>
+                    <td role="cell" data-label="Kinh nghiệm">
                       {application?.experienceYears != null
                         ? `${application.experienceYears} năm`
                         : "Chưa cập nhật"}
                     </td>
 
                     {/* 4. Ngày gửi đơn */}
-                    <td>{formatDate(application?.submittedAt)}</td>
+                    <td role="cell" data-label="Ngày gửi đơn">{formatDate(application?.submittedAt)}</td>
 
                     {/* 5. Trạng thái đơn */}
-                    <td>
+                    <td role="cell" data-label="Trạng thái">
                       <span
                         className={`manage-applications-badge ${
                           application?.status?.toLowerCase() ?? "unknown"
@@ -505,7 +505,7 @@ export default function ManageArtisanApplications() {
                     </td>
 
                     {/* 6. Xem hồ sơ */}
-                    <td>
+                    <td role="cell" data-label="Thao tác" data-mobile-wide="true">
                       <button
                         type="button"
                         className="manage-applications-view"
@@ -522,8 +522,8 @@ export default function ManageArtisanApplications() {
 
               {/* Chưa có dữ liệu */}
               {applications.length === 0 && (
-                <tr>
-                  <td
+                <tr role="row">
+                  <td role="cell"
                     colSpan={6}
                     className="admin-table-empty manage-applications-empty"
                   >

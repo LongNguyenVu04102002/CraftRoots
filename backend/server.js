@@ -53,7 +53,10 @@ const adminArtisanApplicationRoutes = require("./routes/adminArtisanApplicationR
 app.use("/api/admin/artisan-applications", adminArtisanApplicationRoutes);
 
 // 5.1 HỒ SƠ NGHỆ NHÂN
-const { artisanRouter, adminRouter: adminArtisanRouter } = require("./routes/artisanRoutes");
+const {
+  artisanRouter,
+  adminRouter: adminArtisanRouter,
+} = require("./routes/artisanRoutes");
 app.use("/api/artisan", artisanRouter);
 app.use("/api/admin/artisans", adminArtisanRouter);
 

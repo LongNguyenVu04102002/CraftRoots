@@ -1,3 +1,4 @@
+import ResponsiveFilter from "../../components/responsive/ResponsiveFilter";
 // TRANG DANH SÁCH NGHỀ THỦ CÔNG CÔNG KHAI
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -610,6 +611,7 @@ export default function CraftList({ craftPath = "/crafts" }) {
               </button>
             ))}
           </div>
+        <ResponsiveFilter active={hasFilters}>
           <div className="cr-toolbar">
             <span className="cr-filter-label">
               <SlidersHorizontal size={18} aria-hidden="true" /> Bộ lọc
@@ -677,6 +679,7 @@ export default function CraftList({ craftPath = "/crafts" }) {
               </button>
             )}
           </div>
+        </ResponsiveFilter>
           {filterChips.length > 0 && (
             <div className="cr-active-filters" aria-label="Bộ lọc đang áp dụng">
               <span>Đang lọc:</span>

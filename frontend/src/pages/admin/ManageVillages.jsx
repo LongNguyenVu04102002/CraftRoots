@@ -780,25 +780,25 @@ export default function ManageVillages() {
         </button>
       </div>
       <div className="admin-table-wrapper admin-heritage-table-wrapper">
-        <table className="admin-table"
+        <table role="table" data-responsive-table="true" className="admin-table"
         >
-          <thead>
-            <tr
+          <thead role="rowgroup">
+            <tr role="row"
             >
-              <th>Ảnh</th>
-              <th>Tên làng nghề</th>
-              <th>Tỉnh/Thành - Xã/Phường</th>
-              <th>Vùng miền</th>
-              <th>Trạng thái</th>
-              <th>Thao tác</th>
+              <th role="columnheader" scope="col">Ảnh</th>
+              <th role="columnheader" scope="col">Tên làng nghề</th>
+              <th role="columnheader" scope="col">Tỉnh/Thành - Xã/Phường</th>
+              <th role="columnheader" scope="col">Vùng miền</th>
+              <th role="columnheader" scope="col">Trạng thái</th>
+              <th role="columnheader" scope="col">Thao tác</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {visibleVillages.map((village) => (
-              <tr
+              <tr role="row"
                 key={village._id}
               >
-                <td>
+                <td role="cell" data-label="Ảnh">
                   {village.mainImage ? (
                     <img
                       src={village.thumbnail}
@@ -816,21 +816,21 @@ export default function ManageVillages() {
                     "—"
                   )}
                 </td>
-                <td style={{ fontWeight: 600 }}>
+                <td role="cell" data-label="Tên làng nghề" style={{ fontWeight: 600 }}>
                   {village.name}
                 </td>
-                <td>
+                <td role="cell" data-label="Tỉnh/Thành - Xã/Phường">
                   {[village.province, village.commune]
                     .filter(Boolean)
                     .join(" — ") || "—"}
                 </td>
-                <td>
+                <td role="cell" data-label="Vùng miền">
                   {village.regionId?.name || "—"}
                 </td>
-                <td>
+                <td role="cell" data-label="Trạng thái">
                   <span className={`admin-publication-badge ${village.isPublished ? "is-published" : ""}` }>{village.isPublished ? "Đang công khai" : "Đang ẩn"}</span>
                 </td>
-                <td>
+                <td role="cell" data-label="Thao tác" data-mobile-wide="true">
                   <div style={{ display: "flex", gap: 8 }}>
                     <button
                       type="button"

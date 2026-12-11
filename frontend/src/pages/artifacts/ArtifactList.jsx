@@ -1,3 +1,4 @@
+import ResponsiveFilter from "../../components/responsive/ResponsiveFilter";
 // DANH SÁCH HIỆN VẬT
 // Chức năng này do thành viên khác phụ trách. Chưa có code.
 
@@ -310,6 +311,7 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
       <div className="container heritage-list-content">
         <ErrorNotice message={error} onRetry={load} />
         <div className="form-card ar-panel">
+        <ResponsiveFilter active={Boolean(craftId || villageId || material)}>
           <div className="ar-grid">
             <label className="ar-field">
               Nghề thủ công
@@ -370,6 +372,7 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
               </select>
             </label>
           </div>
+        </ResponsiveFilter>
           <div
             className="ar-row"
             style={{ marginTop: 12, justifyContent: "space-between" }}
