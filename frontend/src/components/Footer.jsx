@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getPortalNavigation } from '../utils/portalNavigation';
 import { FOOTER_SCROLL_STATE } from './motion/NavigationScroll';
-import { ASSETS_IMAGES } from '../assets/images';
+import footerLogo from '../assets/images/Logo_footer_dark.png';
+import './Footer.css';
 
 export default function Footer() {
   const { user, checkingAuth, authError } = useAuth();
@@ -16,7 +17,7 @@ export default function Footer() {
         <div className="footer-brand-col">
           <Link state={FOOTER_SCROLL_STATE} to={homePath} className="footer-logo-badge" aria-label="CraftRoots Trang chủ">
             <img
-              src={ASSETS_IMAGES.logo}
+              src={footerLogo}
               alt="CraftRoots - Tinh hoa đất trời Việt"
               className="footer-logo-img"
             />

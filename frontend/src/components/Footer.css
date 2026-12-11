@@ -1,0 +1,57 @@
+/* Footer — phiên bản di sản cao cấp. Chỉ thay đổi giao diện. */
+.footer .footer-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  margin: 0 0 16px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  box-shadow: none;
+}
+
+.footer .footer-logo-img {
+  display: block;
+  width: 300px;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  object-fit: contain;
+  mix-blend-mode: normal;
+  filter: none;
+  box-shadow: none;
+}
+
+.footer .footer-heading {
+  position: relative;
+  color: #e9c779;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.footer .footer-heading::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 36px;
+  height: 2px;
+  border-radius: 1px;
+  background: #dbb66a;
+  pointer-events: none;
+}
+
+.footer .footer-logo-badge:focus-visible,
+.footer .footer-links a:focus-visible {
+  outline: 2px solid #dbb66a;
+  outline-offset: 4px;
+}
+
+@media (max-width: 480px) {
+  .footer .footer-logo-img {
+    width: 270px;
+  }
+}
