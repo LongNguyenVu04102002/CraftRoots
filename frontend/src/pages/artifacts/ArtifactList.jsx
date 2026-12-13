@@ -1,7 +1,4 @@
 import ResponsiveFilter from "../../components/responsive/ResponsiveFilter";
-// DANH SÁCH HIỆN VẬT
-// Chức năng này do thành viên khác phụ trách. Chưa có code.
-
 // DANH SÁCH HIỆN VẬT CÔNG KHAI
 import {
   useEffect,
@@ -31,236 +28,47 @@ import {
 } from "../../services/artifactService";
 import { craftService } from "../../services/craftService";
 import { villageService } from "../../services/villageService";
-// CSS riêng theo cách tổ chức của CraftList/CraftDetail; không sửa index.css.
-const artifactStyles = `
-.ar-page { --ar-accent: var(--primary, #a84b2b); --ar-border: var(--border, #e5d5c5); --ar-muted: var(--text-muted, #786557); color: var(--text-dark, #261810); }
-.ar-page *, .ar-page *::before, .ar-page *::after { box-sizing: border-box; }
-.ar-page h1, .ar-page h2, .ar-page h3, .ar-page h4 { margin: 0; }
-.ar-page p { overflow-wrap: anywhere; }
-.ar-page .ar-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
-.ar-page .ar-muted { color: var(--ar-muted); font-size: 14px; }
-.ar-page .ar-heading p { margin: 7px 0 0; }
-.ar-page .ar-panel { display: block; background: var(--card-bg, #fff); border: 1px solid var(--ar-border); border-radius: 16px; padding: 18px; margin-bottom: 18px; min-width: 0; }
-.ar-page .ar-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.ar-page .ar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px),1fr)); gap: 14px; align-items: start; }
-.ar-page .ar-field { display: grid; gap: 6px; min-width: 0; font-weight: 600; font-size: 14px; }
-.ar-page .ar-field select { width: 100%; min-width: 0; max-width: 100%; min-height: 43px; padding: 0 32px 0 13px; border: 1px solid var(--ar-border); border-radius: 9px; background: #faf7f3; color: inherit; font: inherit; font-weight: 400; text-overflow: ellipsis; }
-.ar-page .ar-field textarea { resize: vertical; line-height: 1.55; }
-.ar-page .ar-search { display: flex; gap: 9px; align-items: center; background: var(--card-bg, #fff); border: 1px solid var(--ar-border); border-radius: 999px; padding: 3px 15px; margin: 12px 0 18px; min-width: 0; }
-.ar-page .ar-search input { flex: 1 1 0; width: 0; min-width: 0; height: 44px; padding: 0; border: 0; background: transparent; outline: none; font: inherit; color: inherit; }
-.ar-page .ar-search > svg, .ar-page .ar-search > button { flex-shrink: 0; }
-.ar-page .ar-search:focus-within { outline: 2px solid var(--ar-accent); outline-offset: 2px; }
-.ar-page .ar-error { border: 1px solid #efb9b4; border-radius: 10px; color: #a1261c; background: #fff4f2; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.ar-page .ar-image { position: relative; aspect-ratio: 4/3; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: #efe6da; }
-.ar-page .ar-image img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; display: block; object-position: center; }
-.ar-page .ar-no-image { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: #92765e; padding: 6px; text-align: center; }
-.ar-page .ar-empty { text-align: center; color: var(--ar-muted); padding: 28px 12px; }
-.ar-page .ar-gallery { grid-template-columns: repeat(auto-fill,minmax(min(100%,310px),1fr)); }
-.ar-page .ar-card { display: flex; flex-direction: column; color: inherit; text-decoration: none; min-width: 0; }
-.ar-page .ar-card .ar-image {
-  border-radius: 0;
-  width: 100%;
-  height: auto;
-  aspect-ratio: var(--image-ratio-card);
-  background: var(--image-bg);
-}
-.ar-page .ar-card-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ar-page .ar-card-body > .ar-link:last-child { margin-top:auto; padding-top: 10px; }
-.ar-page .ar-card-body p { margin: 0; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ar-page .ar-link { color: var(--ar-accent); font-size: 14px; font-weight: 600; text-decoration: none; }
-.ar-page fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.ar-page button:disabled { cursor: not-allowed; opacity: .6; }
-.ar-page button:focus-visible, .ar-page a:focus-visible, .ar-page select:focus-visible { outline: 2px solid var(--ar-accent); outline-offset: 3px; }
-@media(prefers-reduced-motion:reduce){ .ar-page .ar-card { transition:none; } }
-.ar-page .ar-tag {display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #e5d5c5;border-radius:999px;background:#f7f1ea;color:#78452b;font:inherit;font-size:13px;text-decoration:none;cursor:pointer;max-width:100%;overflow-wrap:anywhere;}
-.ar-page .ar-tag:hover,.ar-page .ar-tag:focus-visible {background:#eadbc9;border-color:#a64b2a;color:#633c27;}
+import "./ArtifactList.css";
 
-/* DROPDOWN BỘ LỌC CÓ TÌM KIẾM */
-
-.ar-page .ar-picker {
-    position: relative;
-    width: 100%;
-    min-width: 0;
-}
-
-.ar-page .ar-picker-trigger {
-    width: 100%;
-    min-width: 0;
-    height: 43px;
-    padding: 0 13px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    border: 1px solid #e0c9ac;
-    border-radius: 9px;
-    background: #faf7f3;
-    color: inherit;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 400;
-    text-align: left;
-    cursor: pointer;
-}
-
-.ar-page .ar-picker-trigger span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.ar-page .ar-picker-trigger svg {
-    flex-shrink: 0;
-    transition: transform .2s ease;
-}
-
-.ar-page .ar-picker-trigger[aria-expanded="true"] {
-    border-color: var(--ar-accent);
-    box-shadow: 0 0 0 2px #a64b2a15;
-}
-
-.ar-page .ar-picker-trigger[aria-expanded="true"] svg {
-    transform: rotate(180deg);
-}
-
-/* Đảm bảo dropdown nằm trên danh sách hiện vật */
-.ar-page .ar-panel:has(.ar-picker-menu) {
-    position: relative;
-    z-index: 20;
-    overflow: visible;
-}
-
-.ar-page .ar-picker-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    right: 0;
-    z-index: 50;
-    padding: 8px;
-    border: 1px solid #e0c9ac;
-    border-radius: 10px;
-    background: #fffdf9;
-    box-shadow: 0 8px 24px rgba(50, 30, 10, .12);
-}
-
-/* Ô tìm kiếm bên trong dropdown */
-.ar-page .ar-picker-search {
-    width: 100%;
-    min-width: 0;
-    height: 38px;
-    padding: 8px 12px;
-    margin-bottom: 6px;
-    border: 1px solid var(--ar-border);
-    border-radius: 7px;
-    background: #fff;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 400;
-    color: inherit;
-}
-
-.ar-page .ar-picker-search:focus {
-    outline: 2px solid #a64b2a25;
-    border-color: var(--ar-accent);
-}
-
-/* Giới hạn chiều cao danh sách */
-.ar-page .ar-picker-options {
-    max-height: 180px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #d4bfa5 transparent;
-}
-
-/* Từng lựa chọn */
-.ar-page .ar-picker-option {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 9px 10px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 400;
-    text-align: left;
-    cursor: pointer;
-}
-
-.ar-page .ar-picker-option span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.ar-page .ar-picker-option svg {
-    flex-shrink: 0;
-}
-
-.ar-page .ar-picker-option:hover,
-.ar-page .ar-picker-option:focus-visible {
-    background: #f7ede0;
-}
-
-.ar-page .ar-picker-option[aria-pressed="true"] {
-    background: #f1e2cf;
-    color: var(--ar-accent);
-    font-weight: 600;
-}
-
-.ar-page .ar-picker-empty {
-    padding: 15px 8px;
-    text-align: center;
-    color: var(--ar-muted);
-    font-size: 13px;
-    font-weight: 400;
-}
-`;
 // Các hàm và component nhỏ chỉ sử dụng trong trang này.
 const idOf = (value) => String(value?._id ?? value ?? "");
 const errorText = (
-  error,
-  fallback = "Không thể tải dữ liệu. Vui lòng thử lại.",
+    error,
+    fallback = "Không thể tải dữ liệu. Vui lòng thử lại.",
 ) => error?.response?.data?.message || error?.message || fallback;
 const fold = (value) =>
-  String(value ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/đ/g, "d")
-    .trim()
-    .replace(/\s+/g, " ");
+    String(value ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/đ/g, "d")
+        .trim()
+        .replace(/\s+/g, " ");
 const matchesMaterial = (values, selected) =>
-  !fold(selected) ||
-  (Array.isArray(values) &&
-    values.some(
-      (value) => typeof value === "string" && fold(value) === fold(selected),
-    ));
+    !fold(selected) ||
+    (Array.isArray(values) &&
+        values.some(
+            (value) => typeof value === "string" && fold(value) === fold(selected),
+        ));
 const matchesArtifact = (
-  item,
-  { q = "", craftId = "", villageId = "", material = "" } = {},
+    item,
+    { q = "", craftId = "", villageId = "", material = "" } = {},
 ) =>
-  fold(
-    [
-      item.name,
-      item.craftName,
-      item.artisanName,
-      item.villageId?.name,
-      item.description,
-      ...(Array.isArray(item.materials) ? item.materials : []),
-    ]
-      .filter(Boolean)
-      .join(" "),
-  ).includes(fold(q)) &&
-  (!craftId || idOf(item.craftId) === craftId) &&
-  (!villageId || idOf(item.villageId) === villageId) &&
-  matchesMaterial(item.materials, material);
+    fold(
+        [
+          item.name,
+          item.craftName,
+          item.artisanName,
+          item.villageId?.name,
+          item.description,
+          ...(Array.isArray(item.materials) ? item.materials : []),
+        ]
+            .filter(Boolean)
+            .join(" "),
+    ).includes(fold(q)) &&
+    (!craftId || idOf(item.craftId) === craftId) &&
+    (!villageId || idOf(item.villageId) === villageId) &&
+    matchesMaterial(item.materials, material);
 function ArtifactImage({ image, alt, className = "" }) {
   const [url, setUrl] = useState("");
   const [broken, setBroken] = useState(false);
@@ -275,33 +83,33 @@ function ArtifactImage({ image, alt, className = "" }) {
     return () => URL.revokeObjectURL(preview);
   }, [image]);
   return (
-    <div className={`ar-image ${className}`}>
-      {url && !broken ? (
-        <img
-          src={url}
-          alt={alt || "Hiện vật thủ công"}
-          onError={() => setBroken(true)}
-          loading="lazy"
-        />
-      ) : (
-        <span className="ar-no-image">
+      <div className={`ar-image ${className}`}>
+        {url && !broken ? (
+            <img
+                src={url}
+                alt={alt || "Hiện vật thủ công"}
+                onError={() => setBroken(true)}
+                loading="lazy"
+            />
+        ) : (
+            <span className="ar-no-image">
           <ImageOff size={26} aria-hidden="true" />
           Chưa có ảnh
         </span>
-      )}
-    </div>
+        )}
+      </div>
   );
 }
 function ErrorNotice({ message, onRetry }) {
   return message ? (
-    <div className="ar-error" role="alert">
-      {message}
-      {onRetry && (
-        <button className="btn-outline" type="button" onClick={onRetry}>
-          Thử lại
-        </button>
-      )}
-    </div>
+      <div className="ar-error" role="alert">
+        {message}
+        {onRetry && (
+            <button className="btn-outline" type="button" onClick={onRetry}>
+              Thử lại
+            </button>
+        )}
+      </div>
   ) : null;
 }
 
@@ -624,7 +432,7 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
     setSearchInput("");
     const next = new URLSearchParams(params);
     ["q", "craftId", "villageId", "material", "page"].forEach((key) =>
-      next.delete(key),
+        next.delete(key),
     );
     setParams(next);
   };
@@ -656,9 +464,9 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
     ).values(),
   ].sort((a, b) => a.localeCompare(b, "vi"));
   const materialOption =
-    materials.find((x) => fold(x) === fold(material)) || material;
+      materials.find((x) => fold(x) === fold(material)) || material;
   const filtered = items.filter((x) =>
-    matchesArtifact(x, { q, craftId, villageId, material }),
+      matchesArtifact(x, { q, craftId, villageId, material }),
   );
 
   // Lấy thông tin nghề đang được chọn
@@ -712,260 +520,236 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
         "Hiện tại hệ thống chưa có hiện vật nào được công khai.";
   }
   const current = Math.min(
-    page,
-    Math.max(1, Math.ceil(filtered.length / pageSize)),
+      page,
+      Math.max(1, Math.ceil(filtered.length / pageSize)),
   );
   return (
-    <div className="heritage-list-page ar-page">
-      <style>{artifactStyles}</style>
-      <div className="heritage-list-hero">
-        <div className="container heritage-list-hero-inner">
-          <div className="ar-heading">
-            <div>
+      <div className="heritage-list-page ar-page ar-list-page">
+        <div className="heritage-list-hero">
+          <div className="container heritage-list-hero-inner">
+            <div className="ar-heading">
+              <div>
               <span className="heritage-eyebrow">
                 Không gian trưng bày di sản
               </span>
-              <h1>
-                Khám phá <span className="heritage-title-accent">hiện vật</span>{" "}
-                & tác phẩm thủ công
-              </h1>
-              <p className="ar-muted">
-                Tìm hiểu câu chuyện, chất liệu và giá trị văn hóa đằng sau từng
-                hiện vật.
-              </p>
+                <h1>
+                  Khám phá <span className="heritage-title-accent">hiện vật</span>{" "}
+                  & tác phẩm thủ công
+                </h1>
+                <p className="ar-muted">
+                  Tìm hiểu câu chuyện, chất liệu và giá trị văn hóa đằng sau từng
+                  hiện vật.
+                </p>
+              </div>
             </div>
+            <label className="ar-search">
+              <Search size={20} color="#a64b2a" />
+              <input
+                  aria-label="Tìm hiện vật"
+                  disabled={loading}
+                  placeholder="Bạn muốn khám phá hiện vật gì?"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  onCompositionStart={() => setIsComposing(true)}
+                  onCompositionEnd={(e) => {
+                    setSearchInput(e.currentTarget.value);
+                    setIsComposing(false);
+                  }}
+              />
+              {q && (
+                  <button
+                      type="button"
+                      className="btn-outline"
+                      aria-label="Xóa từ khóa"
+                      disabled={loading}
+                      onClick={() => setSearchInput("")}
+                  >
+                    <X size={16} />
+                  </button>
+              )}
+            </label>
           </div>
-          <label className="ar-search" style={{ maxWidth: 680 }}>
-            <Search size={20} color="#a64b2a" />
-            <input
-              aria-label="Tìm hiện vật"
-              disabled={loading}
-              placeholder="Bạn muốn khám phá hiện vật gì?"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onCompositionStart={() => setIsComposing(true)}
-              onCompositionEnd={(e) => {
-                setSearchInput(e.currentTarget.value);
-                setIsComposing(false);
-              }}
-            />
-            {q && (
-              <button
-                type="button"
-                className="btn-outline"
-                aria-label="Xóa từ khóa"
-                disabled={loading}
-                onClick={() => setSearchInput("")}
-              >
-                <X size={16} />
-              </button>
-            )}
-          </label>
         </div>
-      </div>
-      <div className="container heritage-list-content">
-        <ErrorNotice message={error} onRetry={load} />
-        <div className="form-card ar-panel">
-          <ResponsiveFilter
-              active={Boolean(craftId || villageId || material)}
-          >
-            <div className="ar-grid">
+        <div className="container heritage-list-content">
+          <ErrorNotice message={error} onRetry={load} />
+          <div className="form-card ar-panel">
+            <ResponsiveFilter
+                active={Boolean(craftId || villageId || material)}
+            >
+              <div className="ar-grid">
 
-              {/* BỘ LỌC NGHỀ THỦ CÔNG */}
-              <SearchableFilter
-                  label="Nghề thủ công"
-                  placeholder="Tất cả nghề"
-                  value={craftId}
-                  disabled={loading}
-                  fallbackLabel="Nghề đã chọn"
-                  options={crafts.map((item) => ({
-                    value: idOf(item._id),
-                    label: item.name
-                  }))}
-                  onChange={(value) =>
-                      change("craftId", value)
-                  }
-              />
+                {/* BỘ LỌC NGHỀ THỦ CÔNG */}
+                <SearchableFilter
+                    label="Nghề thủ công"
+                    placeholder="Tất cả nghề"
+                    value={craftId}
+                    disabled={loading}
+                    fallbackLabel="Nghề đã chọn"
+                    options={crafts.map((item) => ({
+                      value: idOf(item._id),
+                      label: item.name
+                    }))}
+                    onChange={(value) =>
+                        change("craftId", value)
+                    }
+                />
 
-              {/* BỘ LỌC LÀNG NGHỀ */}
-              <SearchableFilter
-                  label="Làng nghề"
-                  placeholder="Tất cả làng nghề"
-                  value={villageId}
-                  disabled={loading}
-                  fallbackLabel="Làng nghề đã chọn"
-                  options={villages.map((item) => ({
-                    value: idOf(item._id),
-                    label: item.name
-                  }))}
-                  onChange={(value) =>
-                      change("villageId", value)
-                  }
-              />
+                {/* BỘ LỌC LÀNG NGHỀ */}
+                <SearchableFilter
+                    label="Làng nghề"
+                    placeholder="Tất cả làng nghề"
+                    value={villageId}
+                    disabled={loading}
+                    fallbackLabel="Làng nghề đã chọn"
+                    options={villages.map((item) => ({
+                      value: idOf(item._id),
+                      label: item.name
+                    }))}
+                    onChange={(value) =>
+                        change("villageId", value)
+                    }
+                />
 
-              {/* BỘ LỌC NGUYÊN LIỆU */}
-              <SearchableFilter
-                  label="Nguyên liệu"
-                  placeholder="Tất cả nguyên liệu"
-                  value={materialOption}
-                  disabled={loading}
-                  fallbackLabel={material}
-                  options={materials.map((item) => ({
-                    value: item,
-                    label: item
-                  }))}
-                  onChange={(value) =>
-                      change("material", value)
-                  }
-              />
+                {/* BỘ LỌC NGUYÊN LIỆU */}
+                <SearchableFilter
+                    label="Nguyên liệu"
+                    placeholder="Tất cả nguyên liệu"
+                    value={materialOption}
+                    disabled={loading}
+                    fallbackLabel={material}
+                    options={materials.map((item) => ({
+                      value: item,
+                      label: item
+                    }))}
+                    onChange={(value) =>
+                        change("material", value)
+                    }
+                />
 
-            </div>
-          </ResponsiveFilter>
-          <div
-            className="ar-row"
-            style={{ marginTop: 12, justifyContent: "space-between" }}
-          >
+              </div>
+            </ResponsiveFilter>
+            <div
+                className="ar-row ar-filter-summary"
+            >
             <span className="ar-muted heritage-result-count" aria-live="polite">
               {loading
-                ? "Đang tải dữ liệu..."
-                : `Tìm thấy ${filtered.length} hiện vật`}
+                  ? "Đang tải dữ liệu..."
+                  : `Tìm thấy ${filtered.length} hiện vật`}
             </span>
-            <button
-              type="button"
-              className="btn-outline"
-              disabled={loading || (!q && !craftId && !villageId && !material)}
-              onClick={reset}
-            >
-              <RotateCcw size={14} /> Xóa bộ lọc
-            </button>
-          </div>
-          {material && (
-            <div className="ar-row" style={{ marginTop: 12 }}>
               <button
-                type="button"
-                className="ar-tag"
-                disabled={loading}
-                onClick={() => change("material", "")}
+                  type="button"
+                  className="btn-outline"
+                  disabled={loading || (!q && !craftId && !villageId && !material)}
+                  onClick={reset}
               >
-                Nguyên liệu: {material} <X size={14} />
+                <RotateCcw size={14} /> Xóa bộ lọc
               </button>
             </div>
-          )}
-        </div>
-        {loading ? (
-          <SkeletonCardGrid count={6} label="Đang tải danh sách hiện vật..." />
-        ) : (
-          <>
-            <div
-              key={`${current}-${pageSize}`}
-              className="cards-grid ar-gallery public-page-grid"
-            >
-              {filtered
-                .slice((current - 1) * pageSize, current * pageSize)
-                .map((x) => (
-                  <Link
-                    className="heritage-card ar-card"
-                    key={x._id}
-                    to={`${artifactPath}/${encodeURIComponent(x.slug || x._id)}`}
+            {material && (
+                <div className="ar-row ar-active-filters">
+                  <button
+                      type="button"
+                      className="ar-tag"
+                      disabled={loading}
+                      onClick={() => change("material", "")}
                   >
-                    <ArtifactImage
-                      image={x.images?.[0]}
-                      alt={x.name}
-                      className="card-thumb"
-                    />
-                    <div className="card-body ar-card-body">
+                    Nguyên liệu: {material} <X size={14} />
+                  </button>
+                </div>
+            )}
+          </div>
+          {loading ? (
+              <SkeletonCardGrid count={6} label="Đang tải danh sách hiện vật..." />
+          ) : (
+              <>
+                <div
+                    key={`${current}-${pageSize}`}
+                    className="cards-grid ar-gallery public-page-grid"
+                >
+                  {filtered
+                      .slice((current - 1) * pageSize, current * pageSize)
+                      .map((x) => (
+                          <Link
+                              className="heritage-card ar-card"
+                              key={x._id}
+                              to={`${artifactPath}/${encodeURIComponent(x.slug || x._id)}`}
+                          >
+                            <ArtifactImage
+                                image={x.images?.[0]}
+                                alt={x.name}
+                                className="card-thumb"
+                            />
+                            <div className="card-body ar-card-body">
                       <span className="card-meta">
                         {x.craftName || "Hiện vật thủ công"}
                       </span>
-                      <h3>{x.name}</h3>
-                      {x.villageId?.name && (
-                        <span className="ar-row ar-muted">
+                              <h3>{x.name}</h3>
+                              {x.villageId?.name && (
+                                  <span className="ar-row ar-muted">
                           <MapPin size={14} />
-                          {x.villageId.name}
+                                    {x.villageId.name}
                         </span>
-                      )}
-                      {x.artisanName && (
-                        <span className="ar-muted">
+                              )}
+                              {x.artisanName && (
+                                  <span className="ar-muted">
                           Nghệ nhân: {x.artisanName}
                         </span>
-                      )}
-                      <p>
-                        {x.description ||
-                          x.culturalMeaning ||
-                          "Khám phá thông tin về hiện vật."}
-                      </p>
-                      <span className="ar-row ar-link">
+                              )}
+                              <p>
+                                {x.description ||
+                                    x.culturalMeaning ||
+                                    "Khám phá thông tin về hiện vật."}
+                              </p>
+                              <span className="ar-row ar-link">
                         Tìm hiểu thêm <ArrowRight size={15} />
                       </span>
-                    </div>
-                  </Link>
-                ))}
-            </div>
-            {!filtered.length && !error && (
-                <div
-                    className="form-card ar-panel ar-empty"
-                    role="status"
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 12,
-                      minHeight: 230,
-                      padding: "32px 20px",
-                    }}
-                >
-                  <Search
-                      size={42}
-                      strokeWidth={1.4}
-                      color="#b59a7b"
-                  />
-
-                  <h3
-                      style={{
-                        fontSize: 20,
-                        color: "var(--text-dark, #261810)",
-                        lineHeight: 1.5,
-                      }}
-                  >
-                    {emptyMessage}
-                  </h3>
-
-                  <p
-                      style={{
-                        margin: 0,
-                        color: "var(--text-muted, #786557)",
-                        lineHeight: 1.6,
-                      }}
-                  >
-                    Bạn có thể thay đổi bộ lọc để khám phá
-                    những hiện vật khác trong hệ thống.
-                  </p>
-
-                  {(q || craftId || villageId || material) && (
-                      <button
-                          type="button"
-                          className="btn-outline"
-                          onClick={reset}
-                          style={{ marginTop: 8 }}
-                      >
-                        <RotateCcw size={16} />
-                        Xem tất cả hiện vật
-                      </button>
-                  )}
+                            </div>
+                          </Link>
+                      ))}
                 </div>
-            )}
-            <PublicListPagination
-              page={current}
-              pageSize={pageSize}
-              total={filtered.length}
-              itemLabel="hiện vật"
-              onPageChange={changePage}
-              onPageSizeChange={changePageSize}
-            />
-          </>
-        )}
+                {!filtered.length && !error && (
+                    <div
+                        className="form-card ar-panel ar-empty ar-empty-state"
+                        role="status"
+                    >
+                      <Search
+                          size={42}
+                          strokeWidth={1.4}
+                          color="#b59a7b"
+                      />
+
+                      <h3 className="ar-empty-title">
+                        {emptyMessage}
+                      </h3>
+
+                      <p className="ar-empty-description">
+                        Bạn có thể thay đổi bộ lọc để khám phá
+                        những hiện vật khác trong hệ thống.
+                      </p>
+
+                      {(q || craftId || villageId || material) && (
+                          <button
+                              type="button"
+                              className="btn-outline ar-empty-reset"
+                              onClick={reset}
+                          >
+                            <RotateCcw size={16} />
+                            Xem tất cả hiện vật
+                          </button>
+                      )}
+                    </div>
+                )}
+                <PublicListPagination
+                    page={current}
+                    pageSize={pageSize}
+                    total={filtered.length}
+                    itemLabel="hiện vật"
+                    onPageChange={changePage}
+                    onPageSizeChange={changePageSize}
+                />
+              </>
+          )}
+        </div>
       </div>
-    </div>
   );
 }
