@@ -274,10 +274,88 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                     border: 0, borderRadius: 16, color: "var(--text, #1f2937)", background: "var(--card-bg, #fff)",
                     boxShadow: "0 20px 60px rgba(15,23,42,.28)", overflow: "auto", boxSizing: "border-box" }}>
             <style>{`
-                .craft-directory-dialog::backdrop { background: rgba(15,23,42,.55); backdrop-filter: blur(3px); }
-                .craft-directory-dialog select:focus-visible,
-                .craft-directory-dialog input:focus-visible { outline: 2px solid #a64b2a; outline-offset: 2px; }
-            `}</style>
+    /* Nền phía sau hộp thoại */
+    .craft-directory-dialog::backdrop {
+        background: rgba(15, 23, 42, .55);
+        backdrop-filter: blur(3px);
+    }
+
+    /* Định dạng input và textarea của form nhóm nghề */
+    .craft-directory-form input:not([type="radio"]):not([type="checkbox"]),
+    .craft-directory-form textarea {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        padding: 11px 14px;
+        border: 1px solid var(--border, #e7dcd1);
+        border-radius: 10px;
+        background: #ffffff;
+        color: var(--text-dark, #261810);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 400;
+        transition:
+            border-color 0.2s ease,
+            box-shadow 0.2s ease,
+            background-color 0.2s ease;
+    }
+
+    /* Chiều cao các ô nhập liệu */
+    .craft-directory-form input:not([type="radio"]):not([type="checkbox"]) {
+        height: 44px;
+    }
+
+    /* Định dạng ô mô tả */
+    .craft-directory-form textarea {
+        min-height: 110px;
+        line-height: 1.6;
+        resize: vertical;
+    }
+
+    /* Màu chữ gợi ý */
+    .craft-directory-form input::placeholder,
+    .craft-directory-form textarea::placeholder {
+        color: #a3978d;
+        opacity: 1;
+    }
+
+    /* Hiệu ứng khi di chuột vào ô nhập */
+    .craft-directory-form input:not([type="radio"]):not([type="checkbox"]):hover,
+    .craft-directory-form textarea:hover {
+        border-color: #c5ad99;
+    }
+
+    /* Hiệu ứng khi người dùng nhập dữ liệu */
+    .craft-directory-form input:not([type="radio"]):not([type="checkbox"]):focus,
+    .craft-directory-form textarea:focus,
+    .craft-directory-form select:focus {
+        outline: none;
+        border-color: var(--primary, #a84b2b);
+        box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.12);
+    }
+
+    /* Khi biểu mẫu đang xử lý */
+    .craft-directory-form input:disabled,
+    .craft-directory-form textarea:disabled,
+    .craft-directory-form select:disabled {
+        background: #f8f5f1;
+        cursor: not-allowed;
+    }
+
+    /* Giữ hiệu ứng focus cho thanh tìm kiếm và radio */
+    .craft-directory-dialog input:focus-visible,
+    .craft-directory-dialog select:focus-visible {
+        outline: 2px solid #a64b2a;
+        outline-offset: 2px;
+    }
+
+    .craft-directory-form input:not([type="radio"]):not([type="checkbox"]):focus-visible,
+    .craft-directory-form textarea:focus-visible,
+    .craft-directory-form select:focus-visible {
+        outline: none;
+    }
+`}</style>
             <header style={{ ...row, justifyContent: "space-between", padding: "18px 22px", borderBottom: border,
                 position: "sticky", top: 0, background: "var(--card-bg, #fff)", zIndex: 2 }}>
                 <div style={{ ...row, flex: "1 1 240px" }}>
@@ -324,7 +402,17 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                     </button>
                 </div>
                 {error && <div className="alert-error" role="alert" style={{ marginBottom: 14 }}>{error}</div>}
-                {form && <form ref={editorRef} onSubmit={handleSave} style={{ border, padding: 16, borderRadius: 12, marginBottom: 18 }}>
+                {form && <form
+                    ref={editorRef}
+                    className="craft-directory-form"
+                    onSubmit={handleSave}
+                    style={{
+                        border,
+                        padding: 16,
+                        borderRadius: 12,
+                        marginBottom: 18
+                    }}
+                >
                     <div style={{ ...row, justifyContent: "space-between", marginBottom: 12 }}>
                         <h3 style={{ margin: 0 }}>{editingId ? "Chỉnh sửa nhóm nghề" : "Thêm nhóm nghề mới"}</h3>
                         <button type="button" className="btn-icon" onClick={closeEditor} disabled={busy} aria-label="Đóng biểu mẫu"><X size={18}/></button>
