@@ -196,16 +196,32 @@ export default function Home({ basePath = '/user' }) {
                   )}`}
                   className="heritage-card"
               >
-              <div className="card-thumb">
-                {/*thay đổi*/}
-                <img src={getCraftImage(item)} alt={item.name} />
-                <span className="card-badge">{item.category}</span>
-              </div>
-              <div className="card-body">
-                <span className="card-meta">{item.regionName}</span>
-                <h3>{item.name}</h3>
-                <p>{item.culturalBackground}</p>
-              </div>
+                <div className="card-thumb">
+                  <img src={getCraftImage(item)} alt={item.name} />
+
+                  <span className="card-badge">
+        {item.directoryId?.name || "Nghề thủ công"}
+    </span>
+                </div>
+
+                <div className="card-body">
+                  <h3>{item.name}</h3>
+
+                  {item.villageIds?.length > 0 && (
+                      <span className="card-meta">
+            <MapPin size={14} />
+                        {" "}
+                        {item.villageIds
+                            .map((village) => village?.name)
+                            .filter(Boolean)
+                            .join(", ")}
+        </span>
+                  )}
+
+                  <p>
+                    {item.description || "Thông tin nghề đang được cập nhật."}
+                  </p>
+                </div>
             </Link>
           ))}
         </div>
