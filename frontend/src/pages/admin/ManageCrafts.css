@@ -813,3 +813,71 @@
     font-weight: 600;
     cursor: pointer;
 }
+
+
+/* Dropdown tìm kiếm trong bộ lọc danh sách quản trị */
+.admin-page.mc-page .admin-filter-card:has(.mc-filter-picker [aria-expanded="true"]) {
+    position: relative;
+    z-index: 10;
+    overflow: visible;
+}
+
+.admin-page.mc-page .mc-filter-picker .mc-directory-trigger {
+    min-height: 44px;
+    background: var(--card-bg, #fff);
+}
+
+.admin-page.mc-page .mc-filter-picker .mc-directory-trigger:disabled {
+    opacity: .65;
+}
+
+.admin-page.mc-page .mc-filter-picker .mc-filter-chevron,
+.admin-page.mc-page .mc-filter-picker .mc-directory-option > svg {
+    flex-shrink: 0;
+}
+
+.admin-page.mc-page .mc-filter-picker [aria-expanded="true"] .mc-filter-chevron {
+    transform: rotate(180deg);
+}
+
+.admin-page.mc-page .mc-filter-picker .mc-directory-menu {
+    box-sizing: border-box;
+}
+
+.admin-page.mc-page .mc-filter-search-wrap {
+    position: relative;
+    margin-bottom: 6px;
+}
+
+.admin-page.mc-page .mc-filter-search-wrap > svg {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.admin-page.mc-page .mc-filter-search-wrap .mc-directory-search {
+    padding-left: 32px;
+    margin-bottom: 0;
+}
+
+.admin-page.mc-page .mc-filter-picker .mc-directory-options {
+    max-height: min(180px, 35vh);
+    overscroll-behavior: contain;
+}
+
+.admin-page.mc-page .mc-filter-picker .mc-directory-option:hover {
+    background: #faf4ed;
+}
+
+.admin-page.mc-page .mc-filter-picker .mc-directory-option[aria-pressed="true"] {
+    background: #f3e5d8;
+    color: var(--primary, #a84b2b);
+}
+
+.admin-page.mc-page .mc-filter-picker :is(button, input):focus-visible {
+    outline: 2px solid var(--primary, #a84b2b);
+    outline-offset: -2px;
+}

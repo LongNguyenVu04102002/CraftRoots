@@ -17,6 +17,8 @@ import {
   ImageOff,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 import {
   artifactService,
@@ -256,6 +258,133 @@ function DeleteDialog({ item, busy, onClose, onConfirm, dialogRef: ref }) {
       </dialog>
   );
 }
+function ArtifactFilterPicker({ id, label, value, options, allLabel, onChange, disabled = false }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const searchRef = useRef(null);
+  const isOpen = open && !disabled;
+  const selected = options.find((item) => item.value === value);
+  const selectedLabel = selected?.label || (value ? "Lựa chọn không khả dụng" : allLabel);
+  const filtered = options.filter((item) =>
+      fold(item.label).includes(fold(query)),
+  );
+
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
+
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+      setQuery("");
+    }
+  }, [disabled]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    searchRef.current?.focus({ preventScroll: true });
+    const onOutside = (event) => {
+      if (!rootRef.current?.contains(event.target)) {
+        setOpen(false);
+        setQuery("");
+      }
+    };
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [isOpen]);
+
+  const select = (nextValue) => {
+    // Giữ nguyên handler change(setter) và việc trở về trang 1.
+    onChange({ target: { value: nextValue } });
+    close();
+    triggerRef.current?.focus({ preventScroll: true });
+  };
+
+  const renderOption = (item) => (
+      <button
+          key={item.value}
+          type="button"
+          className="ar-filter-option"
+          aria-pressed={value === item.value}
+          onClick={() => select(item.value)}
+      >
+        <span className="ar-filter-option-label">{item.label}</span>
+        {value === item.value && <Check size={16} aria-hidden="true" />}
+      </button>
+  );
+
+  return (
+      <div
+          ref={rootRef}
+          className="ar-filter-picker"
+          onBlur={(event) => {
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+              close();
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && isOpen) {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+              triggerRef.current?.focus({ preventScroll: true });
+            }
+          }}
+      >
+        <button
+            ref={triggerRef}
+            id={id}
+            type="button"
+            className="ar-filter-trigger"
+            disabled={disabled}
+            aria-label={`${label}: ${selectedLabel}`}
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? `${id}-menu` : undefined}
+            onClick={() => {
+              setOpen((prev) => !prev);
+              setQuery("");
+            }}
+        >
+          <span className="ar-filter-label">{selectedLabel}</span>
+          <ChevronDown size={16} aria-hidden="true" className="ar-filter-chevron" />
+        </button>
+
+        {isOpen && (
+            <div id={`${id}-menu`} className="ar-filter-menu">
+              <div className="ar-filter-search-wrap">
+                <Search size={15} aria-hidden="true" />
+                <input
+                    ref={searchRef}
+                    type="search"
+                    className="ar-filter-search"
+                    aria-label={`Tìm ${label.toLowerCase()}`}
+                    placeholder={`Tìm ${label.toLowerCase()}...`}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                      }
+                    }}
+                />
+              </div>
+              {renderOption({ value: "", label: allLabel })}
+              <div className="ar-filter-options" role="group" aria-label={`Danh sách ${label.toLowerCase()}`}>
+                {filtered.length ? filtered.map(renderOption) : (
+                    <p className="ar-filter-empty" role="status">
+                      Không tìm thấy {label.toLowerCase()}.
+                    </p>
+                )}
+              </div>
+            </div>
+        )}
+      </div>
+  );
+}
+
 function ArtifactAdminList() {
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -383,28 +512,30 @@ function ArtifactAdminList() {
             />
           </label>
           <div className="ar-grid">
-            <label className="ar-field">
-              Nghề thủ công
-              <select value={craft} onChange={change(setCraft)}>
-                <option value="">Tất cả nghề</option>
-                {crafts.map((x) => (
-                    <option key={x._id} value={x._id}>
-                      {x.name}
-                    </option>
-                ))}
-              </select>
-            </label>
-            <label className="ar-field">
-              Làng nghề
-              <select value={village} onChange={change(setVillage)}>
-                <option value="">Tất cả làng nghề</option>
-                {villages.map((x) => (
-                    <option key={x._id} value={x._id}>
-                      {x.name}
-                    </option>
-                ))}
-              </select>
-            </label>
+            <div className="ar-field">
+              <label htmlFor="ar-admin-filter-craft">Nghề thủ công</label>
+              <ArtifactFilterPicker
+                  id="ar-admin-filter-craft"
+                  label="Nghề thủ công"
+                  value={craft}
+                  options={crafts.map((x) => ({ value: idOf(x), label: x.name }))}
+                  allLabel="Tất cả nghề"
+                  onChange={change(setCraft)}
+                  disabled={loading || busy}
+              />
+            </div>
+            <div className="ar-field">
+              <label htmlFor="ar-admin-filter-village">Làng nghề</label>
+              <ArtifactFilterPicker
+                  id="ar-admin-filter-village"
+                  label="Làng nghề"
+                  value={village}
+                  options={villages.map((x) => ({ value: idOf(x), label: x.name }))}
+                  allLabel="Tất cả làng nghề"
+                  onChange={change(setVillage)}
+                  disabled={loading || busy}
+              />
+            </div>
             <label className="ar-field">
               Trạng thái
               <select value={status} onChange={change(setStatus)}>

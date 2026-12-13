@@ -436,10 +436,19 @@ export default function CraftList({craftPath = "/crafts"}) {
     const requestedPage =
         Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
 
-    // Khi mở danh sách từ thẻ nguyên liệu/công cụ, đưa người dùng về đầu trang.
+    // Chỉ cuộn lên đầu khi mở trang từ liên kết nguyên liệu
+    const initialTagFilter = useRef(
+        Boolean(material || tool)
+    );
+
     useEffect(() => {
-        if (material || tool) window.scrollTo({top: 0, behavior: "instant"});
-    }, [material, tool]);
+        if (initialTagFilter.current) {
+            window.scrollTo({
+                top: 0,
+                behavior: "instant"
+            });
+        }
+    }, []);
 
     // URL giữ lại bộ lọc khi quay lại từ trang chi tiết.
     const changeFilters = (changes) => {
@@ -565,6 +574,33 @@ export default function CraftList({craftPath = "/crafts"}) {
             ),
         [crafts, directoryMap],
     );
+
+    // Danh sách nguyên liệu từ các nghề đang công khai
+    const materialOptions = useMemo(() => {
+        const map = new Map();
+
+        publicCrafts.forEach((craft) => {
+            listOf(craft.materials).forEach((value) => {
+                if (typeof value !== "string") return;
+
+                const name = value.trim().replace(/\s+/g, " ");
+                const key = normalizeTag(name);
+
+                if (key && !map.has(key)) {
+                    map.set(key, name);
+                }
+            });
+        });
+
+        return [...map.values()].sort(
+            (a, b) => a.localeCompare(b, "vi")
+        );
+    }, [publicCrafts]);
+
+// Đồng bộ nguyên liệu đang chọn với URL
+    const selectedMaterial = materialOptions.find(
+        (name) => normalizeTag(name) === normalizeTag(material)
+    ) || material;
     const craftVillages = (craft) =>
         listOf(craft.villageIds)
             .map((v) => villageMap.get(idOf(v)))
@@ -890,6 +926,36 @@ export default function CraftList({craftPath = "/crafts"}) {
                                 {villageOptions.map((v) => (
                                     <option key={idOf(v)} value={idOf(v)}>
                                         {v.name}
+                                    </option>
+                                ))}
+                            </FilterSelect>
+
+                            {/* Bộ lọc nguyên liệu */}
+                            <FilterSelect
+                                icon={Layers3}
+                                label="Lọc theo nguyên liệu"
+                                value={selectedMaterial}
+                                onChange={(e) =>
+                                    changeFilters({
+                                        material: e.target.value
+                                    })
+                                }
+                                disabled={loading || !!error}
+                            >
+                                <option value="">
+                                    Tất cả nguyên liệu
+                                </option>
+
+                                {material &&
+                                    !materialOptions.includes(selectedMaterial) && (
+                                        <option value={selectedMaterial}>
+                                            {selectedMaterial} (không khả dụng)
+                                        </option>
+                                    )}
+
+                                {materialOptions.map((name) => (
+                                    <option key={name} value={name}>
+                                        {name}
                                     </option>
                                 ))}
                             </FilterSelect>

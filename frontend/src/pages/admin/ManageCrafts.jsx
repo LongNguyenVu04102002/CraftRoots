@@ -13,6 +13,8 @@ import {
   FolderTree,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Check,
   ImagePlus,
   ImageOff,
   Star,
@@ -574,6 +576,135 @@ function DirectoryPicker({
                           </button>
                       );
                     })
+                )}
+              </div>
+            </div>
+        )}
+      </div>
+  );
+}
+
+// Dropdown tìm kiếm dùng chung cho bộ lọc danh sách quản trị.
+// Không ảnh hưởng DirectoryPicker trong biểu mẫu thêm/sửa nghề.
+function AdminFilterPicker({ id, label, value, options, allLabel, onChange, disabled = false }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const searchRef = useRef(null);
+  const isOpen = open && !disabled;
+  const selected = options.find((item) => item.value === value);
+  const selectedLabel = selected?.label || (value ? "Lựa chọn không khả dụng" : allLabel);
+  const filtered = options.filter((item) =>
+      normalizeSearch(item.label).includes(normalizeSearch(query)),
+  );
+
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
+
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+      setQuery("");
+    }
+  }, [disabled]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    searchRef.current?.focus({ preventScroll: true });
+    const onOutside = (event) => {
+      if (!rootRef.current?.contains(event.target)) {
+        setOpen(false);
+        setQuery("");
+      }
+    };
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [isOpen]);
+
+  const select = (nextValue) => {
+    // Giữ nguyên handler changeFilter(setter) và việc trở về trang 1.
+    onChange({ target: { value: nextValue } });
+    close();
+    triggerRef.current?.focus({ preventScroll: true });
+  };
+
+  const renderOption = (item) => (
+      <button
+          key={item.value}
+          type="button"
+          className="mc-directory-option"
+          aria-pressed={value === item.value}
+          onClick={() => select(item.value)}
+      >
+        <span className="mc-directory-option-label">{item.label}</span>
+        {value === item.value && <Check size={16} aria-hidden="true" />}
+      </button>
+  );
+
+  return (
+      <div
+          ref={rootRef}
+          className="mc-directory-picker mc-filter-picker"
+          onBlur={(event) => {
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+              close();
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && isOpen) {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+              triggerRef.current?.focus({ preventScroll: true });
+            }
+          }}
+      >
+        <button
+            ref={triggerRef}
+            id={id}
+            type="button"
+            className="mc-control mc-directory-trigger"
+            disabled={disabled}
+            aria-label={`${label}: ${selectedLabel}`}
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? `${id}-menu` : undefined}
+            onClick={() => {
+              setOpen((prev) => !prev);
+              setQuery("");
+            }}
+        >
+          <span className="mc-directory-label">{selectedLabel}</span>
+          <ChevronDown size={16} aria-hidden="true" className="mc-filter-chevron" />
+        </button>
+
+        {isOpen && (
+            <div id={`${id}-menu`} className="mc-directory-menu">
+              <div className="mc-filter-search-wrap">
+                <Search size={15} aria-hidden="true" />
+                <input
+                    ref={searchRef}
+                    type="search"
+                    className="mc-control mc-directory-search"
+                    aria-label={`Tìm ${label.toLowerCase()}`}
+                    placeholder={`Tìm ${label.toLowerCase()}...`}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                      }
+                    }}
+                />
+              </div>
+              {renderOption({ value: "", label: allLabel })}
+              <div className="mc-directory-options" role="group" aria-label={`Danh sách ${label.toLowerCase()}`}>
+                {filtered.length ? filtered.map(renderOption) : (
+                    <p className="mc-directory-empty" role="status">
+                      Không tìm thấy {label.toLowerCase()}.
+                    </p>
                 )}
               </div>
             </div>
@@ -1338,21 +1469,18 @@ function CraftManagement({ mode, editingId }) {
                     >
                       Nhóm nghề
                     </label>
-                    <select
+                    <AdminFilterPicker
                         id="craft-filter-directory"
+                        label="Nhóm nghề"
                         value={directoryFilter}
+                        allLabel="Tất cả nhóm nghề"
                         onChange={changeFilter(setDirectoryFilter)}
-                        className="mc-control"
                         disabled={directoriesLoading || Boolean(directoryError)}
-                    >
-                      <option value="">Tất cả nhóm nghề</option>
-                      {filterDirectories.map((item) => (
-                          <option key={item._id} value={getDirectoryId(item._id)}>
-                            {getDirectoryLabel(item)}
-                            {item.isActive ? "" : " (Đã ẩn)"}
-                          </option>
-                      ))}
-                    </select>
+                        options={filterDirectories.map((item) => ({
+                          value: getDirectoryId(item._id),
+                          label: `${getDirectoryLabel(item)}${item.isActive ? "" : " (Đã ẩn)"}`,
+                        }))}
+                    />
                   </div>
                   <div className="mc-filter-field">
                     <label
@@ -1361,19 +1489,17 @@ function CraftManagement({ mode, editingId }) {
                     >
                       Làng nghề
                     </label>
-                    <select
+                    <AdminFilterPicker
                         id="craft-filter-village"
+                        label="Làng nghề"
                         value={villageFilter}
+                        allLabel="Tất cả làng nghề"
                         onChange={changeFilter(setVillageFilter)}
-                        className="mc-control"
-                    >
-                      <option value="">Tất cả làng nghề</option>
-                      {filterVillages.map((item) => (
-                          <option key={item._id} value={getDirectoryId(item._id)}>
-                            {item.name}
-                          </option>
-                      ))}
-                    </select>
+                        options={filterVillages.map((item) => ({
+                          value: getDirectoryId(item._id),
+                          label: item.name,
+                        }))}
+                    />
                   </div>
                   <div className="mc-filter-field">
                     <label
