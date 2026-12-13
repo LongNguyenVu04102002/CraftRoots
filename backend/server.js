@@ -13,9 +13,11 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const cookieParser = require("cookie-parser");
+const errorHandler = require("./middlewares/errorMiddleware");
 
 const connectDB = require("./config/db");
-
+const Artisan = require("./models/Artisan");
+const { rejectOverdueArtisanChanges } = require("./services/artisanService");
 const app = express();
 
 // 1. Middleware
@@ -32,7 +34,8 @@ app.use(express.urlencoded({ extended: true }));
 
 // 2. Static uploads
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
+// 2.1 Ảnh dữ liệu mẫu(Kiểm tra folder uploads trước, ko có => static thứ 2)
+app.use("/uploads", express.static(path.join(__dirname, "seeds", "images")));
 // 3. AUTH
 const authRoutes = require("./routes/authRoutes");
 app.use("/api/auth", authRoutes);
@@ -48,6 +51,14 @@ app.use("/api/admin/users", adminUserRoutes);
 // 5. ADMIN ARTISAN APPLICATIONS
 const adminArtisanApplicationRoutes = require("./routes/adminArtisanApplicationRoutes");
 app.use("/api/admin/artisan-applications", adminArtisanApplicationRoutes);
+
+// 5.1 HỒ SƠ NGHỆ NHÂN
+const {
+  artisanRouter,
+  adminRouter: adminArtisanRouter,
+} = require("./routes/artisanRoutes");
+app.use("/api/artisan", artisanRouter);
+app.use("/api/admin/artisans", adminArtisanRouter);
 
 // 6. CRAFT DIRECTORY
 const craftDirectoryRoutes = require("./routes/craftDirectoryRoutes");
@@ -110,6 +121,10 @@ app.use("/api/contacts", contactRoutes);
 const adminContactRoutes = require("./routes/adminContactRoutes");
 app.use("/api/admin/contacts", adminContactRoutes);
 
+// 17. ADMIN DASHBOARD
+const adminDashboardRoutes = require("./routes/adminDashboardRoutes");
+app.use("/api/admin/dashboard", adminDashboardRoutes);
+
 // 13. HEALTH CHECK
 app.get("/api/health", (req, res) => {
   res.status(200).json({
@@ -119,10 +134,22 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Xử lý lỗi tập trung: đăng ký sau tất cả routes.
+app.use(errorHandler);
+
 // 14. START SERVER
 const startServer = async () => {
   try {
     await connectDB();
+    await Artisan.init();
+
+    await rejectOverdueArtisanChanges();
+    const artisanExpiryTimer = setInterval(() => {
+      rejectOverdueArtisanChanges().catch((error) =>
+        console.error("Expire Artisan Change Requests Error:", error.message),
+      );
+    }, 60 * 1000);
+    artisanExpiryTimer.unref();
 
     const PORT = process.env.PORT || 5000;
 

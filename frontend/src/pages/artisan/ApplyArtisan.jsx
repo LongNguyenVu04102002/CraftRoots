@@ -14,6 +14,7 @@ import {
   BadgeCheck,
   ShieldCheck,
   ShieldAlert,
+  Mail,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ASSETS_IMAGES } from "../../assets/images";
@@ -23,6 +24,8 @@ import {
   applyForArtisan,
 } from "../../services/artisanApplicationService";
 import { useAuth } from "../../contexts/AuthContext";
+import { ARTISAN_APPLICATION_LABEL, getPortalNavigation } from "../../utils/portalNavigation";
+import { IMMEDIATE_SCROLL_STATE } from "../../components/motion/NavigationScroll";
 import "./ApplyArtisan.css";
 import NotificationToast from "../../components/NotificationToast";
 import ApplicationTimeline from "../../components/artisanApplication/ApplicationTimeline";
@@ -38,12 +41,7 @@ const ApplyArtisan = () => {
   const { user } = useAuth();
   const userId = user?._id ?? user?.id;
   // Xác định trang chủ theo vai trò
-  const homePath =
-    user?.role === "ADMIN"
-      ? "/adminuser"
-      : user?.role === "ARTISAN"
-        ? "/artisan"
-        : "/user";
+  const { homePath } = getPortalNavigation(user?.role);
   //b. State quản lý đơn đăng ký
   // State quản lý thông tin đăng ký và cấp quyền
   const [applicationInfo, setApplicationInfo] = useState(null);
@@ -54,6 +52,12 @@ const ApplyArtisan = () => {
   const artisanAccess = applicationInfo?.artisanAccess ?? null;
 
   const currentRole = applicationInfo?.role;
+  const revokedAt = applicationInfo?.artisanRevokedAt;
+  const revokedDate = revokedAt ? new Date(revokedAt) : null;
+  const revokedDateLabel = revokedDate && !Number.isNaN(revokedDate.getTime())
+    ? revokedDate.toLocaleDateString("vi-VN")
+    : "Chưa ghi nhận";
+  const isArtisanRevoked = applicationInfo?.isArtisanRevoked === true;
 
   //c. State quản lý quá trình gọi API
   const [loading, setLoading] = useState(true);
@@ -95,14 +99,16 @@ const ApplyArtisan = () => {
         // Thoát chế độ chỉnh sửa nếu không còn đủ điều kiện
         if (
           data.role !== "USER" ||
-          data.artisanApplication?.status !== "REJECTED"
+          data.isArtisanRevoked ||
+          !["REJECTED", "CHANGES_REQUESTED"].includes(data.artisanApplication?.status)
         ) {
           setIsEditingRejected(false);
         }
         // Không giữ lỗi gửi đơn cũ khi đã chuyển sang giao diện trạng thái
         if (
           data.role !== "USER" ||
-          !["NOT_REQUESTED", "REJECTED"].includes(
+          data.isArtisanRevoked ||
+          !["NOT_REQUESTED", "REJECTED", "CHANGES_REQUESTED"].includes(
             data.artisanApplication.status,
           )
         ) {
@@ -123,6 +129,12 @@ const ApplyArtisan = () => {
       active = false;
     };
   }, [userId, user?.role, reloadKey]);
+
+  useEffect(() => {
+    if (application?.status !== "CHANGES_REQUESTED") return undefined;
+    const timer = setInterval(() => setReloadKey((prev) => prev + 1), 60 * 1000);
+    return () => clearInterval(timer);
+  }, [application?.status]);
   // Tự động ẩn thông báo sau 5 giây
   useEffect(() => {
     if (!notice) return;
@@ -152,12 +164,7 @@ const ApplyArtisan = () => {
   // Mở Form chỉnh sửa đơn bị từ chối
   const handleEditRejected = () => {
     // 1. Kiểm tra điều kiện
-    if (
-      currentRole !== "USER" ||
-      application?.status !== "REJECTED" ||
-      submitting ||
-      loading
-    ) {
+    if (!canEditRejected || submitting || loading) {
       return;
     }
 
@@ -279,9 +286,8 @@ const ApplyArtisan = () => {
       setIsEditingRejected(false);
       setNotice({
         type: "success",
-        title: "Gửi đơn đăng ký thành công",
-        description:
-          "Hồ sơ của bạn đã được gửi đến quản trị viên. Vui lòng theo dõi kết quả xét duyệt.",
+      title: data.status === "SUPPLEMENTED" ? "Đã gửi thông tin bổ sung" : "Gửi đơn đăng ký thành công",
+      description: "Thông tin của bạn đã được gửi đến quản trị viên để tiếp tục xét duyệt.",
       });
     } catch (error) {
       // ACCOUNT_INACTIVE đã được api.js và AuthContext xử lý tập trung
@@ -316,26 +322,27 @@ const ApplyArtisan = () => {
 
   //2. Nghệ nhân không đi qua quy trình duyệt đơn
   const showGrantedAccess =
-    currentRole === "ARTISAN" && (isDirectGrant || !isApproved);
+    currentRole === "ARTISAN" && !isArtisanRevoked && (isDirectGrant || !isApproved);
 
-  //3. Đã được duyệt đơn nhưng hiện không còn quyền
-  const isRevokedApplication = currentRole === "USER" && isApproved;
+  //3. Kiểm tra quyền chỉnh sửa đơn
+  const isChangesRequested = status === "CHANGES_REQUESTED";
+  const correctionOpen = isChangesRequested && application?.correctionDeadline &&
+    new Date(application.correctionDeadline) > new Date();
+  const canEditRejected =
+    user?.role === "USER" && currentRole === "USER" && !isArtisanRevoked && (isRejected || correctionOpen);
 
-  //4. Từng được cấp quyền trực tiếp nhưng đã mất quyền
-  const isRevokedDirect =
-    currentRole === "USER" && isDirectGrant && !isApproved;
-
-  //5. Kiểm tra quyền chỉnh sửa đơn
-  const canEditRejected = currentRole === "USER" && isRejected;
-
-  //6. Kiểm tra điều kiện hiển thị Form
+  //4. Kiểm tra điều kiện hiển thị Form
   const showApplicationForm =
+    user?.role === "USER" &&
     currentRole === "USER" &&
+    !isArtisanRevoked &&
     (status === "NOT_REQUESTED" || (canEditRejected && isEditingRejected));
-  //6. Tên trạng thái hiển thị trên giao diện
+  //5. Tên trạng thái hiển thị trên giao diện
   const statusLabels = {
     NOT_REQUESTED: "Chưa đăng ký",
     PENDING: "Đang chờ xét duyệt",
+    CHANGES_REQUESTED: "Yêu cầu bổ sung",
+    SUPPLEMENTED: "Đã bổ sung, chờ xét duyệt",
     APPROVED: "Đã được phê duyệt",
     REJECTED: "Đơn đăng ký bị từ chối",
   };
@@ -352,7 +359,7 @@ const ApplyArtisan = () => {
 
           <span>/</span>
 
-          <span aria-current="page">Đăng ký nghệ nhân</span>
+          <span aria-current="page">{ARTISAN_APPLICATION_LABEL}</span>
         </nav>
 
         {/* Tiêu đề trang */}
@@ -364,11 +371,12 @@ const ApplyArtisan = () => {
 
           {/* Nội dung */}
           <div>
-            <h1>Đăng ký trở thành nghệ nhân</h1>
+            <h1>{ARTISAN_APPLICATION_LABEL}</h1>
 
             <p>
-              Gia nhập cộng đồng nghệ nhân CraftRoots để cùng lưu giữ và lan tỏa
-              giá trị di sản thủ công Việt Nam.
+              {isArtisanRevoked
+                ? "Theo dõi trạng thái quyền nghệ nhân và liên hệ quản trị viên để được hỗ trợ."
+                : "Đăng ký, theo dõi kết quả xét duyệt và quản lý thông tin cấp quyền nghệ nhân."}
             </p>
           </div>
         </div>
@@ -394,48 +402,54 @@ const ApplyArtisan = () => {
 
             <hr />
 
-            <h3>Quy trình xét duyệt</h3>
+            {isArtisanRevoked ? (
+              <>
+                <h3>Hỗ trợ quyền nghệ nhân</h3>
+                <div className="apply-artisan-step">
+                  <span>1</span>
+                  <div><strong>Liên hệ quản trị viên</strong><p>Gửi phản hồi về tình trạng quyền nghệ nhân của bạn.</p></div>
+                </div>
+                <div className="apply-artisan-step">
+                  <span>2</span>
+                  <div><strong>Chờ quản trị viên xem xét</strong><p>Quyền chỉ được cấp lại khi quản trị viên quyết định.</p></div>
+                </div>
+              </>
+            ) : (
+              <>
+                <h3>Quy trình xét duyệt</h3>
 
-            <div className="apply-artisan-step">
-              <span>1</span>
-              <div>
-                <strong>Gửi đơn đăng ký</strong>
-                <p>Cung cấp thông tin và minh chứng về kinh nghiệm làm nghề.</p>
-              </div>
-            </div>
+                <div className="apply-artisan-step">
+                  <span>1</span>
+                  <div>
+                    <strong>Gửi đơn đăng ký</strong>
+                    <p>Cung cấp thông tin và minh chứng về kinh nghiệm làm nghề.</p>
+                  </div>
+                </div>
 
-            <div className="apply-artisan-step">
-              <span>2</span>
-              <div>
-                <strong>Quản trị viên xét duyệt</strong>
-                <p>
-                  Quản trị viên kiểm tra và đánh giá thông tin hồ sơ của bạn.
-                </p>
-              </div>
-            </div>
+                <div className="apply-artisan-step">
+                  <span>2</span>
+                  <div>
+                    <strong>Quản trị viên xét duyệt</strong>
+                    <p>
+                      Quản trị viên kiểm tra và đánh giá thông tin hồ sơ của bạn.
+                    </p>
+                  </div>
+                </div>
 
-            <div className="apply-artisan-step">
-              <span>3</span>
-              <div>
-                <strong>Nhận kết quả</strong>
-                <p>Được cấp quyền nghệ nhân nếu hồ sơ được phê duyệt.</p>
-              </div>
-            </div>
+                <div className="apply-artisan-step">
+                  <span>3</span>
+                  <div>
+                    <strong>Nhận kết quả</strong>
+                    <p>Được cấp quyền nghệ nhân nếu hồ sơ được phê duyệt.</p>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
         {/* CỘT PHẢI */}
         <div className="apply-artisan-card">
-          {/* Quyền cấp trực tiếp trước đây không còn hiệu lực */}
-          {!loading && !error && isRevokedDirect && (
-            <div className="apply-artisan-review-note revoked">
-              <h3>Thông tin quyền nghệ nhân</h3>
-              <p>
-                Quyền nghệ nhân được cấp trực tiếp trước đây không còn hiệu lực.
-                Bạn hiện đang có vai trò USER.
-              </p>
-            </div>
-          )}
           {/* TRƯỜNG HỢP 1: Đang tải dữ liệu */}
           {loading ? (
             <p>Đang tải thông tin đơn đăng ký...</p>
@@ -453,6 +467,44 @@ const ApplyArtisan = () => {
               >
                 Thử lại
               </button>
+            </div>
+          ) : isArtisanRevoked ? (
+            /* Trạng thái quyền hiện tại được ưu tiên hơn kết quả xét duyệt cũ. */
+            <div className="apply-artisan-status">
+              <div className="apply-artisan-status-icon pending" aria-hidden="true">
+                <ShieldAlert size={38} />
+              </div>
+              <h2 className="apply-artisan-status-title">Quyền nghệ nhân đã bị thu hồi</h2>
+              <p className="apply-artisan-status-description">
+                Bạn hiện sử dụng CraftRoots với vai trò người dùng thông thường.
+                Bạn không thể gửi lại đơn đăng ký. Vui lòng liên hệ quản trị viên để được xem xét cấp lại quyền.
+              </p>
+              <div className="apply-artisan-summary">
+                <div className="apply-artisan-summary-row"><span>Vai trò hiện tại</span><strong>USER</strong></div>
+                <div className="apply-artisan-summary-row"><span>Quyền nghệ nhân</span><span className="apply-artisan-status-badge pending">Đã thu hồi</span></div>
+                <div className="apply-artisan-summary-row"><span>Ngày thu hồi</span><strong>{revokedDateLabel}</strong></div>
+                <div className="apply-artisan-summary-row"><span>Đăng ký lại</span><strong>Không khả dụng</strong></div>
+              </div>
+              {status && status !== "NOT_REQUESTED" && (
+                <div className="apply-artisan-revoked-history">
+                  <h3>Lịch sử hồ sơ đăng ký</h3>
+                  <p>Kết quả xét duyệt trước đây không đồng nghĩa với quyền nghệ nhân hiện tại.</p>
+                  <ApplicationTimeline status={status} />
+                  <ApplicationDetails application={application} />
+                  {application?.reviewNote && (
+                    <div className="apply-artisan-review-note revoked">
+                      <h3>Phản hồi xét duyệt trước đây</h3>
+                      <p>{application.reviewNote}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+              <div className="apply-artisan-revoked-actions">
+                <Link to="/contact" state={IMMEDIATE_SCROLL_STATE} className="apply-artisan-refresh"><Mail size={18} /> Liên hệ quản trị viên</Link>
+                <button type="button" className="apply-artisan-add" onClick={() => setReloadKey((prev) => prev + 1)}>
+                  <RefreshCw size={18} /> Kiểm tra trạng thái
+                </button>
+              </div>
             </div>
           ) : showApplicationForm ? (
             /* TRƯỜNG HỢP 3: Chưa đăng ký */
@@ -618,7 +670,9 @@ const ApplyArtisan = () => {
                   {submitting
                     ? "Đang gửi đơn..."
                     : isEditingRejected
-                      ? "Gửi lại đơn đăng ký"
+                      ? isChangesRequested
+                        ? "Gửi bổ sung để xét duyệt"
+                        : "Gửi lại đơn đăng ký"
                       : "Gửi đơn đăng ký"}
                 </button>
                 {/* Nút hủy chỉ xuất hiện khi chỉnh sửa */}
@@ -687,7 +741,7 @@ const ApplyArtisan = () => {
                 Kiểm tra trạng thái
               </button>
             </div>
-          ) : status === "PENDING" ? (
+          ) : ["PENDING", "SUPPLEMENTED"].includes(status) ? (
             /* TRƯỜNG HỢP 5: Đang chờ xét duyệt */
             <div className="apply-artisan-status">
               {/* Icon trạng thái */}
@@ -697,7 +751,7 @@ const ApplyArtisan = () => {
 
               {/* Tiêu đề và mô tả */}
               <h2 className="apply-artisan-status-title">
-                Đơn đăng ký đang được xét duyệt
+                {status === "SUPPLEMENTED" ? "Đã bổ sung, đang chờ xét duyệt" : "Đơn đăng ký đang được xét duyệt"}
               </h2>
 
               <p className="apply-artisan-status-description">
@@ -722,23 +776,23 @@ const ApplyArtisan = () => {
                 Kiểm tra trạng thái
               </button>
             </div>
-          ) : isApproved || isRejected ? (
-            /* TRƯỜNG HỢP 6: Kết quả xét duyệt hoặc thu hồi quyền */
+          ) : isApproved || isRejected || isChangesRequested ? (
+            /* TRƯỜNG HỢP 6: Kết quả xét duyệt */
             <div className="apply-artisan-status">
               {/* 1. Icon trạng thái */}
               <div
                 className={`apply-artisan-status-icon ${
-                  isRevokedApplication
+                  isChangesRequested
                     ? "pending"
                     : isApproved
                       ? "approved"
                       : "rejected"
                 }`}
               >
-                {isRevokedApplication ? (
-                  <ShieldAlert size={38} />
-                ) : isApproved ? (
+                {isApproved ? (
                   <CircleCheck size={38} />
+                ) : isChangesRequested ? (
+                  <Clock size={38} />
                 ) : (
                   <CircleX size={38} />
                 )}
@@ -746,46 +800,45 @@ const ApplyArtisan = () => {
 
               {/* 2. Tiêu đề */}
               <h2 className="apply-artisan-status-title">
-                {isRevokedApplication
-                  ? "Quyền nghệ nhân đã bị thu hồi"
-                  : isApproved
-                    ? "Đơn đăng ký đã được phê duyệt"
+                {isApproved
+                  ? "Đơn đăng ký đã được phê duyệt"
+                  : isChangesRequested
+                    ? "Đơn đăng ký cần bổ sung thông tin"
                     : "Đơn đăng ký chưa được chấp thuận"}
               </h2>
 
               {/* 3. Mô tả */}
               <p className="apply-artisan-status-description">
-                {isRevokedApplication
-                  ? "Hồ sơ đăng ký trước đây của bạn đã được phê duyệt. Tuy nhiên, hiện tại bạn chỉ có quyền sử dụng hệ thống với vai trò người dùng thông thường."
-                  : isApproved
-                    ? "Chúc mừng! Hồ sơ đăng ký nghệ nhân của bạn đã được quản trị viên chấp thuận."
+                {isApproved
+                  ? "Chúc mừng! Hồ sơ đăng ký nghệ nhân của bạn đã được quản trị viên chấp thuận."
+                  : isChangesRequested
+                    ? "Admin yêu cầu bổ sung thông tin. Bạn có 2 ngày kể từ lúc nhận yêu cầu để gửi lại đơn."
                     : "Bạn có thể bổ sung thông tin theo phản hồi của quản trị viên và gửi lại đơn."}
               </p>
 
-              {/* Quyền hiện tại khác với kết quả xét duyệt cũ */}
-              {isRevokedApplication && (
+              {isChangesRequested && application?.correctionDeadline && (
                 <p className="apply-artisan-status-description">
-                  Vai trò hiện tại: <strong>USER</strong>
+                  Hạn bổ sung: <strong>{new Date(application.correctionDeadline).toLocaleString("vi-VN")}</strong>
                 </p>
               )}
 
-              {/* 4. Tiến trình xét duyệt */}
-              <ApplicationTimeline status={status} />
-
-              {/* 4.1. Thông tin hồ sơ đã gửi */}
-              <ApplicationDetails application={application} />
-
+              {(isApproved || isRejected || isChangesRequested) && (
+                <>
+                  {/* 4. Tiến trình xét duyệt */}
+                  <ApplicationTimeline status={status} />
+                  {/* 4.1. Thông tin hồ sơ đã gửi */}
+                  <ApplicationDetails application={application} />
+                </>
+              )}
               {/* 5. Phản hồi của quản trị viên */}
-              {(application?.reviewNote || isRejected) && (
+              {(application?.reviewNote || isRejected || isChangesRequested) && (
                 <div
                   className={`apply-artisan-review-note ${
                     isApproved ? "approved" : "rejected"
                   }`}
                 >
                   <h3>
-                    {isApproved
-                      ? "Phản hồi của quản trị viên"
-                      : "Lý do từ chối"}
+                    {isApproved ? "Phản hồi của quản trị viên" : isChangesRequested ? "Nội dung cần bổ sung" : "Lý do từ chối"}
                   </h3>
 
                   <p>{application?.reviewNote || "Không có ghi chú"}</p>
@@ -800,7 +853,7 @@ const ApplyArtisan = () => {
                   onClick={handleEditRejected}
                 >
                   <Pencil size={18} />
-                  Chỉnh sửa và gửi lại
+                  {isChangesRequested ? "Bổ sung và gửi lại" : "Chỉnh sửa và gửi lại"}
                 </button>
               ) : (
                 <button
@@ -839,6 +892,8 @@ const ApplyArtisan = () => {
       {/* Thông báo gửi đơn đăng ký thành công */}
       {notice && (
         <NotificationToast
+          noticeKey={notice}
+          durationMs={5000}
           type={notice.type}
           title={notice.title}
           description={notice.description}

@@ -2,16 +2,18 @@
 import api from "./api";
 
 //1. Lấy danh sách tài khoản
-const getAdminUsers = async (params = {}) => {
+const getAdminUsers = async (params = {}, { signal } = {}) => {
   const response = await api.get("/admin/users", {
     params, // tham số query string, ví dụ: /admin/users?page=1&limit=10
+    signal,
     requiresAuth: true, //Sử dụng cơ chế Access Token và Refresh Token đã xây dựng
   });
   return response.data.data;
 };
 //2. Lấy chi tiết tài khoản theo ID
-const getAdminUserById = async (id) => {
+const getAdminUserById = async (id, { signal } = {}) => {
   const response = await api.get(`/admin/users/${id}`, {
+    signal,
     requiresAuth: true, //Sử dụng cơ chế Access Token và Refresh Token đã xây dựng
   });
   return response.data.data.user;

@@ -8,6 +8,17 @@
   --text-dark: #261810;
   --text-muted: #6e5747;
   --border: #e7dcd1;
+
+  /* Quy chuẩn hiển thị hình ảnh */
+  --image-bg: #efe6da;
+  --image-ratio-card: 4 / 3;
+  --image-ratio-detail: 3 / 2;
+  --image-ratio-artifact: 4 / 3;
+  --image-radius: 12px;
+
+  /* Ảnh thu nhỏ trong bảng quản trị */
+  --image-admin-width: 84px;
+  --image-admin-height: 63px;
 }
 
 * {
@@ -547,13 +558,18 @@ body {
 
 .card-thumb {
   position: relative;
-  height: 210px;
+  width: 100%;
+  aspect-ratio: var(--image-ratio-card);
+  overflow: hidden;
+  background: var(--image-bg);
 }
 
 .card-thumb img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
 }
 
 .card-badge {
@@ -643,10 +659,14 @@ body {
 }
 
 .detail-cover {
+  display: block;
   width: 100%;
-  height: 360px;
+  height: auto;
+  aspect-ratio: var(--image-ratio-detail);
   object-fit: cover;
-  border-radius: 12px;
+  object-position: center;
+  border-radius: var(--image-radius);
+  background: var(--image-bg);
 }
 
 .spec-box {

@@ -105,3 +105,33 @@
     animation: none;
   }
 }
+
+
+/* Thanh thời gian hiển thị — đồng bộ durationMs với timer ở component cha. */
+.notification-toast { overflow: hidden; }
+.notification-toast-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+.notification-toast-progress {
+  width: 100%;
+  height: 100%;
+  background: #62cd92;
+  transform-origin: left center;
+  animation: toast-countdown var(--toast-duration, 5000ms) linear forwards;
+}
+.notification-toast--warning .notification-toast-progress { background: #f3bd64; }
+@keyframes toast-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notification-toast-progress-track { display: none; }
+  .notification-toast-progress { animation: none; }
+}

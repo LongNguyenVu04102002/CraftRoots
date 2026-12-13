@@ -1,5 +1,5 @@
 /* =====================================================
-   1. TRANG QUẢN LÝ NGƯỜI DÙNG - PAGE & HEADING
+   1. BIẾN VÀ BỐ CỤC RIÊNG - USER PAGE
    ===================================================== */
 
 .manage-users-page {
@@ -8,50 +8,13 @@
   --mu-text: var(--text-dark, #261810);
   --mu-muted: var(--text-muted, #6e5747);
   --mu-border: var(--border, #e7dcd1);
-  --mu-shadow: 0 3px 12px rgba(63, 36, 20, 0.045);
-  --mu-radius: 12px;
+  --mu-shadow: var(--admin-shadow, 0 3px 12px rgba(63, 36, 20, 0.045));
+  --mu-radius: var(--admin-radius, 12px);
 
-  padding: 28px;
   min-width: 0;
   min-height: 100%;
   background: transparent;
   color: var(--mu-text);
-}
-
-.manage-users-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.manage-users-heading h1 {
-  margin: 0 0 7px;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.025em;
-  color: var(--mu-text);
-}
-
-.manage-users-heading p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--mu-muted);
-}
-
-/* Heading icon: đồng nhất trang Đơn nghệ nhân */
-.manage-users-heading > svg {
-  width: 52px;
-  height: 52px;
-  padding: 12px;
-  flex-shrink: 0;
-  color: var(--mu-primary);
-  background: #f2e4da;
-  border: 1px solid #e9d8cb;
-  border-radius: 14px;
 }
 
 .admin-main:has(> .manage-users-page) {
@@ -59,257 +22,45 @@
 }
 
 /* =====================================================
-   2. THỐNG KÊ TỔNG QUAN — 4 CARD
+   2. CẤU HÌNH THỐNG KÊ RIÊNG — 4 CARD
    ===================================================== */
+
 .manage-users-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 18px;
+  --admin-stat-columns: 4;
 }
 
-.manage-users-stat-card {
-  --stat-color: var(--mu-primary);
-  --stat-bg: #f4e7df;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  min-height: 116px;
-  padding: 18px 20px;
-  background: #fff;
-  border: 1px solid var(--mu-border);
-  border-left: 4px solid var(--stat-color);
-  border-radius: var(--mu-radius);
-  box-shadow: var(--mu-shadow);
-}
 
-.manage-users-stat-card.active {
+.admin-page.manage-users-page .manage-users-stat-card.active {
   --stat-color: #26834b;
   --stat-bg: #e8f3e8;
 }
 
-.manage-users-stat-card.artisan {
+.admin-page.manage-users-page .manage-users-stat-card.artisan {
   --stat-color: #245f9c;
   --stat-bg: #eaf2ff;
 }
 
-.manage-users-stat-card.locked {
+.admin-page.manage-users-page .manage-users-stat-card.locked {
   --stat-color: #bd4438;
   --stat-bg: #fce8e5;
 }
 
-.manage-users-stat-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.manage-users-stat-top > span:first-child {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--mu-muted);
-  overflow-wrap: anywhere;
-}
-
-.manage-users-stat-icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: var(--stat-bg);
-  color: var(--stat-color);
-}
-
-.manage-users-summary strong {
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.12;
-  font-variant-numeric: tabular-nums;
-  color: var(--stat-color, var(--mu-primary));
-}
-
 /* =====================================================
-   3. TÌM KIẾM VÀ BỘ LỌC - SEARCH & FILTERS
-   ===================================================== */
-
-/* Khung chứa Search, Role, Status, Reset */
-.manage-users-filters {
-  background: #fff;
-  padding: 18px 20px;
-  margin-bottom: 18px;
-  border: 1px solid var(--mu-border);
-  border-radius: var(--mu-radius);
-  box-shadow: var(--mu-shadow);
-}
-
-/* Ô tìm kiếm */
-.manage-users-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.manage-users-search input {
-  width: 100%;
-  min-width: 0;
-  min-height: 42px;
-  padding: 10px 14px 10px 42px;
-  background: #fff;
-  color: var(--mu-text);
-  border: 1px solid var(--mu-border);
-  border-radius: 8px;
-  font: inherit;
-  font-size: 14px;
-  outline: none;
-}
-
-.manage-users-search input:focus {
-  border-color: var(--mu-primary);
-  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.1);
-}
-
-/* Hàng chứa bộ lọc Role và Status */
-.manage-users-filter-row {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.manage-users-filter-row select {
-  flex: 1;
-  min-width: 0;
-  min-height: 40px;
-  padding: 9px 12px;
-  border: 1px solid var(--mu-border);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--mu-text);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-/* Nút Reset */
-.manage-users-reset {
-  min-height: 40px;
-  padding: 9px 15px;
-  background: #f8f2ec;
-  color: var(--mu-muted);
-  border: 1px solid var(--mu-border);
-  border-radius: 8px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.manage-users-reset:hover {
-  background: #efe2d8;
-  color: var(--mu-primary-dark);
-}
-
-/* Icon tìm kiếm và dòng trạng thái tải dữ liệu */
-.manage-users-search > svg {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--mu-muted);
-  pointer-events: none;
-}
-
-.manage-users-filter-row select:focus {
-  outline: none;
-  border-color: var(--mu-primary);
-  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.1);
-}
-
-.manage-users-filter-meta {
-  margin: 10px 0 0;
-  min-height: 18px;
-  color: var(--mu-muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-/* =====================================================
-   4. BẢNG DANH SÁCH TÀI KHOẢN - TABLE
+   3. CẤU HÌNH BẢNG RIÊNG - TABLE
    ===================================================== */
 
 /* Khung bao bảng */
-.manage-users-table-wrapper {
-  min-width: 0;
-  background: #fff;
-  border: 1px solid var(--mu-border);
+
+.admin-page.manage-users-page .manage-users-table-wrapper {
   border-radius: var(--mu-radius) var(--mu-radius) 0 0;
-  box-shadow: var(--mu-shadow);
-  /* Không dùng overflow: hidden/auto vì có Action Dropdown. */
+  /* Giữ menu ba chấm không bị cắt. */
   overflow: visible;
 }
 
-/* Bảng */
-.manage-users-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-/* Ô tiêu đề và ô dữ liệu */
-.manage-users-table th,
-.manage-users-table td {
-  padding: 14px 16px;
-  border-bottom: 1px solid #eee7e1;
-  vertical-align: middle;
-}
-
-/* Tiêu đề bảng */
-.manage-users-table th {
-  background: #f3eae1;
-  color: #694b3b;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-/* Bo góc hai đầu hàng tiêu đề */
-.manage-users-table th:first-child {
-  border-top-left-radius: var(--mu-radius);
-}
-
-.manage-users-table th:last-child {
-  border-top-right-radius: var(--mu-radius);
-}
-
-/* Hiệu ứng khi di chuột vào hàng */
-.manage-users-table tbody tr:hover {
-  background: #fdf9f5;
-}
-
-/* Thông báo bảng không có tài khoản */
-.manage-users-empty {
-  text-align: center;
-  color: var(--mu-muted);
-  padding: 40px 16px !important;
-}
 
 /* Thông báo lỗi API */
 .manage-users-error {
   color: #c23b3b;
-}
-
-/* Căn các cột giống bảng đơn nghệ nhân */
-.manage-users-table td {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--mu-text);
 }
 
 .manage-users-table th:first-child,
@@ -327,10 +78,6 @@
   text-align: center;
 }
 
-.manage-users-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
 .manage-users-page > .manage-users-error {
   margin: 0 0 18px;
   padding: 14px 16px;
@@ -341,7 +88,7 @@
 }
 
 /* =====================================================
-   5. AVATAR + FULL NAME + EMAIL - USER INFORMATION
+   4. AVATAR + FULL NAME + EMAIL - USER INFORMATION
    ===================================================== */
 
 /* Đưa Avatar và thông tin nằm ngang */
@@ -399,7 +146,7 @@
 }
 
 /* =====================================================
-   6. VAI TRÒ VÀ TRẠNG THÁI - ROLE & STATUS
+   5. VAI TRÒ VÀ TRẠNG THÁI - ROLE & STATUS
    ===================================================== */
 
 /* Badge chung cho Role */
@@ -462,7 +209,7 @@
 }
 
 /* =====================================================
-   7. MENU THAO TÁC - ACTION DROPDOWN
+   6. MENU THAO TÁC - ACTION DROPDOWN
    ===================================================== */
 
 /* Cột Action */
@@ -555,112 +302,7 @@
   margin: 5px 0;
 }
 
-/* =====================================================
-   8. PHÂN TRANG - PAGINATION
-   ===================================================== */
-
-/* Khung chứa thông tin và nút phân trang */
-.manage-users-pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: -1px;
-  padding: 16px 20px;
-  background: #fff;
-  border: 1px solid var(--mu-border);
-  border-radius: 0 0 var(--mu-radius) var(--mu-radius);
-  box-shadow: var(--mu-shadow);
-}
-
-/* Thông tin số trang */
-.manage-users-pagination-info span {
-  font-weight: 600;
-  color: #35251d;
-}
-
-.manage-users-pagination-info p {
-  margin: 5px 0 0;
-  color: #887970;
-  font-size: 13px;
-}
-
-/* Dãy số trang */
-.manage-users-pagination-buttons {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-/* Nút chung */
-.manage-users-pagination-buttons button {
-  min-width: 36px;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--mu-border);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--mu-muted);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease;
-}
-
-/* Hover các nút */
-.manage-users-pagination-buttons button:hover:not(:disabled) {
-  background: #f4ebe5;
-  border-color: #a84b2b;
-  color: #a84b2b;
-}
-
-/* Trang đang được chọn */
-.manage-users-pagination-buttons button.is-active,
-.manage-users-pagination-buttons button.is-active:hover {
-  background: #a84b2b;
-  border-color: #a84b2b;
-  color: white;
-  font-weight: 600;
-}
-
-/* Nút bị vô hiệu hóa */
-.manage-users-pagination-buttons button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Dấu ... */
-.manage-users-pagination-ellipsis {
-  min-width: 24px;
-  text-align: center;
-  color: #887970;
-  user-select: none;
-}
-
-/* =====================================================
-   9. RESPONSIVE — TRANG DANH SÁCH
-   ===================================================== */
-@media (max-width: 1190px) {
-  .manage-users-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .manage-users-table th,
-  .manage-users-table td {
-    padding: 12px 10px;
-  }
-}
-
 @media (max-width: 960px) {
-  .manage-users-page {
-    padding: 16px;
-  }
-
   .manage-users-table th:nth-child(2) {
     width: auto;
   }
@@ -670,32 +312,8 @@
   }
 }
 
-@media (max-width: 700px) {
-  .manage-users-summary {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .manage-users-heading h1 {
-    font-size: 22px;
-  }
-
-  .manage-users-filter-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .manage-users-pagination {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .manage-users-pagination-buttons {
-    justify-content: center;
-  }
-}
-
 /* =====================================================
-   10. MODAL DÙNG CHUNG — HEADER / BODY / FOOTER
+   8. MODAL DÙNG CHUNG — HEADER / BODY / FOOTER
    ===================================================== */
 .manage-users-modal-overlay {
   position: fixed;

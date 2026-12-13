@@ -1,3 +1,6 @@
+import useDebounce from "../../hooks/useDebounce";
+import AdminStatCard from "../../components/admin/AdminStatCard";
+import useModalExit from "../../components/motion/useModalExit";
 // QUẢN LÝ TÀI KHOẢN
 import { useEffect, useState, useRef } from "react";
 import {
@@ -23,7 +26,7 @@ import {
   changeAdminUserStatus,
   changeAdminUserRole,
 } from "../../services/adminUserService";
-import NotificationToast from "../../components/NotificationToast";
+import { useToast } from "../../contexts/ToastContext";
 import "./ManageUsers.css";
 // Cấu hình các Card thống kê tài khoản
 const ACCOUNT_STAT_CARDS = [
@@ -103,6 +106,12 @@ export default function ManageUsers() {
   const [roleTarget, setRoleTarget] = useState(null);
   const [roleLoading, setRoleLoading] = useState(false);
   const [roleError, setRoleError] = useState("");
+  const detailOverlayRef = useRef(null);
+  const statusOverlayRef = useRef(null);
+  const roleOverlayRef = useRef(null);
+  const exitDetail = useModalExit(detailOverlayRef);
+  const exitStatus = useModalExit(statusOverlayRef);
+  const exitRole = useModalExit(roleOverlayRef);
 
   // Lý do cấp quyền trực tiếp
   const [grantNote, setGrantNote] = useState("");
@@ -115,30 +124,22 @@ export default function ManageUsers() {
   // Dùng để yêu cầu tải lại bảng sau khi cập nhật
   const [refreshKey, setRefreshKey] = useState(0);
   // Thông báo thao tác ADMIN thành công
-  const [adminNotice, setAdminNotice] = useState(null);
+  const { showToast } = useToast();
+  const keyword = searchInput.trim();
+  const debouncedSearch = useDebounce(keyword, 200);
   useEffect(() => {
-    // doi 400ms sau lan cap nhat cuoi cung
-    const timer = setTimeout(() => {
-      const keyword = searchInput.trim();
-      //chi cap nhat neu tu khoa thuc su thay doi
-      if (keyword !== search) {
-        //quay ve trang 1 khi tim kiem tu khoa moi
-        setPagination((prev) => ({
-          ...prev,
-          page: 1,
-        }));
-        // cap nhat tu khoa de goi API
-        setSearch(keyword);
-      }
-    }, 200);
-    //huy timer cu khi nguoi dung tiep tuc nhap
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [searchInput, search]);
+    if (debouncedSearch !== keyword || debouncedSearch === search) return;
+    setPagination((prev) => ({ ...prev, page: 1 }));
+    setSearch(debouncedSearch);
+  }, [debouncedSearch, keyword, search]);
   //4. Gọi API khi component được mount
   useEffect(() => {
-    let active = true;
+    if (keyword !== search) {
+      setLoading(true);
+      return;
+    }
+
+    const controller = new AbortController();
 
     const loadUsers = async () => {
       try {
@@ -159,27 +160,28 @@ export default function ManageUsers() {
           params.accountStatus = statusFilter;
         }
         //gọi API với các tham số
-        const data = await getAdminUsers(params);
-        if (!active) return;
+        const data = await getAdminUsers(params, { signal: controller.signal });
+        if (controller.signal.aborted) return;
 
         setUsers(data.users);
         setPagination(data.pagination);
         setStatistics(data.statistics ?? null);
       } catch (error) {
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setError(error.message || "Không thể tải danh sách tài khoản");
       } finally {
-        if (active) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
     };
     loadUsers();
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [
+    keyword,
     search,
     roleFilter,
     statusFilter,
@@ -191,7 +193,7 @@ export default function ManageUsers() {
   useEffect(() => {
     // Chưa chọn tài khoản => không gọi API
     if (!detailUserId) return;
-    let active = true;
+    const controller = new AbortController();
     const loadUserDetail = async () => {
       try {
         setDetailLoading(true);
@@ -199,26 +201,29 @@ export default function ManageUsers() {
         setDetailUser(null);
 
         // Gọi API theo ID
-        const user = await getAdminUserById(detailUserId);
+        const user = await getAdminUserById(detailUserId, { signal: controller.signal });
 
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setDetailUser(user);
       } catch (error) {
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setDetailError(error.message || "Không thể tải chi tiết tài khoản");
       } finally {
-        if (active) {
+        if (!controller.signal.aborted) {
           setDetailLoading(false);
         }
       }
     };
     loadUserDetail();
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [detailUserId]);
+  const closeDetail = () => exitDetail(() => setDetailUserId(null));
+  const closeStatus = () => exitStatus(() => setStatusTarget(null));
+  const closeRole = () => exitRole(() => setRoleTarget(null));
   // Đóng Modal bằng phím Escape
   useEffect(() => {
     // Modal chưa mở thì không cần lắng nghe
@@ -226,7 +231,7 @@ export default function ManageUsers() {
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        setDetailUserId(null);
+        exitDetail(() => setDetailUserId(null));
       }
     };
 
@@ -237,7 +242,7 @@ export default function ManageUsers() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [detailUserId]);
+  }, [detailUserId, exitDetail]);
   //Hàm xử lý chuyển trang
   const handlePageChange = (newPage) => {
     //Ko chuyển trang khi đang cập nhật
@@ -318,9 +323,9 @@ export default function ManageUsers() {
   let roleBlockReason = "";
 
   if (roleTarget) {
-    if (isPromoting && applicationStatus === "PENDING") {
+    if (isPromoting && ["PENDING", "SUPPLEMENTED", "CHANGES_REQUESTED"].includes(applicationStatus)) {
       roleBlockReason =
-        "Tài khoản đang có đơn đăng ký nghệ nhân chờ xét duyệt. Vui lòng xét duyệt đơn trước.";
+        "Tài khoản đang có đơn đăng ký nghệ nhân chưa hoàn tất xét duyệt. Vui lòng xử lý đơn trước.";
     } else if (isPromoting && roleTarget.accountStatus !== "ACTIVE") {
       roleBlockReason =
         "Chỉ được cấp quyền nghệ nhân cho tài khoản đang hoạt động.";
@@ -362,7 +367,7 @@ export default function ManageUsers() {
       //1. Gọi API cập nhật Status
       await changeAdminUserStatus(statusTarget._id, newStatus);
       //2.// Hiển thị Toast thành công
-      setAdminNotice({
+      showToast({
         type: "success",
         title:
           newStatus === "LOCKED"
@@ -371,7 +376,7 @@ export default function ManageUsers() {
         description: `Đã cập nhật trạng thái tài khoản ${statusTarget.fullName}.`,
       });
       //3. Đóng Modal khi thành công
-      setStatusTarget(null);
+      closeStatus();
       //4. Quay về trang đầu
       setPagination((prev) => ({
         ...prev,
@@ -420,14 +425,14 @@ export default function ManageUsers() {
       );
 
       //4. Thông báo thành công
-      setAdminNotice({
+      showToast({
         type: "success",
         title: "Thay đổi vai trò thành công",
         description: `Tài khoản ${roleTarget.fullName} hiện có vai trò ${newRole}.`,
       });
 
       //5. Đóng Modal
-      setRoleTarget(null);
+      closeRole();
 
       //6. Quay về trang đầu
       setPagination((prev) => ({
@@ -456,21 +461,11 @@ export default function ManageUsers() {
       setRoleLoading(false);
     }
   };
-  //Tự ẩn thông báo sau 5s
-  useEffect(() => {
-    if (!adminNotice) return;
-
-    const timer = setTimeout(() => {
-      setAdminNotice(null);
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [adminNotice]);
   //5. Hiển thị giao diện
   return (
-    <div className="manage-users-page">
+    <div className="admin-page manage-users-page">
       {/* Tiêu đề */}
-      <div ref={topRef} className="manage-users-heading">
+      <div ref={topRef} className="admin-page-heading manage-users-heading">
         <div>
           <h1>Quản lý người dùng</h1>
           <p>Quản lý tài khoản và phân quyền hệ thống</p>
@@ -481,24 +476,21 @@ export default function ManageUsers() {
 
       {/* Tổng số tài khoản */}
       {/* Thống kê tổng quan tài khoản */}
-      <div className="manage-users-summary" aria-busy={loading}>
-        {ACCOUNT_STAT_CARDS.map(({ key, label, icon: Icon, tone }) => (
-          <div key={key} className={`manage-users-stat-card ${tone}`}>
-            <div className="manage-users-stat-top">
-              <span>{label}</span>
-
-              <span className="manage-users-stat-icon">
-                <Icon size={21} aria-hidden="true" />
-              </span>
-            </div>
-
-            <strong>{statistics?.[key] ?? "—"}</strong>
-          </div>
-        ))}
+      <div className="admin-stat-grid manage-users-summary" aria-busy={loading}>
+        {ACCOUNT_STAT_CARDS.map(({ key, label, icon, tone }) => {
+          const role = key === "artisanAccounts" ? "ARTISAN" : "";
+          const status = key === "activeAccounts" ? "ACTIVE" : key === "lockedAccounts" ? "LOCKED" : "";
+          const colors = { total: "primary", active: "success", artisan: "info", locked: "danger" };
+          return (
+            <AdminStatCard key={key} label={label} value={statistics?.[key]} icon={icon} tone={colors[tone]}
+              selected={roleFilter === role && statusFilter === status}
+              onClick={() => { resetToFirstPage(); setRoleFilter(role); setStatusFilter(status); }} />
+          );
+        })}
       </div>
-      <div ref={topRef} className="manage-users-filters">
+      <div ref={topRef} className="admin-filter-card manage-users-filters">
         {/* Form chỉ chứa tìm kiếm */}
-        <div className="manage-users-search">
+        <div className="admin-search manage-users-search">
           <Search size={18} aria-hidden="true" />
           <input
             type="text"
@@ -511,7 +503,7 @@ export default function ManageUsers() {
         </div>
 
         {/* Bộ lọc nằm NGOÀI form */}
-        <div className="manage-users-filter-row">
+        <div className="admin-filter-row manage-users-filter-row">
           <select
             aria-label="Lọc theo vai trò"
             value={roleFilter}
@@ -542,7 +534,7 @@ export default function ManageUsers() {
 
           <button
             type="button"
-            className="manage-users-reset"
+            className="admin-reset-button manage-users-reset"
             onClick={() => {
               resetToFirstPage();
               setSearchInput("");
@@ -555,7 +547,7 @@ export default function ManageUsers() {
           </button>
         </div>
         {/* Trạng thái cập nhật và số kết quả */}
-        <p className="manage-users-filter-meta" role="status">
+        <p className="admin-filter-meta manage-users-filter-meta" role="status">
           {loading
             ? "Đang cập nhật danh sách..."
             : error
@@ -569,29 +561,29 @@ export default function ManageUsers() {
 
       {/* Bảng danh sách */}
       {!error && (
-        <div className="manage-users-table-wrapper" aria-busy={loading}>
-          <table className="manage-users-table">
-            <thead>
-              <tr>
-                <th>STT</th>
-                <th>Người dùng</th>
-                <th>Vai trò</th>
-                <th>Trạng thái</th>
-                <th>Ngày tạo</th>
-                <th>Action</th>
+        <div className="admin-table-wrapper manage-users-table-wrapper" aria-busy={loading}>
+          <table role="table" data-responsive-table="true" className="admin-table manage-users-table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">STT</th>
+                <th role="columnheader" scope="col">Người dùng</th>
+                <th role="columnheader" scope="col">Vai trò</th>
+                <th role="columnheader" scope="col">Trạng thái</th>
+                <th role="columnheader" scope="col">Ngày tạo</th>
+                <th role="columnheader" scope="col">Action</th>
               </tr>
             </thead>
 
-            <tbody>
+            <tbody role="rowgroup">
               {users.map((user, index) => (
-                <tr key={user._id}>
+                <tr role="row" key={user._id}>
                   {/* 1. Số thứ tự */}
-                  <td>
+                  <td role="cell" data-label="STT">
                     {(pagination.page - 1) * pagination.limit + index + 1}
                   </td>
 
                   {/* 2. Avatar + Tên + Email */}
-                  <td>
+                  <td role="cell" data-label="Người dùng">
                     <div className="manage-users-person">
                       <div className="manage-users-avatar">
                         {user.avatarUrl ? (
@@ -615,7 +607,7 @@ export default function ManageUsers() {
                   </td>
 
                   {/* 3. Vai trò */}
-                  <td>
+                  <td role="cell" data-label="Vai trò">
                     <span
                       className={`manage-users-role role-${user.role?.toLowerCase() ?? "unknown"}`}
                     >
@@ -624,7 +616,7 @@ export default function ManageUsers() {
                   </td>
 
                   {/* 4. Trạng thái */}
-                  <td>
+                  <td role="cell" data-label="Trạng thái">
                     <span
                       className={`manage-users-status status-${user.accountStatus?.toLowerCase() ?? "unknown"}`}
                     >
@@ -634,12 +626,12 @@ export default function ManageUsers() {
                   </td>
 
                   {/* 5. Ngày tạo */}
-                  <td>
+                  <td role="cell" data-label="Ngày tạo">
                     {new Date(user.createdAt).toLocaleDateString("vi-VN")}
                   </td>
 
                   {/* 6. Dropdown Action — giao diện trước */}
-                  <td className="manage-users-action-cell">
+                  <td role="cell" data-label="Thao tác" data-mobile-wide="true" className="manage-users-action-cell">
                     <details
                       open={openActionId === user._id}
                       className="manage-users-action"
@@ -743,8 +735,8 @@ export default function ManageUsers() {
               ))}
 
               {users.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="manage-users-empty">
+                <tr role="row">
+                  <td role="cell" colSpan={6} className="admin-table-empty manage-users-empty">
                     {loading
                       ? "Đang tải danh sách tài khoản..."
                       : "Không tìm thấy tài khoản nào"}
@@ -757,8 +749,8 @@ export default function ManageUsers() {
       )}
       {/* Phân trang */}
       {!error && (
-        <div className="manage-users-pagination">
-          <div className="manage-users-pagination-info">
+        <div className="admin-pagination manage-users-pagination">
+          <div className="admin-pagination-info manage-users-pagination-info">
             <span>
               Trang {pagination.totalPages === 0 ? 0 : pagination.page}
               {" / "}
@@ -768,7 +760,7 @@ export default function ManageUsers() {
             <p>Tổng cộng {pagination.total} tài khoản</p>
           </div>
 
-          <div className="manage-users-pagination-buttons">
+          <div className="admin-pagination-buttons manage-users-pagination-buttons">
             {/* 1. Nút Trang trước */}
             <button
               type="button"
@@ -785,7 +777,7 @@ export default function ManageUsers() {
                 return (
                   <span
                     key={pageNumber}
-                    className="manage-users-pagination-ellipsis"
+                    className="admin-pagination-ellipsis manage-users-pagination-ellipsis"
                   >
                     ...
                   </span>
@@ -823,10 +815,11 @@ export default function ManageUsers() {
       {detailUserId && (
         <div
           className="manage-users-modal-overlay"
+          ref={detailOverlayRef}
           onMouseDown={(e) => {
             // Nhấn ra ngoài Modal để đóng
             if (e.target === e.currentTarget) {
-              setDetailUserId(null);
+              closeDetail();
             }
           }}
         >
@@ -846,7 +839,7 @@ export default function ManageUsers() {
 
               <button
                 type="button"
-                onClick={() => setDetailUserId(null)}
+                onClick={closeDetail}
                 aria-label="Đóng chi tiết tài khoản"
               >
                 <X size={20} />
@@ -975,7 +968,7 @@ export default function ManageUsers() {
 
             {/* Footer Modal */}
             <div className="manage-users-modal-footer">
-              <button type="button" onClick={() => setDetailUserId(null)}>
+              <button type="button" onClick={closeDetail}>
                 Đóng
               </button>
             </div>
@@ -984,7 +977,7 @@ export default function ManageUsers() {
       )}
       {/* ================= MODAL KHÓA / MỞ KHÓA ================= */}
       {statusTarget && (
-        <div className="manage-users-modal-overlay">
+        <div className="manage-users-modal-overlay" ref={statusOverlayRef}>
           <section
             className={`manage-users-status-confirm ${
               statusTarget.accountStatus === "LOCKED"
@@ -1036,7 +1029,7 @@ export default function ManageUsers() {
               <button
                 type="button"
                 disabled={statusLoading}
-                onClick={() => setStatusTarget(null)}
+                onClick={closeStatus}
               >
                 Hủy
               </button>
@@ -1059,7 +1052,7 @@ export default function ManageUsers() {
       )}
       {/* ================= MODAL THAY ĐỔI ROLE ================= */}
       {roleTarget && (
-        <div className="manage-users-modal-overlay">
+        <div className="manage-users-modal-overlay" ref={roleOverlayRef}>
           <section
             className="manage-users-status-confirm"
             role="dialog"
@@ -1167,7 +1160,7 @@ export default function ManageUsers() {
               <button
                 type="button"
                 disabled={roleLoading}
-                onClick={() => setRoleTarget(null)}
+                onClick={closeRole}
               >
                 {roleBlockReason || roleConflict ? "Đóng" : "Hủy"}
               </button>
@@ -1186,15 +1179,7 @@ export default function ManageUsers() {
           </section>
         </div>
       )}
-      {/* Thông báo sau khi ADMIN cập nhật tài khoản */}
-      {adminNotice && (
-        <NotificationToast
-          type={adminNotice.type}
-          title={adminNotice.title}
-          description={adminNotice.description}
-          onClose={() => setAdminNotice(null)}
-        />
-      )}
+
     </div>
   );
 }

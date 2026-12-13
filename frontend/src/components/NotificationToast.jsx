@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
 import "./NotificationToast.css";
 
@@ -6,8 +7,21 @@ export default function NotificationToast({
   description,
   type = "success",
   onClose,
+  durationMs = 5000,
+  noticeKey,
 }) {
   const Icon = type === "success" ? CheckCircle2 : AlertCircle;
+  const progressRef = useRef(null);
+
+  // Reset thanh thời gian nếu toast mới thay thế toast đang hiển thị.
+  // Timer tự đóng vẫn nằm ở component/context cha, không tạo timer thứ hai.
+  useLayoutEffect(() => {
+    const bar = progressRef.current;
+    if (!bar) return;
+    bar.style.animation = "none";
+    void bar.offsetWidth;
+    bar.style.animation = "";
+  }, [noticeKey, durationMs]);
 
   return (
     <div
@@ -21,6 +35,14 @@ export default function NotificationToast({
       <div className="notification-toast-content">
         <strong>{title}</strong>
         {description && <p>{description}</p>}
+      </div>
+
+      <div className="notification-toast-progress-track" aria-hidden="true">
+        <div
+          ref={progressRef}
+          className="notification-toast-progress"
+          style={{ "--toast-duration": `${durationMs}ms` }}
+        />
       </div>
 
       {/* Nút đóng */}

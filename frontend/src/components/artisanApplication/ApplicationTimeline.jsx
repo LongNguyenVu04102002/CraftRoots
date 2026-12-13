@@ -2,12 +2,13 @@ import { CircleCheck, Clock, Circle, CircleX } from "lucide-react";
 
 const ApplicationTimeline = ({ status }) => {
   // 1. Xác định trạng thái đơn
-  const isPending = status === "PENDING";
+  const isPending = ["PENDING", "SUPPLEMENTED"].includes(status);
+  const isChangesRequested = status === "CHANGES_REQUESTED";
   const isApproved = status === "APPROVED";
   const isRejected = status === "REJECTED";
 
   // Chỉ hiển thị timeline khi đã có đơn
-  if (!isPending && !isApproved && !isRejected) {
+  if (!isPending && !isChangesRequested && !isApproved && !isRejected) {
     return null;
   }
 
@@ -33,21 +34,21 @@ const ApplicationTimeline = ({ status }) => {
         <div className="application-timeline-step">
           <div
             className={`application-timeline-icon ${
-              isPending ? "pending" : "completed"
+              isPending || isChangesRequested ? "pending" : "completed"
             }`}
           >
-            {isPending ? <Clock size={23} /> : <CircleCheck size={23} />}
+            {isPending || isChangesRequested ? <Clock size={23} /> : <CircleCheck size={23} />}
           </div>
 
           <strong>Xét duyệt</strong>
 
-          <small>{isPending ? "Đang chờ" : "Hoàn tất"}</small>
+          <small>{isChangesRequested ? "Cần bổ sung" : isPending ? "Đang chờ" : "Hoàn tất"}</small>
         </div>
 
         {/* Đường nối thứ hai */}
         <div
           className={`application-timeline-line ${
-            isPending ? "" : "completed"
+            isPending || isChangesRequested ? "" : "completed"
           }`}
         />
 
@@ -70,7 +71,7 @@ const ApplicationTimeline = ({ status }) => {
           <strong>Kết quả</strong>
 
           <small>
-            {isApproved ? "Đã duyệt" : isRejected ? "Từ chối" : "Chưa có"}
+            {isApproved ? "Đã duyệt" : isRejected ? "Từ chối" : isChangesRequested ? "Chờ bổ sung" : "Chưa có"}
           </small>
         </div>
       </div>

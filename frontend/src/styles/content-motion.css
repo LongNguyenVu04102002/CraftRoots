@@ -1,0 +1,81 @@
+/* 20.6 — Hiệu ứng nội dung công khai; độc lập với motion.css trước đó. */
+@keyframes crContentReveal {
+  from { opacity: .3; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Không ẩn nội dung trước khi observer chạy: fallback vẫn đọc được. */
+.cr-scroll-section.cr-scroll-enter {
+  animation: crContentReveal 450ms cubic-bezier(.2,.7,.3,1);
+}
+.cr-scroll-section.cr-scroll-enter:focus-within { animation: none; }
+
+/* Skeleton cùng tỷ lệ ảnh và lưới với card thật. Không phải link/button. */
+.cr-skeleton-region { min-width: 0; }
+.cr-skeleton-status { margin: 0 0 14px; color: var(--text-muted, #6e5747); font-size: 14px; }
+.cards-grid.cr-skeleton-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--cr-skeleton-column, 310px)), 1fr));
+}
+.cr-skeleton-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border, #e7dcd1);
+  border-radius: 16px;
+  background: #fff;
+}
+.cr-skeleton-block {
+  border-radius: 5px;
+  background: #eee5dc;
+  position: relative;
+  overflow: hidden;
+}
+.cr-skeleton-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 25%, rgba(255,255,255,.6) 50%, transparent 75%);
+  transform: translateX(-100%);
+  animation: crContentShimmer 1500ms ease-in-out infinite;
+}
+@keyframes crContentShimmer {
+  to { transform: translateX(100%); }
+}
+.cr-skeleton-image { width: 100%; aspect-ratio: var(--image-ratio-card, 4 / 3); border-radius: 0; }
+.cr-skeleton-body { padding: 18px; display: grid; gap: 10px; }
+.cr-skeleton-meta { width: 36%; height: 12px; }
+.cr-skeleton-title { width: 76%; height: 20px; }
+.cr-skeleton-line { width: 100%; height: 12px; }
+.cr-skeleton-line-short { width: 65%; height: 12px; }
+
+/* Timeline: giữ nguyên ol/li, nội dung, thứ tự và ảnh của processSteps. */
+@keyframes crContentLineGrow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes crContentStepPop {
+  from { opacity: .35; transform: scale(.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+.cr-detail .cd-step.cr-scroll-timeline.cr-scroll-enter > div {
+  animation: crContentReveal 450ms ease-out;
+}
+.cr-detail .cd-step.cr-scroll-timeline.cr-scroll-enter .cd-step-no {
+  animation: crContentStepPop 350ms ease-out;
+}
+.cr-detail .cd-step.cr-scroll-timeline.cr-scroll-enter:not(:last-child)::before {
+  transform-origin: top;
+  animation: crContentLineGrow 500ms ease-out;
+}
+.cr-detail .cd-step.cr-scroll-timeline.cr-scroll-enter:focus-within > div {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-scroll-section.cr-scroll-enter,
+  .cr-skeleton-block::after,
+  .cr-detail .cd-step.cr-scroll-timeline.cr-scroll-enter > div,
+  .cr-detail .cd-step.cr-scroll-timeline.cr-scroll-enter .cd-step-no,
+  .cr-detail .cd-step.cr-scroll-timeline.cr-scroll-enter:not(:last-child)::before {
+    animation: none;
+  }
+}

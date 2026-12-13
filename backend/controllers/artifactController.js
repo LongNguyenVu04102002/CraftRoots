@@ -4,7 +4,9 @@ const CraftDirectory = require('../models/CraftDirectory');
 const Village = require('../models/Village');
 
 const idValid = (id) => typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id);
-const problem = (status, message) => Object.assign(new Error(message), { status });
+// Chỉ lỗi nghiệp vụ do Controller tạo mới được trả thông báo chi tiết.
+const businessError = Symbol('businessError');
+const problem = (status, message) => Object.assign(new Error(message), { status, [businessError]: true });
 const normalizeSlug = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const live = { isDeleted: { $ne: true } };
@@ -50,11 +52,11 @@ async function publicFilter() {
     return { ...live, isPublished: true, craftId: { $in: crafts }, $or: [{ villageId: null }, { villageId: { $in: villages } }] };
 }
 async function validateRelations(data) {
-    const craft = await Craft.findOne({ _id: data.craftId, ...live }).select('_id isPublished directoryId');
+    const craft = await Craft.findOne({ _id: data.craftId, ...live }).select('_id isPublished directoryId').lean();
     if (!craft) throw problem(400, 'Nghề thủ công không tồn tại hoặc đã bị xóa.');
     let village = null;
     if (data.villageId) {
-        village = await Village.findOne({ _id: data.villageId, ...live }).select('_id isPublished');
+        village = await Village.findOne({ _id: data.villageId, ...live }).select('_id isPublished').lean();
         if (!village) throw problem(400, 'Làng nghề không tồn tại hoặc đã bị xóa.');
     }
     if (data.isPublished) {
@@ -64,16 +66,17 @@ async function validateRelations(data) {
     }
 }
 const populate = (q) => q.populate('craftId', 'name slug isPublished directoryId').populate('villageId', 'name slug province isPublished');
-const safe = fn => async (req, res) => {
+const safe = fn => async (req, res, next) => {
     try { await fn(req, res); } catch (e) {
-        if (e.code === 11000) return res.status(409).json({ success: false, message: 'Đường dẫn hiện vật đã tồn tại. Hãy chọn tên hoặc slug khác.' });
-        if (e.name === 'ValidationError' || e.name === 'CastError') return res.status(400).json({ success: false, message: 'Dữ liệu hiện vật không hợp lệ.' });
-        if (e.status) return res.status(e.status).json({ success: false, message: e.message });
-        console.error('Artifact:', e); return res.status(500).json({ success: false, message: 'Lỗi máy chủ khi xử lý hiện vật.' });
+        if (res.headersSent) return next(e);
+        if (e?.code === 11000) return res.status(409).json({ success: false, message: 'Đường dẫn hiện vật đã tồn tại. Hãy chọn tên hoặc slug khác.' });
+        if (e?.name === 'ValidationError' || e?.name === 'CastError') return res.status(400).json({ success: false, message: 'Dữ liệu hiện vật không hợp lệ.' });
+        if (e?.[businessError] && e.status >= 400 && e.status < 500) return res.status(e.status).json({ success: false, message: e.message });
+        return next(e);
     }
 };
 const respond = (res, data, code = 200, message) => res.status(code).json({ success: true, ...(message ? { message } : {}), data });
-const getPublicArtifacts = safe(async (req, res) => respond(res, await populate(Artifact.find(await publicFilter())).sort({ createdAt: -1, _id: -1 }).lean()));
+const getPublicArtifacts = safe(async (req, res) => respond(res, await populate(Artifact.find(await publicFilter())).sort({ createdAt: -1, _id: -1 }).select('-technique -sourceReferences').lean()));
 const getPublicArtifact = safe(async (req, res) => {
     const key = req.params.key;
     // Hỗ trợ cả link theo slug cũ từ Home và link theo ID.
@@ -125,7 +128,7 @@ const updateArtifact = safe(async (req, res) => {
 });
 const deleteArtifact = safe(async (req, res) => {
     if (!idValid(req.params.id)) throw problem(400, 'ID hiện vật không hợp lệ.');
-    const row = await Artifact.findOneAndUpdate({ _id: req.params.id, ...live }, { $set: { isDeleted: true, isPublished: false } }, { new: true });
+    const row = await Artifact.findOneAndUpdate({ _id: req.params.id, ...live }, { $set: { isDeleted: true, isPublished: false } }, { new: true }).select('_id').lean();
     if (!row) throw problem(404, 'Không tìm thấy hiện vật.');
     respond(res, null, 200, 'Xóa hiện vật thành công.');
 });

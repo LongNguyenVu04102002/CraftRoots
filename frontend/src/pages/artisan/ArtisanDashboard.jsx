@@ -1,5 +1,6 @@
-import { NavLink, Outlet, Link, useOutletContext } from "react-router-dom";
-import { BadgeCheck, UserRound, Award, LayoutDashboard, FilePlus2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, Link, useOutletContext, useLocation } from "react-router-dom";
+import { BadgeCheck, UserRound, Award, LayoutDashboard, FilePlus2, ChevronDown } from "lucide-react";
 import "./ArtisanDashboard.css";
 
 const sections = [
@@ -30,6 +31,9 @@ export function ArtisanDashboardHome() {
 
 export default function ArtisanDashboard() {
   const outletContext = useOutletContext();
+  const { key } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => setMenuOpen(false), [key]);
   return (
     <main className="artisan-dashboard-page">
       <div className="artisan-dashboard-container">
@@ -41,13 +45,16 @@ export default function ArtisanDashboard() {
           </div>
         </header>
         <div className="artisan-dashboard-layout">
-          <nav className="artisan-dashboard-nav" aria-label="Điều hướng dashboard">
+          <div className="cr-artisan-nav-shell" data-expanded={menuOpen}>
+            <button type="button" className="cr-artisan-nav-toggle" aria-expanded={menuOpen} aria-controls="cr-artisan-nav" onClick={() => setMenuOpen(value => !value)}>Menu nghệ nhân <ChevronDown size={18} /></button>
+          <nav id="cr-artisan-nav" className="artisan-dashboard-nav" aria-label="Điều hướng dashboard">
             {sections.map(({ to, end, label, icon: Icon }) => (
-              <NavLink to={to} end={end} key={to}>
+              <NavLink to={to} end={end} key={to} onClick={() => setMenuOpen(false)}>
                 <Icon size={18} />{label}
               </NavLink>
             ))}
           </nav>
+          </div>
           <div className="artisan-dashboard-panel">
             <Outlet context={outletContext} />
           </div>

@@ -35,7 +35,7 @@ const validateRegister = (req, res, next) => {
   }
   //Check confirmPassword
   if (password !== confirmPassword) {
-    return res.status(400).jsson({
+    return res.status(400).json({
       success: false,
       message: "Mật khẩu xác nhận không khớp",
     });

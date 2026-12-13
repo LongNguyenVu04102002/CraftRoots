@@ -380,6 +380,7 @@ const Contact = () => {
       {showSuccess && (
         <NotificationToast
           type="success"
+          durationMs={4000}
           title="Gửi liên hệ thành công"
           description="CraftRoots sẽ phản hồi bạn qua email."
           onClose={() => setShowSuccess(false)}

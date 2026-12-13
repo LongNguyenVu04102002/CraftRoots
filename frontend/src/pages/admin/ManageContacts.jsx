@@ -1,3 +1,6 @@
+import useDebounce from "../../hooks/useDebounce";
+import AdminStatCard from "../../components/admin/AdminStatCard";
+import useModalExit from "../../components/motion/useModalExit";
 // QUẢN LÝ TIN NHẮN LIÊN HỆ
 import { useEffect, useState, useRef } from "react";
 import {
@@ -17,7 +20,7 @@ import {
   replyAdminContact,
 } from "../../services/adminContactService";
 import Pagination from "../../components/Pagination";
-import NotificationToast from "../../components/NotificationToast";
+import { useToast } from "../../contexts/ToastContext";
 import "./ManageContacts.css";
 
 // I. TÊN TRẠNG THÁI
@@ -70,24 +73,19 @@ export default function ManageContacts() {
   // 5.2. Lọc theo trạng thái
   const [statusFilter, setStatusFilter] = useState("ALL");
   // 5.3. Debounce tìm kiếm
+  const keyword = searchInput.trim();
+  const debouncedSearch = useDebounce(keyword, 200);
   useEffect(() => {
-    const keyword = searchInput.trim();
-
-    // Không gọi lại API nếu từ khóa không thay đổi
-    if (keyword === search) return;
-
-    const timer = setTimeout(() => {
-      setLoading(true);
-      setSearch(keyword);
-      setRequestedPage(1);
-    }, 200);
-
-    return () => clearTimeout(timer);
-  }, [searchInput, search]);
+    if (debouncedSearch !== keyword || debouncedSearch === search) return;
+    setLoading(true);
+    setSearch(debouncedSearch);
+    setRequestedPage(1);
+  }, [debouncedSearch, keyword, search]);
   // 6. Quản lý Modal chi tiết
   const [selectedContact, setSelectedContact] = useState(null);
 
   const dialogRef = useRef(null);
+  const exitModal = useModalExit(dialogRef);
 
   // 7. Quản lý nội dung phản hồi
   const [adminReply, setAdminReply] = useState("");
@@ -99,10 +97,15 @@ export default function ManageContacts() {
   const [replyBlocked, setReplyBlocked] = useState(false);
 
   // 9. Thông báo thành công
-  const [adminNotice, setAdminNotice] = useState(null);
+  const { showToast } = useToast();
   // 10. Gọi API lấy danh sách liên hệ
   useEffect(() => {
-    let active = true;
+    if (keyword !== search) {
+      setLoading(true);
+      return;
+    }
+
+    const controller = new AbortController();
 
     const loadContacts = async () => {
       try {
@@ -114,20 +117,20 @@ export default function ManageContacts() {
           limit: 10,
           status: statusFilter,
           search: search,
-        });
+        }, { signal: controller.signal });
 
         // Bỏ qua response cũ
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setContacts(data.contacts);
         setSummary(data.summary);
         setPagination(data.pagination);
       } catch (error) {
-        if (!active) return;
+        if (controller.signal.aborted) return;
 
         setError(error.message || "Không thể tải danh sách liên hệ");
       } finally {
-        if (active) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
@@ -136,9 +139,9 @@ export default function ManageContacts() {
     loadContacts();
 
     return () => {
-      active = false;
+      controller.abort();
     };
-  }, [requestedPage, refreshKey, statusFilter, search]);
+  }, [requestedPage, refreshKey, statusFilter, search, keyword]);
   // Điều khiển Modal chi tiết liên hệ
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -155,16 +158,6 @@ export default function ManageContacts() {
       }
     };
   }, [selectedContact]);
-  // Tự động ẩn thông báo sau 5 giây
-  useEffect(() => {
-    if (!adminNotice) return;
-
-    const timer = setTimeout(() => {
-      setAdminNotice(null);
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [adminNotice]);
   // 11. Xử lý chuyển trang
   const handlePageChange = (newPage) => {
     if (loading || error) return;
@@ -177,7 +170,7 @@ export default function ManageContacts() {
   };
   // 12. Thay đổi bộ lọc trạng thái
   const handleStatusChange = (newStatus) => {
-    if (newStatus === statusFilter) return;
+    if (newStatus === statusFilter && requestedPage === 1) return;
 
     setLoading(true);
     setStatusFilter(newStatus);
@@ -211,7 +204,7 @@ export default function ManageContacts() {
   const handleCloseModal = () => {
     if (replying) return;
 
-    setSelectedContact(null);
+    exitModal(() => setSelectedContact(null));
   };
   // Kiểm tra liên hệ có được phép phản hồi không
   const canReply =
@@ -257,10 +250,10 @@ export default function ManageContacts() {
       await replyAdminContact(selectedContact._id, adminReply.trim());
 
       // 4. Đóng Modal
-      setSelectedContact(null);
+      exitModal(() => setSelectedContact(null));
 
       // 5. Hiển thị thông báo thành công
-      setAdminNotice({
+      showToast({
         title: "Gửi phản hồi thành công",
         description: "Liên hệ đã được cập nhật trạng thái.",
       });
@@ -296,9 +289,9 @@ export default function ManageContacts() {
   };
   // IV. GIAO DIỆN
   return (
-    <div className="manage-contacts-page">
+    <div className="admin-page manage-contacts-page">
       {/* 1. Tiêu đề */}
-      <div className="manage-contacts-heading">
+      <div className="admin-page-heading manage-contacts-heading">
         <div>
           <h1>Quản lý liên hệ</h1>
 
@@ -309,35 +302,15 @@ export default function ManageContacts() {
       </div>
 
       {/* 2. Thống kê tổng quan */}
-      <div className="manage-contacts-summary">
-        <div className="manage-contacts-stat total">
-          <Mail size={22} />
-
-          <span>Tổng số liên hệ</span>
-
-          <strong>{summary?.total ?? "—"}</strong>
-        </div>
-
-        <div className="manage-contacts-stat pending">
-          <Clock size={22} />
-
-          <span>Chờ phản hồi</span>
-
-          <strong>{summary?.pending ?? "—"}</strong>
-        </div>
-
-        <div className="manage-contacts-stat resolved">
-          <CheckCircle2 size={22} />
-
-          <span>Đã phản hồi</span>
-
-          <strong>{summary?.resolved ?? "—"}</strong>
-        </div>
+      <div className="admin-stat-grid manage-contacts-summary">
+        <AdminStatCard label="Tổng số liên hệ" value={summary?.total} icon={Mail} selected={statusFilter === "ALL"} onClick={() => handleStatusChange("ALL")} />
+        <AdminStatCard label="Chờ phản hồi" value={summary?.pending} icon={Clock} tone="warning" selected={statusFilter === "PENDING"} onClick={() => handleStatusChange("PENDING")} />
+        <AdminStatCard label="Đã phản hồi" value={summary?.resolved} icon={CheckCircle2} tone="success" selected={statusFilter === "RESOLVED"} onClick={() => handleStatusChange("RESOLVED")} />
       </div>
       {/* 3. Bộ lọc và tìm kiếm */}
-      <div className="manage-contacts-filters">
+      <div className="admin-filter-card manage-contacts-filters">
         {/* Tìm kiếm */}
-        <div className="manage-contacts-search">
+        <div className="admin-search manage-contacts-search">
           <Search size={19} />
 
           <input
@@ -350,28 +323,30 @@ export default function ManageContacts() {
           />
         </div>
 
-        {/* Lọc trạng thái */}
-        <select
-          aria-label="Lọc trạng thái liên hệ"
-          value={statusFilter}
-          onChange={(e) => handleStatusChange(e.target.value)}
-        >
-          <option value="ALL">Tất cả trạng thái</option>
+        <div className="admin-filter-row">
+          {/* Lọc trạng thái */}
+          <select
+            aria-label="Lọc trạng thái liên hệ"
+            value={statusFilter}
+            onChange={(e) => handleStatusChange(e.target.value)}
+          >
+            <option value="ALL">Tất cả trạng thái</option>
 
-          <option value="PENDING">Chờ phản hồi</option>
+            <option value="PENDING">Chờ phản hồi</option>
 
-          <option value="RESOLVED">Đã phản hồi</option>
-        </select>
+            <option value="RESOLVED">Đã phản hồi</option>
+          </select>
 
-        {/* Đặt lại bộ lọc */}
-        <button
-          type="button"
-          className="manage-contacts-reset"
-          onClick={handleResetFilters}
-        >
-          <RotateCcw size={16} />
-          Đặt lại
-        </button>
+          {/* Đặt lại bộ lọc */}
+          <button
+            type="button"
+            className="admin-reset-button manage-contacts-reset"
+            onClick={handleResetFilters}
+          >
+            <RotateCcw size={16} />
+            Đặt lại
+          </button>
+        </div>
       </div>
 
       {/* 4. Hiển thị lỗi API */}
@@ -389,27 +364,27 @@ export default function ManageContacts() {
       )}
 
       {/* 5. Bảng danh sách liên hệ */}
-      <div className="manage-contacts-table-wrapper" aria-busy={loading}>
-        <table className="manage-contacts-table">
-          <thead>
-            <tr>
-              <th>STT</th>
-              <th>Người gửi</th>
-              <th>Tiêu đề</th>
-              <th>Ngày gửi</th>
-              <th>Trạng thái</th>
-              <th>Thao tác</th>
+      <div className="admin-table-wrapper manage-contacts-table-wrapper" aria-busy={loading}>
+        <table role="table" data-responsive-table="true" className="admin-table manage-contacts-table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">STT</th>
+              <th role="columnheader" scope="col">Người gửi</th>
+              <th role="columnheader" scope="col">Tiêu đề</th>
+              <th role="columnheader" scope="col">Ngày gửi</th>
+              <th role="columnheader" scope="col">Trạng thái</th>
+              <th role="columnheader" scope="col">Thao tác</th>
             </tr>
           </thead>
 
-          <tbody>
+          <tbody role="rowgroup">
             {contacts.map((contact, index) => (
-              <tr key={contact._id}>
+              <tr role="row" key={contact._id}>
                 {/* Số thứ tự */}
-                <td>{(pagination.page - 1) * pagination.limit + index + 1}</td>
+                <td role="cell" data-label="STT">{(pagination.page - 1) * pagination.limit + index + 1}</td>
 
                 {/* Người gửi */}
-                <td>
+                <td role="cell" data-label="Người gửi">
                   <div className="manage-contacts-person">
                     <strong>{contact.fullName}</strong>
                     <span>{contact.email}</span>
@@ -417,13 +392,13 @@ export default function ManageContacts() {
                 </td>
 
                 {/* Tiêu đề */}
-                <td>{contact.subject || "Không có tiêu đề"}</td>
+                <td role="cell" data-label="Tiêu đề">{contact.subject || "Không có tiêu đề"}</td>
 
                 {/* Ngày gửi */}
-                <td>{formatDate(contact.createdAt)}</td>
+                <td role="cell" data-label="Ngày gửi">{formatDate(contact.createdAt)}</td>
 
                 {/* Trạng thái */}
-                <td>
+                <td role="cell" data-label="Trạng thái">
                   <span
                     className={`manage-contacts-badge ${contact.status.toLowerCase()}`}
                   >
@@ -431,7 +406,7 @@ export default function ManageContacts() {
                   </span>
                 </td>
                 {/* Xem chi tiết liên hệ */}
-                <td>
+                <td role="cell" data-label="Thao tác" data-mobile-wide="true">
                   <button
                     type="button"
                     className="manage-contacts-view"
@@ -447,8 +422,8 @@ export default function ManageContacts() {
 
             {/* Khi chưa có dữ liệu */}
             {contacts.length === 0 && (
-              <tr>
-                <td colSpan={6} className="manage-contacts-empty">
+              <tr role="row">
+                <td role="cell" colSpan={6} className="admin-table-empty manage-contacts-empty">
                   {loading
                     ? "Đang tải danh sách liên hệ..."
                     : error
@@ -685,15 +660,6 @@ export default function ManageContacts() {
         )}
       </dialog>
 
-      {/* 7. NotificationToast */}
-      {adminNotice && (
-        <NotificationToast
-          type="success"
-          title={adminNotice.title}
-          description={adminNotice.description}
-          onClose={() => setAdminNotice(null)}
-        />
-      )}
     </div>
   );
 }

@@ -2,8 +2,10 @@
 // Khai báo URL và trang tương ứng; sau này bổ sung bảo vệ route theo vai trò.
 
 import { Routes, Route, Navigate } from "react-router-dom";
-
+import GuestRoute from "../components/GuestRoute";
 import ProtectedRoute from "../components/ProtectedRoute";
+import LegacyArtisanRoute from "../components/LegacyArtisanRoute";
+import RouteError from "../pages/errors/RouteError";
 import AdminLayout from "../layouts/AdminLayout";
 
 import AuthLayout from "../layouts/AuthLayout";
@@ -47,6 +49,7 @@ import ManageRegions from "../pages/admin/ManageRegions";
 import ManageVillages from "../pages/admin/ManageVillages";
 import ManageUsers from "../pages/admin/ManageUsers";
 import ManageArtisanApplications from "../pages/admin/ManageArtisanApplications";
+import ManageArtisans from "../pages/admin/ManageArtisans";
 import Dashboard from "../pages/admin/Dashboard";
 import ManageCrafts from "../pages/admin/ManageCrafts";
 import ContributionForm from "../pages/artisan/ContributionForm";
@@ -56,19 +59,19 @@ import ManageContacts from "../pages/admin/ManageContacts";
 // CONTACT
 import Contact from "../pages/contact/Contact";
 
-// Trang thông báo không đủ quyền
-const Forbidden = () => {
-  return <h2>403 - Bạn không có quyền truy cập</h2>;
-};
-
 const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       {/* 1. Authentication */}
       <Route element={<AuthLayout />}>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        {/* Chỉ cho phép khách truy cập */}
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
+
+        {/* Khôi phục mật khẩu */}
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
@@ -80,7 +83,7 @@ const AppRoutes = () => {
           <Route path="/profile" element={<Profile />} />
         </Route>
 
-        <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} />}>
+        <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} redirectRevokedArtisan />}>
           <Route path="/artisan/dashboard" element={<ArtisanDashboard />}>
             <Route index element={<ArtisanDashboardHome />} />
             <Route path="personal-profile" element={<Profile />} />
@@ -102,11 +105,12 @@ const AppRoutes = () => {
           </Route>
         </Route>
 
-        {/* Trang đăng ký nghệ nhân */}
+        {/* Đường dẫn đăng ký cũ: điều hướng theo vai trò hiện tại. */}
+        <Route path="/artisan/apply" element={<LegacyArtisanRoute />} />
 
         {/* NGHỆ NHÂN ĐÓNG GÓP HỒ SƠ */}
 
-        <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} />}>
+        <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} redirectRevokedArtisan />}>
           <Route
             path="/artisan/contributions"
             element={<Navigate to="/artisan/dashboard/contributions" replace />}
@@ -235,6 +239,10 @@ const AppRoutes = () => {
         {/* TRA CỨU HIỆN VẬT */}
         <Route path="/artifacts" element={<ArtifactList />} />
         <Route path="/artifacts/:id" element={<ArtifactDetail />} />
+
+        {/* Trang lỗi dùng chung Header / Footer. */}
+        <Route path="/403" element={<RouteError status={403} />} />
+        <Route path="*" element={<RouteError status={404} />} />
       </Route>
 
       {/* 3. CHUYỂN HƯỚNG ĐƯỜNG DẪN */}
@@ -299,13 +307,12 @@ const AppRoutes = () => {
             path="artisan-applications"
             element={<ManageArtisanApplications />}
           />
+          <Route path="artisans" element={<ManageArtisans />} />
           {/* Quản lý liên hệ */}
           <Route path="contacts" element={<ManageContacts />} />
         </Route>
       </Route>
 
-      {/* 5. XỬ LÝ LỖI */}
-      <Route path="/403" element={<Forbidden />} />
     </Routes>
   );
 };

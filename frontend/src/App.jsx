@@ -3,6 +3,7 @@
 
 import React from "react";
 import AppRoutes from "./routes/AppRoutes";
+import NavigationScroll from "./components/motion/NavigationScroll";
 import { AuthProvider } from "./contexts/AuthContext";
 
 //AuthProvider bao quanh tất cả routes, nên:
@@ -12,9 +13,10 @@ import { AuthProvider } from "./contexts/AuthContext";
 //Profile cập nhật được user sau khi chỉnh sửa.
 function App() {
   return (
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+    <AuthProvider>
+      <NavigationScroll />
+      <AppRoutes />
+    </AuthProvider>
   );
 }
 

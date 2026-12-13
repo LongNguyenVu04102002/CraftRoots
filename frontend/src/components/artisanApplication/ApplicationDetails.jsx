@@ -25,6 +25,8 @@ const ApplicationDetails = ({ application }) => {
   // 3. Tên trạng thái hiển thị
   const statusLabels = {
     PENDING: "Chờ xét duyệt",
+    CHANGES_REQUESTED: "Yêu cầu bổ sung",
+    SUPPLEMENTED: "Đã bổ sung, chờ xét duyệt",
     APPROVED: "Đã phê duyệt",
     REJECTED: "Bị từ chối",
   };
@@ -86,7 +88,7 @@ const ApplicationDetails = ({ application }) => {
         </div>
 
         {/* Ngày xét duyệt */}
-        {status !== "PENDING" && (
+        {!["PENDING", "SUPPLEMENTED"].includes(status) && (
           <div className="apply-artisan-summary-row">
             <div className="apply-artisan-summary-label">
               <CalendarCheck size={18} />
