@@ -548,6 +548,204 @@ const emptyCraft = {
   isPublished: false,
 };
 
+function DirectoryPicker({
+                           options,
+                           value,
+                           selectedLabel,
+                           onChange,
+                           getLabel,
+                           disabled
+                         }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const pickerRef = useRef(null);
+  const buttonRef = useRef(null);
+
+  const filtered = options.filter((item) =>
+      normalizeSearch(getLabel(item)).includes(
+          normalizeSearch(search)
+      )
+  );
+
+  // Tự đóng khi nhấn ra bên ngoài
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutside = (event) => {
+      if (!pickerRef.current?.contains(event.target)) {
+        setOpen(false);
+        setSearch("");
+      }
+    };
+
+    document.addEventListener("pointerdown", handleOutside);
+
+    return () => {
+      document.removeEventListener(
+          "pointerdown",
+          handleOutside
+      );
+    };
+  }, [open]);
+
+  const closePicker = () => {
+    setOpen(false);
+    setSearch("");
+    buttonRef.current?.focus();
+  };
+
+  return (
+      <div
+          ref={pickerRef}
+          style={{
+            position: "relative",
+            minWidth: 0
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && open) {
+              e.preventDefault();
+              e.stopPropagation();
+              closePicker();
+            }
+          }}
+      >
+        {/* Ô chọn nhóm nghề */}
+        <button
+            ref={buttonRef}
+            id="craft-directory-select"
+            type="button"
+            disabled={disabled}
+            aria-expanded={open}
+            onClick={() => {
+              setOpen(!open);
+              setSearch("");
+            }}
+            style={{
+              ...craftBasicControlStyle,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+              cursor: disabled ? "not-allowed" : "pointer",
+              textAlign: "left",
+              borderColor: open ? "#a64b2a" : "var(--border)"
+            }}
+        >
+                <span style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap"
+                }}>
+                    {selectedLabel || "Chọn nhóm nghề"}
+                </span>
+
+          <span aria-hidden="true">
+                    {open ? "▴" : "▾"}
+                </span>
+        </button>
+
+        {/* Dropdown tìm kiếm */}
+        {open && !disabled && (
+            <div style={{
+              position: "absolute",
+              top: "calc(100% + 5px)",
+              left: 0,
+              right: 0,
+              zIndex: 50,
+              padding: 8,
+              background: "#fff",
+              border: "1px solid var(--border, #ddd)",
+              borderRadius: 10,
+              boxShadow: "0 8px 24px rgba(0,0,0,.10)"
+            }}>
+              <input
+                  autoFocus
+                  type="search"
+                  aria-label="Tìm nhóm nghề"
+                  placeholder="Tìm nhóm nghề..."
+                  value={search}
+                  onChange={(e) =>
+                      setSearch(e.target.value)
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter")
+                      e.preventDefault();
+                  }}
+                  style={{
+                    ...craftBasicControlStyle,
+                    height: 38,
+                    marginBottom: 6
+                  }}
+              />
+
+              <div style={{
+                maxHeight: 220,
+                overflowY: "auto",
+                overflowX: "hidden"
+              }}>
+                {filtered.length === 0 ? (
+                    <p style={{
+                      padding: 12,
+                      textAlign: "center",
+                      fontSize: 13,
+                      color: "#888"
+                    }}>
+                      Không tìm thấy nhóm nghề.
+                    </p>
+                ) : (
+                    filtered.map((item) => {
+                      const id = getDirectoryId(item._id);
+                      const active = value === id;
+
+                      return (
+                          <button
+                              key={id}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => {
+                                onChange(id);
+                                closePicker();
+                              }}
+                              style={{
+                                width: "100%",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 8,
+                                padding: "10px 12px",
+                                border: 0,
+                                borderRadius: 6,
+                                background: active
+                                    ? "#f3e5d8"
+                                    : "transparent",
+                                color: active
+                                    ? "#a64b2a"
+                                    : "#30251c",
+                                textAlign: "left",
+                                fontSize: 14,
+                                fontFamily: "inherit",
+                                cursor: "pointer"
+                              }}
+                          >
+                                        <span style={{
+                                          minWidth: 0,
+                                          overflowWrap: "anywhere"
+                                        }}>
+                                            {getLabel(item)}
+                                        </span>
+
+                            {active && <span>✓</span>}
+                          </button>
+                      );
+                    })
+                )}
+              </div>
+            </div>
+        )}
+      </div>
+  );
+}
+
 export default function ManageCrafts({ mode = "list" }) {
   const { id } = useParams();
 
@@ -1516,43 +1714,33 @@ function CraftManagement({ mode, editingId }) {
                 >
                   Nhóm nghề *
                 </label>
-                <select
-                  id="craft-directory-select"
-                  style={{
-                    ...craftBasicControlStyle,
-                    paddingRight: 32,
-                    cursor: "pointer",
-                  }}
-                  required
-                  disabled={directoriesLoading || Boolean(directoryError)}
-                  value={selectedDirectoryId}
-                  onChange={(event) => {
-                    setForm((prev) => ({
-                      ...prev,
-                      directoryId: event.target.value,
-                    }));
-                    setError("");
-                  }}
-                >
-                  <option value="">
-                    {directoriesLoading
-                      ? "Đang tải nhóm nghề..."
-                      : "Chọn nhóm nghề"}
-                  </option>
-                  {unavailableDirectory && (
-                    <option value={selectedDirectoryId} disabled>
-                      {selectedDirectory
-                        ? getDirectoryLabel(selectedDirectory)
-                        : "Nhóm đã chọn"}{" "}
-                      (không còn khả dụng)
-                    </option>
-                  )}
-                  {directoryOptions.map((item) => (
-                    <option key={item._id} value={item._id}>
-                      {getDirectoryLabel(item)}
-                    </option>
-                  ))}
-                </select>
+                <DirectoryPicker
+                    options={directoryOptions}
+                    value={selectedDirectoryId}
+                    selectedLabel={
+                      directoriesLoading
+                          ? "Đang tải nhóm nghề..."
+                          : directoryError
+                              ? "Không thể tải nhóm nghề"
+                              : selectedDirectory
+                                  ? getDirectoryLabel(selectedDirectory)
+                                  : ""
+                    }
+                    getLabel={getDirectoryLabel}
+                    disabled={
+                        saving ||
+                        directoriesLoading ||
+                        Boolean(directoryError)
+                    }
+                    onChange={(id) => {
+                      setForm((prev) => ({
+                        ...prev,
+                        directoryId: id
+                      }));
+
+                      setError("");
+                    }}
+                />
                 {unavailableDirectory &&
                   !directoriesLoading &&
                   !directoryError && (

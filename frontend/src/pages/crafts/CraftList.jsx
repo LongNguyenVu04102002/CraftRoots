@@ -255,7 +255,7 @@ export default function CraftList({ craftPath = "/crafts" }) {
   const [error, setError] = useState("");
   const [villageError, setVillageError] = useState(false);
   const [reload, setReload] = useState(0);
-
+  const [showAllGroups, setShowAllGroups] = useState(false);
   const q = params.get("q") || "";
   const [searchInput, setSearchInput] = useState(q);
   const [isComposing, setIsComposing] = useState(false);
@@ -493,11 +493,38 @@ export default function CraftList({ craftPath = "/crafts" }) {
     q || category || regionId || villageId || material || tool,
   );
   const roots = directoryOptions.filter((d) => !idOf(d.parentId));
+  const GROUP_LIMIT = 5;
+
+  const visibleRoots = showAllGroups
+      ? roots
+      : roots.slice(0, GROUP_LIMIT);
   const selectedRootId =
     idOf(selectedDirectory?.parentId) || selectedDirectoryId;
   const childOptions = selectedRootId
     ? directoryOptions.filter((d) => idOf(d.parentId) === selectedRootId)
     : [];
+
+  // Các nhóm nghề trực thuộc nhóm đang chọn
+  const selectedChildren = selectedDirectoryId
+      ? directoryOptions.filter(
+          (d) => idOf(d.parentId) === selectedDirectoryId
+      )
+      : [];
+
+// Số nghề công khai thuộc nhóm đang chọn
+// Bao gồm cả nghề trong các nhóm con
+  const selectedCraftCount = selectedDirectoryId
+      ? publicCrafts.filter((craft) => {
+        const directoryId = idOf(craft.directoryId);
+
+        return (
+            directoryId === selectedDirectoryId ||
+            idOf(directoryMap.get(directoryId)?.parentId) ===
+            selectedDirectoryId
+        );
+      }).length
+      : 0;
+
   const filterChips = [
     material && {
       key: "material",
@@ -587,10 +614,53 @@ export default function CraftList({ craftPath = "/crafts" }) {
             </span>
           </div>
           <div
-            className="cr-categories"
-            role="group"
-            aria-label="Nhóm nghề chính"
+              className="cr-categories"
+              role="group"
+              aria-label="Nhóm nghề chính"
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 10,
+                maxHeight: 180,
+                overflowY: "auto",
+                overflowX: "hidden"
+              }}
           >
+
+            {roots.length > GROUP_LIMIT && (
+                <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      marginTop: 12
+                    }}
+                >
+                  <button
+                      type="button"
+                      className="btn-outline"
+                      aria-expanded={showAllGroups}
+                      onClick={() =>
+                          setShowAllGroups((prev) => !prev)
+                      }
+                  >
+                    {showAllGroups
+                        ? "Thu gọn ↑"
+                        : `Xem thêm ${roots.length - GROUP_LIMIT} nhóm nghề ↓`}
+                  </button>
+                </div>
+            )}
+
+            {!showAllGroups &&
+                selectedRootId &&
+                !visibleRoots.some(
+                    (root) => idOf(root) === selectedRootId
+                ) && (
+                    <p style={{ marginTop: 8 }}>
+                      Đang chọn: {roots.find(
+                        (root) => idOf(root) === selectedRootId
+                    )?.name}
+                    </p>
+                )}
             <button
               type="button"
               className="cr-category"
@@ -600,7 +670,7 @@ export default function CraftList({ craftPath = "/crafts" }) {
             >
               <LayoutGrid size={16} aria-hidden="true" /> Tất cả
             </button>
-            {roots.map((root) => (
+            {visibleRoots.map((root) => (
               <button
                 key={idOf(root)}
                 type="button"
@@ -613,6 +683,55 @@ export default function CraftList({ craftPath = "/crafts" }) {
               </button>
             ))}
           </div>
+
+          {/* Thông tin nhóm nghề đang được lựa chọn */}
+          {!loading && !error && selectedDirectory && (
+              <div
+                  className="form-card"
+                  style={{
+                    padding: "18px 22px",
+                    margin: "16px 0",
+                    borderRadius: 12,
+                    borderLeft: "4px solid #a64b2a",
+                    background: "var(--card-bg, #fffaf2)",
+                  }}
+              >
+                <h3
+                    style={{
+                      margin: "0 0 8px",
+                      fontSize: "1.2rem",
+                    }}
+                >
+                  {selectedDirectory.name}
+                </h3>
+
+                <div
+                    style={{
+                      color: "var(--text-muted, #786557)",
+                      fontSize: 14,
+                      marginBottom: 10,
+                    }}
+                >
+                  {selectedChildren.length > 0 &&
+                      `${selectedChildren.length} nhóm trực thuộc · `}
+
+                  {selectedCraftCount} nghề thủ công
+                </div>
+
+                <p
+                    style={{
+                      margin: 0,
+                      lineHeight: 1.7,
+                      overflowWrap: "anywhere",
+                      color: "var(--text-muted, #786557)",
+                    }}
+                >
+                  {selectedDirectory.description ||
+                      "Thông tin nhóm nghề đang được cập nhật."}
+                </p>
+              </div>
+          )}
+
         <ResponsiveFilter active={hasFilters}>
           <div className="cr-toolbar">
             <span className="cr-filter-label">
@@ -787,14 +906,19 @@ export default function CraftList({ craftPath = "/crafts" }) {
               >
                 <Search size={30} aria-hidden="true" />
                 <h3>
-                  {hasFilters
-                    ? "Không tìm thấy nghề phù hợp"
-                    : "Chưa có nghề thủ công được công khai"}
+                  {selectedDirectory && selectedCraftCount === 0
+                      ? `Hiện tại nhóm nghề "${selectedDirectory.name}" chưa có nghề thủ công nào được công khai.`
+                      : hasFilters
+                          ? "Không tìm thấy nghề phù hợp"
+                          : "Chưa có nghề thủ công được công khai"}
                 </h3>
+
                 <p style={{ color: "var(--text-muted)" }}>
-                  {hasFilters
-                    ? "Hãy thử từ khóa hoặc bộ lọc khác."
-                    : "Vui lòng quay lại sau."}
+                  {selectedDirectory && selectedCraftCount === 0
+                      ? "Thông tin đang được bổ sung và cập nhật."
+                      : hasFilters
+                          ? "Hãy thử từ khóa hoặc bộ lọc khác."
+                          : "Vui lòng quay lại sau."}
                 </p>
                 {hasFilters && (
                   <button

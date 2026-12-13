@@ -30,6 +30,7 @@ const emptyVillage = {
   description: "",
   history: "",
   mainImage: "",
+  isPublished: false,
 };
 
 export default function ManageVillages() {
@@ -321,6 +322,7 @@ export default function ManageVillages() {
 
   const handleEdit = (village) => {
     setEditingId(village._id);
+
     setForm({
       name: village.name || "",
       slug: village.slug || "",
@@ -331,7 +333,11 @@ export default function ManageVillages() {
       description: village.description || "",
       history: village.history || "",
       mainImage: village.mainImage || "",
+
+      // Giữ nguyên trạng thái công khai hiện tại
+      isPublished: village.isPublished === true,
     });
+
     setShowForm(true);
     setError("");
   };
@@ -581,7 +587,60 @@ export default function ManageVillages() {
           />
         </label>
       </div>
+      {/* Trạng thái công khai làng nghề */}
+      <div
+          style={{
+            marginTop: 20,
+            paddingTop: 16,
+            borderTop: "1px solid var(--border, #e5e7eb)",
+          }}
+      >
+        <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: saveBusy ? "not-allowed" : "pointer",
+            }}
+        >
+          <input
+              type="checkbox"
+              checked={form.isPublished === true}
+              disabled={saveBusy}
+              onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    isPublished: e.target.checked,
+                  }))
+              }
+              style={{
+                width: 17,
+                height: 17,
+                margin: 0,
+                flexShrink: 0,
+                accentColor: "#a64b2a",
+                cursor: saveBusy ? "not-allowed" : "pointer",
+              }}
+          />
 
+          Công khai làng nghề
+        </label>
+
+        <p
+            style={{
+              margin: "6px 0 0 27px",
+              fontSize: 13,
+              lineHeight: 1.5,
+              color: "var(--text-muted, #786557)",
+            }}
+        >
+          {form.isPublished
+              ? "Làng nghề sẽ được hiển thị cho người dùng sau khi lưu."
+              : "Làng nghề chỉ hiển thị trong trang quản trị."}
+        </p>
+      </div>
       {error && (
         <div role="alert" className="alert-error" style={{ marginTop: 14 }}>
           {error}

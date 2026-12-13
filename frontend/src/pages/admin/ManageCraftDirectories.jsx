@@ -420,8 +420,22 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                     <fieldset disabled={busy || !!pending} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(220px,100%),1fr))", gap: 14 }}>
                             <label style={field}>Tên nhóm nghề *<input required value={form.name} onChange={e => change("name", e.target.value)} placeholder="Ví dụ: Gốm mỹ nghệ" /></label>
-                            <label style={field}>Thứ tự hiển thị<input required type="number" min="0" step="1" value={form.sortOrder} onChange={e => change("sortOrder", e.target.value)} /></label>
-                            <label style={field}>Đường dẫn ảnh đại diện<input value={form.imageUrl} onChange={e => change("imageUrl", e.target.value)} placeholder="https://..." /></label>
+                            <label style={field}>
+                                Thứ tự hiển thị
+
+                                <input
+                                    required
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    value={form.sortOrder}
+                                    onChange={e => change("sortOrder", e.target.value)}
+                                />
+
+                                <small style={muted}>
+                                    Số nhỏ hiển thị trước. Mặc định là 0.
+                                </small>
+                            </label>
                         </div>
                         {/* Chọn cách phân loại bằng ngôn ngữ thân thiện. */}
                         <fieldset style={{ border: 0, margin: "18px 0 0", padding: 0, minWidth: 0 }}>
