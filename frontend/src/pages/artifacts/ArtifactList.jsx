@@ -22,6 +22,8 @@ import {
   artifactService,
   artifactImageUrl,
 } from "../../services/artifactService";
+import { craftService } from "../../services/craftService";
+import { villageService } from "../../services/villageService";
 // CSS riêng theo cách tổ chức của CraftList/CraftDetail; không sửa index.css.
 const artifactStyles = `
 .ar-page { --ar-accent: var(--primary, #a84b2b); --ar-border: var(--border, #e5d5c5); --ar-muted: var(--text-muted, #786557); color: var(--text-dark, #261810); }
@@ -182,6 +184,13 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
   const villageId = params.get("villageId") || "";
   const material = params.get("material") || "";
   const [items, setItems] = useState([]);
+
+// Danh sách nghề thủ công dùng cho bộ lọc
+  const [craftOptions, setCraftOptions] = useState([]);
+
+// Danh sách làng nghề dùng cho bộ lọc
+  const [villageOptions, setVillageOptions] = useState([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const rawPage = Number(params.get("page"));
@@ -190,11 +199,29 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
   const load = async () => {
     setLoading(true);
     setError("");
+
     try {
-      setItems(await artifactService.getPublic());
+      // Lấy đồng thời hiện vật, nghề và làng nghề
+      const [artifactRows, craftRows, villageRows] =
+          await Promise.all([
+            artifactService.getPublic(),
+            craftService.getPublic(),
+            villageService.getAll(),
+          ]);
+
+      // Dữ liệu hiển thị hiện vật
+      setItems(artifactRows);
+
+      // Dữ liệu dành riêng cho bộ lọc
+      setCraftOptions(craftRows);
+      setVillageOptions(villageRows);
+
     } catch (e) {
       setItems([]);
+      setCraftOptions([]);
+      setVillageOptions([]);
       setError(errorText(e));
+
     } finally {
       setLoading(false);
     }
@@ -205,10 +232,16 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
   // URL là nguồn dữ liệu bộ lọc: giữ điều kiện khi F5, quay lại hoặc chia sẻ.
   const change = (key, value, replace = false) => {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    if (key === "craftId") next.delete("villageId");
+
+    if (value) {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+
+    // Quay về trang đầu khi thay đổi bộ lọc
     next.delete("page");
+
     setParams(next, { replace });
   };
   const changePage = (n) => {
@@ -232,23 +265,31 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
     );
     setParams(next);
   };
-  const unique = (rows, key) =>
-    [
-      ...new Map(
-        rows.filter((x) => x[key]?._id).map((x) => [idOf(x[key]), x[key]]),
-      ).values(),
-    ].sort((a, b) => a.name.localeCompare(b.name, "vi"));
-  const crafts = unique(items, "craftId");
-  const villages = unique(
-    items.filter((x) => !craftId || idOf(x.craftId) === craftId),
-    "villageId",
-  );
+// Sắp xếp danh sách theo tên tiếng Việt
+  const sortByName = (rows) =>
+      [...rows].sort((a, b) =>
+          a.name.localeCompare(b.name, "vi")
+      );
+
+// Hiển thị tất cả nghề thủ công công khai
+// Kể cả nghề chưa có hiện vật
+  const crafts = sortByName(craftOptions);
+
+// Hiển thị tất cả làng nghề công khai
+// Không phụ thuộc vào số lượng hiện vật
+  const villages = sortByName(villageOptions);
+
+// Lấy nguyên liệu từ cả hiện vật và nghề thủ công
   const materials = [
     ...new Map(
-      items
-        .flatMap((x) => (Array.isArray(x.materials) ? x.materials : []))
-        .filter((x) => typeof x === "string" && x.trim())
-        .map((x) => [fold(x), x.trim()]),
+        [...items, ...craftOptions]
+            .flatMap((x) =>
+                Array.isArray(x.materials) ? x.materials : []
+            )
+            .filter(
+                (x) => typeof x === "string" && x.trim()
+            )
+            .map((x) => [fold(x), x.trim()])
     ).values(),
   ].sort((a, b) => a.localeCompare(b, "vi"));
   const materialOption =
@@ -256,6 +297,57 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
   const filtered = items.filter((x) =>
     matchesArtifact(x, { q, craftId, villageId, material }),
   );
+
+  // Lấy thông tin nghề đang được chọn
+  const selectedCraft = crafts.find(
+      (x) => idOf(x) === craftId
+  );
+
+// Lấy thông tin làng nghề đang được chọn
+  const selectedVillage = villages.find(
+      (x) => idOf(x) === villageId
+  );
+
+// Thông báo mặc định
+  let emptyMessage =
+      "Chưa có hiện vật phù hợp. Hãy thử thay đổi bộ lọc.";
+
+// Kiểm tra nghề thủ công chưa có hiện vật
+  if (
+      craftId &&
+      selectedCraft &&
+      !items.some((x) => idOf(x.craftId) === craftId)
+  ) {
+    emptyMessage =
+        `Hiện tại nghề "${selectedCraft.name}" chưa có hiện vật nào.`;
+  }
+
+// Kiểm tra làng nghề chưa có hiện vật
+  else if (
+      villageId &&
+      selectedVillage &&
+      !items.some((x) => idOf(x.villageId) === villageId)
+  ) {
+    emptyMessage =
+        `Hiện tại làng nghề "${selectedVillage.name}" chưa có hiện vật nào.`;
+  }
+
+// Kiểm tra nguyên liệu chưa có hiện vật
+  else if (
+      material &&
+      !items.some((x) =>
+          matchesMaterial(x.materials, material)
+      )
+  ) {
+    emptyMessage =
+        `Hiện tại chưa có hiện vật nào sử dụng nguyên liệu "${materialOption}".`;
+  }
+
+// Hệ thống chưa có hiện vật công khai
+  else if (!q && !craftId && !villageId && !material) {
+    emptyMessage =
+        "Hiện tại hệ thống chưa có hiện vật nào được công khai.";
+  }
   const current = Math.min(
     page,
     Math.max(1, Math.ceil(filtered.length / pageSize)),
@@ -454,9 +546,58 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
                 ))}
             </div>
             {!filtered.length && !error && (
-              <div className="form-card ar-panel ar-empty">
-                Chưa có hiện vật phù hợp. Hãy thử thay đổi bộ lọc.
-              </div>
+                <div
+                    className="form-card ar-panel ar-empty"
+                    role="status"
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 12,
+                      minHeight: 230,
+                      padding: "32px 20px",
+                    }}
+                >
+                  <Search
+                      size={42}
+                      strokeWidth={1.4}
+                      color="#b59a7b"
+                  />
+
+                  <h3
+                      style={{
+                        fontSize: 20,
+                        color: "var(--text-dark, #261810)",
+                        lineHeight: 1.5,
+                      }}
+                  >
+                    {emptyMessage}
+                  </h3>
+
+                  <p
+                      style={{
+                        margin: 0,
+                        color: "var(--text-muted, #786557)",
+                        lineHeight: 1.6,
+                      }}
+                  >
+                    Bạn có thể thay đổi bộ lọc để khám phá
+                    những hiện vật khác trong hệ thống.
+                  </p>
+
+                  {(q || craftId || villageId || material) && (
+                      <button
+                          type="button"
+                          className="btn-outline"
+                          onClick={reset}
+                          style={{ marginTop: 8 }}
+                      >
+                        <RotateCcw size={16} />
+                        Xem tất cả hiện vật
+                      </button>
+                  )}
+                </div>
             )}
             <PublicListPagination
               page={current}
