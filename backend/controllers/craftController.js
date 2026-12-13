@@ -135,25 +135,34 @@ const getPublicCrafts = async (req, res, next) => {
 
 const getCraftDetail = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    const { slug } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "ID nghề thủ công không hợp lệ",
+    // Hàm tìm nghề đang công khai và chưa bị xóa
+    const findPublishedCraft = (filter) =>
+        Craft.findOne({
+          ...filter,
+          isPublished: true,
+          isDeleted: false,
+        })
+            .populate("directoryId", "name slug")
+            .populate(
+                "villageIds",
+                "name slug province commune address mainImage"
+            )
+            .select("-__v")
+            .lean();
+
+    // Ưu tiên tìm kiếm theo slug
+    let craft = await findPublishedCraft({ slug });
+
+    // Hỗ trợ đường dẫn sử dụng ID trước đây
+    if (!craft && mongoose.Types.ObjectId.isValid(slug)) {
+      craft = await findPublishedCraft({
+        _id: slug,
       });
     }
 
-    const craft = await Craft.findOne({
-      _id: id,
-      isPublished: true,
-      isDeleted: false,
-    })
-      .populate("directoryId", "name slug")
-      .populate("villageIds", "name slug province commune address mainImage")
-      .select("-__v")
-      .lean();
-
+    // Không tìm thấy nghề thủ công
     if (!craft) {
       return res.status(404).json({
         success: false,

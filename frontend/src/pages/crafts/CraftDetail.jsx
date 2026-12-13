@@ -1,6 +1,11 @@
 // TRANG CHI TIẾT NGHỀ THỦ CÔNG CÔNG KHAI
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useParams,
+} from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -274,7 +279,8 @@ export default function CraftDetail({
   craftPath = "/crafts",
   villagePath = "/user/villages",
 }) {
-  const { id } = useParams();
+  const { slug } = useParams();
+  const location = useLocation();
   const pageRef = useRef(null);
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState(null);
@@ -290,7 +296,7 @@ export default function CraftDetail({
     async function load() {
       try {
         const [craft, directories, villageResult] = await Promise.all([
-          craftService.getDetail(id),
+          craftService.getDetail(slug),
           craftService.getPublicDirectories(),
           villageService
             .getAll()
@@ -330,7 +336,7 @@ export default function CraftDetail({
           .filter(Boolean);
         const parent = map.get(idOf(directory.parentId));
         setResult({
-          id,
+          slug,
           craft,
           directory,
           parent,
@@ -351,9 +357,11 @@ export default function CraftDetail({
     return () => {
       cancelled = true;
     };
-  }, [id, reload]);
+  }, [slug, reload]);
 
-  const craft = result?.id === id ? result.craft : null;
+  const craft = result?.slug === slug
+      ? result.craft
+      : null;
   const directoryName = [result?.parent?.name, result?.directory?.name]
     .filter(Boolean)
     .join(" › ");
@@ -373,13 +381,26 @@ export default function CraftDetail({
     ...new Set(villages.map((v) => v.province).filter(Boolean)),
   ];
 
+  // Tự động chuyển đường dẫn ID cũ sang slug
+  if (!loading && !error && craft?.slug && craft.slug !== slug) {
+    return (
+        <Navigate
+            replace
+            to={{
+              pathname: `${craftPath}/${encodeURIComponent(craft.slug)}`,
+              search: location.search,
+              hash: location.hash,
+            }}
+        />
+    );
+  }
   return (
     <div ref={pageRef} className="container page-wrap cr-detail">
       <style>{styles}</style>
       <Link className="cd-back" to={craftPath}>
         <ArrowLeft size={18} /> Quay lại danh sách nghề
       </Link>
-      {loading || (result && result.id !== id) ? (
+      {loading || (result && result.slug !== slug) ? (
         <Loading text="Đang tải chi tiết nghề thủ công..." />
       ) : error || !craft ? (
         <section className="cd-panel cd-status" role="status">
@@ -434,7 +455,11 @@ export default function CraftDetail({
           </header>
           <div className="cd-layout">
             <div className="cd-main">
-              <Gallery key={id} images={images} name={craft.name} />
+              <Gallery
+                  key={slug}
+                  images={images}
+                  name={craft.name}
+              />
               <TextSection title="Giới thiệu nghề" value={craft.description} />
               <TextSection
                 title="Lịch sử hình thành và phát triển"

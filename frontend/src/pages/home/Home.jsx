@@ -116,7 +116,9 @@ export default function Home({ basePath = '/user' }) {
                   <Link
                     key={slide._id || idx}
                     // thaydoi
-                    to={`/crafts/${slide._id}`}
+                    to={`/crafts/${encodeURIComponent(
+                        slide.slug || slide._id
+                    )}`}
                     className={`showcase-slide-card ${positionClass}`}
                   >
                     {/*thay đổi long vu*/}
@@ -189,7 +191,9 @@ export default function Home({ basePath = '/user' }) {
           {crafts.slice(0, 3).map((item) => (
               <Link
                   key={item._id}
-                  to={`/crafts/${item._id}`}
+                  to={`/crafts/${encodeURIComponent(
+                      item.slug || item._id
+                  )}`}
                   className="heritage-card"
               >
               <div className="card-thumb">

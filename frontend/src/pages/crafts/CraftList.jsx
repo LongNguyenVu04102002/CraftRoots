@@ -147,7 +147,9 @@ function CraftCard({ craft, directoryName, villages, craftPath }) {
 
   return (
     <Link
-      to={`${craftPath}/${encodeURIComponent(idOf(craft))}`}
+        to={`${craftPath}/${encodeURIComponent(
+            craft.slug || idOf(craft)
+        )}`}
       className="heritage-card"
       style={{ display: "flex", flexDirection: "column", minWidth: 0 }}
     >

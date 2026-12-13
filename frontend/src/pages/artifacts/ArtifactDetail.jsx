@@ -1,6 +1,11 @@
 // CHI TIẾT HIỆN VẬT CÔNG KHAI
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useParams,
+} from "react-router-dom";
 import { ArrowLeft, ArrowRight, ImageOff } from "lucide-react";
 import Loading from "../../components/Loading";
 import CrossfadeImage from "../../components/motion/CrossfadeImage";
@@ -128,6 +133,7 @@ export default function ArtifactDetail({
 }
 function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
   const pageRef = useRef(null);
+  const location = useLocation();
   const [item, setItem] = useState(null),
     [related, setRelated] = useState([]),
     [index, setIndex] = useState(0),
@@ -166,7 +172,19 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
     void load();
     window.scrollTo(0, 0);
   }, []);
-  if (loading) return <Loading />;
+// Tự động chuyển đường dẫn ID cũ sang slug
+  if (!error && item?.slug && item.slug !== id) {
+    return (
+        <Navigate
+            replace
+            to={{
+              pathname: `${artifactPath}/${encodeURIComponent(item.slug)}`,
+              search: location.search,
+              hash: location.hash,
+            }}
+        />
+    );
+  }
   const textSection = (title, value) =>
     value ? (
       <MotionAccordion className="form-card ar-panel" title={title}>
@@ -300,7 +318,9 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
                   <p>{item.craftId.name}</p>
                   <Link
                     className="ar-row ar-link"
-                    to={`${craftPath}/${item.craftId._id}`}
+                    to={`${craftPath}/${encodeURIComponent(
+                        item.craftId.slug || item.craftId._id
+                    )}`}
                   >
                     Khám phá nghề <ArrowRight size={15} />
                   </Link>
@@ -325,11 +345,11 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
               <h2 style={{ marginBottom: 14 }}>Hiện vật cùng nghề</h2>
               <div className="cards-grid ar-gallery">
                 {related.map((x) => (
-                  <Link
-                    to={`${artifactPath}/${x._id}`}
-                    className="heritage-card ar-card"
-                    key={x._id}
-                  >
+                    <Link
+                        to={`${artifactPath}/${encodeURIComponent(x.slug || x._id)}`}
+                        className="heritage-card ar-card"
+                        key={x._id}
+                    >
                     <ArtifactImage
                       image={x.images?.[0]}
                       alt={x.name}

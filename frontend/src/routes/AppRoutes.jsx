@@ -200,45 +200,50 @@ const AppRoutes = () => {
           path="/adminuser/crafts"
           element={<CraftList craftPath="/adminuser/crafts" />}
         />
-
         {/* CHI TIẾT NGHỀ THỦ CÔNG */}
         <Route
-          path="/crafts/:id"
-          element={
-            <CraftDetail craftPath="/crafts" villagePath="/user/villages" />
-          }
-        />
-        <Route
-          path="/user/crafts/:id"
-          element={
-            <CraftDetail
-              craftPath="/user/crafts"
-              villagePath="/user/villages"
-            />
-          }
-        />
-        <Route
-          path="/artisan/crafts/:id"
-          element={
-            <CraftDetail
-              craftPath="/artisan/crafts"
-              villagePath="/artisan/villages"
-            />
-          }
-        />
-        <Route
-          path="/adminuser/crafts/:id"
-          element={
-            <CraftDetail
-              craftPath="/adminuser/crafts"
-              villagePath="/adminuser/villages"
-            />
-          }
+            path="/crafts/:slug"
+            element={
+              <CraftDetail
+                  craftPath="/crafts"
+                  villagePath="/user/villages"
+              />
+            }
         />
 
-        {/* TRA CỨU HIỆN VẬT */}
-        <Route path="/artifacts" element={<ArtifactList />} />
-        <Route path="/artifacts/:id" element={<ArtifactDetail />} />
+        <Route
+            path="/user/crafts/:slug"
+            element={
+              <CraftDetail
+                  craftPath="/user/crafts"
+                  villagePath="/user/villages"
+              />
+            }
+        />
+
+        <Route
+            path="/artisan/crafts/:slug"
+            element={
+              <CraftDetail
+                  craftPath="/artisan/crafts"
+                  villagePath="/artisan/villages"
+              />
+            }
+        />
+
+        <Route
+            path="/adminuser/crafts/:slug"
+            element={
+              <CraftDetail
+                  craftPath="/adminuser/crafts"
+                  villagePath="/adminuser/villages"
+              />
+            }
+        />
+
+          {/* TRA CỨU HIỆN VẬT */}
+          <Route path="/artifacts" element={<ArtifactList />} />
+          <Route path="/artifacts/:slug" element={<ArtifactDetail />} />
 
         {/* Trang lỗi dùng chung Header / Footer. */}
         <Route path="/403" element={<RouteError status={403} />} />

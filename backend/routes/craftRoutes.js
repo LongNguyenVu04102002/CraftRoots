@@ -19,7 +19,7 @@ const {
 const publicRouter = express.Router();
 
 publicRouter.get("/", getPublicCrafts);
-publicRouter.get("/:id", getCraftDetail);
+publicRouter.get("/:slug", getCraftDetail);
 
 // ROUTES ADMIN
 const adminRouter = express.Router();

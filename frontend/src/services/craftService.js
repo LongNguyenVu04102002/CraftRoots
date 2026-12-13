@@ -13,7 +13,11 @@ export const craftService = {
     api.get("/public/crafts").then((response) => getData(response) || []),
 
   // Lấy chi tiết nghề thủ công theo ID
-  getDetail: (id) => api.get(`/public/crafts/${id}`).then(getData),
+// Lấy chi tiết nghề thủ công theo slug
+    getDetail: (slug) =>
+        api
+            .get(`/public/crafts/${encodeURIComponent(slug)}`)
+            .then(getData),
 
   // Lấy danh sách nhóm nghề đang hiển thị
   getPublicDirectories: () =>

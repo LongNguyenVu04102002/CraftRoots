@@ -418,7 +418,7 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
                   <Link
                     className="heritage-card ar-card"
                     key={x._id}
-                    to={`${artifactPath}/${x._id}`}
+                    to={`${artifactPath}/${encodeURIComponent(x.slug || x._id)}`}
                   >
                     <ArtifactImage
                       image={x.images?.[0]}
