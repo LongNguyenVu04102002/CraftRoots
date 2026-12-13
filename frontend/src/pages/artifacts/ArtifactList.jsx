@@ -3,7 +3,12 @@ import ResponsiveFilter from "../../components/responsive/ResponsiveFilter";
 // Chức năng này do thành viên khác phụ trách. Chưa có code.
 
 // DANH SÁCH HIỆN VẬT CÔNG KHAI
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  useId
+} from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -12,6 +17,8 @@ import {
   MapPin,
   X,
   ImageOff,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 import SkeletonCardGrid from "../../components/motion/SkeletonCardGrid";
 import PublicListPagination, {
@@ -67,6 +74,153 @@ const artifactStyles = `
 @media(prefers-reduced-motion:reduce){ .ar-page .ar-card { transition:none; } }
 .ar-page .ar-tag {display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #e5d5c5;border-radius:999px;background:#f7f1ea;color:#78452b;font:inherit;font-size:13px;text-decoration:none;cursor:pointer;max-width:100%;overflow-wrap:anywhere;}
 .ar-page .ar-tag:hover,.ar-page .ar-tag:focus-visible {background:#eadbc9;border-color:#a64b2a;color:#633c27;}
+
+/* DROPDOWN BỘ LỌC CÓ TÌM KIẾM */
+
+.ar-page .ar-picker {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.ar-page .ar-picker-trigger {
+    width: 100%;
+    min-width: 0;
+    height: 43px;
+    padding: 0 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border: 1px solid #e0c9ac;
+    border-radius: 9px;
+    background: #faf7f3;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ar-page .ar-picker-trigger span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ar-page .ar-picker-trigger svg {
+    flex-shrink: 0;
+    transition: transform .2s ease;
+}
+
+.ar-page .ar-picker-trigger[aria-expanded="true"] {
+    border-color: var(--ar-accent);
+    box-shadow: 0 0 0 2px #a64b2a15;
+}
+
+.ar-page .ar-picker-trigger[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+/* Đảm bảo dropdown nằm trên danh sách hiện vật */
+.ar-page .ar-panel:has(.ar-picker-menu) {
+    position: relative;
+    z-index: 20;
+    overflow: visible;
+}
+
+.ar-page .ar-picker-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 50;
+    padding: 8px;
+    border: 1px solid #e0c9ac;
+    border-radius: 10px;
+    background: #fffdf9;
+    box-shadow: 0 8px 24px rgba(50, 30, 10, .12);
+}
+
+/* Ô tìm kiếm bên trong dropdown */
+.ar-page .ar-picker-search {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    border: 1px solid var(--ar-border);
+    border-radius: 7px;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    color: inherit;
+}
+
+.ar-page .ar-picker-search:focus {
+    outline: 2px solid #a64b2a25;
+    border-color: var(--ar-accent);
+}
+
+/* Giới hạn chiều cao danh sách */
+.ar-page .ar-picker-options {
+    max-height: 180px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #d4bfa5 transparent;
+}
+
+/* Từng lựa chọn */
+.ar-page .ar-picker-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ar-page .ar-picker-option span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ar-page .ar-picker-option svg {
+    flex-shrink: 0;
+}
+
+.ar-page .ar-picker-option:hover,
+.ar-page .ar-picker-option:focus-visible {
+    background: #f7ede0;
+}
+
+.ar-page .ar-picker-option[aria-pressed="true"] {
+    background: #f1e2cf;
+    color: var(--ar-accent);
+    font-weight: 600;
+}
+
+.ar-page .ar-picker-empty {
+    padding: 15px 8px;
+    text-align: center;
+    color: var(--ar-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
 `;
 // Các hàm và component nhỏ chỉ sử dụng trong trang này.
 const idOf = (value) => String(value?._id ?? value ?? "");
@@ -149,6 +303,215 @@ function ErrorNotice({ message, onRetry }) {
       )}
     </div>
   ) : null;
+}
+
+// Bộ lọc có tìm kiếm, sử dụng chung cho cả 3 dropdown
+function SearchableFilter({
+                            label,
+                            placeholder,
+                            options,
+                            value,
+                            onChange,
+                            fallbackLabel,
+                            disabled = false,
+                          }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const pickerRef = useRef(null);
+  const buttonRef = useRef(null);
+  const menuId = useId();
+  const labelId = useId();
+  const valueId = useId();
+
+  // Tìm lựa chọn hiện tại
+  const selected = options.find(
+      (item) => item.value === value
+  );
+
+  // Giữ lựa chọn từ URL nếu chưa có trong danh sách
+  const allOptions = value && !selected
+      ? [
+        {
+          value,
+          label: fallbackLabel || value
+        },
+        ...options
+      ]
+      : options;
+
+  // Tìm kiếm tiếng Việt không dấu
+  const filteredOptions = allOptions.filter((item) =>
+      fold(item.label).includes(fold(search))
+  );
+
+  // Đóng dropdown
+  const closePicker = () => {
+    setOpen(false);
+    setSearch("");
+  };
+
+  // Tự đóng khi nhấn ra bên ngoài
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutside = (event) => {
+      if (!pickerRef.current?.contains(event.target)) {
+        setOpen(false);
+        setSearch("");
+      }
+    };
+
+    document.addEventListener(
+        "pointerdown",
+        handleOutside
+    );
+
+    return () => {
+      document.removeEventListener(
+          "pointerdown",
+          handleOutside
+      );
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+      setSearch("");
+    }
+  }, [disabled]);
+
+  // Chọn một giá trị
+  const selectOption = (newValue) => {
+    onChange(newValue);
+    closePicker();
+    buttonRef.current?.focus();
+  };
+
+  return (
+      <div className="ar-field">
+        <span id={labelId}>{label}</span>
+
+        <div
+            ref={pickerRef}
+            className="ar-picker"
+            onBlur={(event) => {
+              if (
+                  event.relatedTarget &&
+                  !event.currentTarget.contains(
+                      event.relatedTarget
+                  )
+              ) {
+                closePicker();
+              }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && open) {
+                event.preventDefault();
+                closePicker();
+                buttonRef.current?.focus();
+              }
+            }}
+        >
+          {/* Ô lựa chọn */}
+          <button
+              ref={buttonRef}
+              type="button"
+              className="ar-picker-trigger"
+              disabled={disabled}
+              aria-expanded={open}
+              aria-controls={open ? menuId : undefined}
+              aria-labelledby={`${labelId} ${valueId}`}
+              onClick={() => {
+                setOpen((prev) => !prev);
+                setSearch("");
+              }}
+          >
+                    <span id={valueId}>
+                        {selected?.label ||
+                            (value
+                                ? fallbackLabel || value
+                                : placeholder)}
+                    </span>
+
+            <ChevronDown size={16} />
+          </button>
+
+          {/* Dropdown */}
+          {open && !disabled && (
+              <div
+                  id={menuId}
+                  className="ar-picker-menu"
+              >
+                <input
+                    autoFocus
+                    type="search"
+                    className="ar-picker-search"
+                    placeholder="Tìm kiếm..."
+                    aria-label={`Tìm ${label}`}
+                    value={search}
+                    onChange={(event) =>
+                        setSearch(event.target.value)
+                    }
+                />
+
+                <div
+                    className="ar-picker-options"
+                    role="group"
+                    aria-labelledby={labelId}
+                >
+                  {/* Lựa chọn tất cả */}
+                  <button
+                      type="button"
+                      className="ar-picker-option"
+                      aria-pressed={!value}
+                      onClick={() =>
+                          selectOption("")
+                      }
+                  >
+                    <span>{placeholder}</span>
+
+                    {!value && (
+                        <Check size={15} />
+                    )}
+                  </button>
+
+                  {/* Danh sách kết quả */}
+                  {filteredOptions.map((item) => (
+                      <button
+                          key={item.value}
+                          type="button"
+                          className="ar-picker-option"
+                          aria-pressed={
+                              value === item.value
+                          }
+                          onClick={() =>
+                              selectOption(item.value)
+                          }
+                      >
+                        <span>{item.label}</span>
+
+                        {value === item.value && (
+                            <Check size={15} />
+                        )}
+                      </button>
+                  ))}
+
+                  {filteredOptions.length === 0 && (
+                      <div
+                          className="ar-picker-empty"
+                          role="status"
+                      >
+                        Không tìm thấy kết quả.
+                      </div>
+                  )}
+                </div>
+              </div>
+          )}
+        </div>
+      </div>
+  );
 }
 export default function ArtifactList({ artifactPath = "/artifacts" }) {
   const [params, setParams] = useSearchParams();
@@ -403,68 +766,61 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
       <div className="container heritage-list-content">
         <ErrorNotice message={error} onRetry={load} />
         <div className="form-card ar-panel">
-        <ResponsiveFilter active={Boolean(craftId || villageId || material)}>
-          <div className="ar-grid">
-            <label className="ar-field">
-              Nghề thủ công
-              <select
-                value={craftId}
-                disabled={loading}
-                onChange={(e) => change("craftId", e.target.value)}
-              >
-                <option value="">Tất cả nghề</option>
-                {craftId && !crafts.some((x) => idOf(x._id) === craftId) && (
-                  <option value={craftId}>
-                    Nghề đã chọn (chưa có hiện vật)
-                  </option>
-                )}
-                {crafts.map((x) => (
-                  <option key={x._id} value={x._id}>
-                    {x.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="ar-field">
-              Làng nghề
-              <select
-                value={villageId}
-                disabled={loading}
-                onChange={(e) => change("villageId", e.target.value)}
-              >
-                <option value="">Tất cả làng nghề</option>
-                {villageId &&
-                  !villages.some((x) => idOf(x._id) === villageId) && (
-                    <option value={villageId}>Làng nghề đã chọn</option>
-                  )}
-                {villages.map((x) => (
-                  <option key={x._id} value={x._id}>
-                    {x.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="ar-field">
-              Nguyên liệu
-              <select
-                value={materialOption}
-                disabled={loading}
-                onChange={(e) => change("material", e.target.value)}
-              >
-                <option value="">Tất cả nguyên liệu</option>
-                {material &&
-                  !materials.some((x) => fold(x) === fold(material)) && (
-                    <option value={material}>{material}</option>
-                  )}
-                {materials.map((x) => (
-                  <option key={fold(x)} value={x}>
-                    {x}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </ResponsiveFilter>
+          <ResponsiveFilter
+              active={Boolean(craftId || villageId || material)}
+          >
+            <div className="ar-grid">
+
+              {/* BỘ LỌC NGHỀ THỦ CÔNG */}
+              <SearchableFilter
+                  label="Nghề thủ công"
+                  placeholder="Tất cả nghề"
+                  value={craftId}
+                  disabled={loading}
+                  fallbackLabel="Nghề đã chọn"
+                  options={crafts.map((item) => ({
+                    value: idOf(item._id),
+                    label: item.name
+                  }))}
+                  onChange={(value) =>
+                      change("craftId", value)
+                  }
+              />
+
+              {/* BỘ LỌC LÀNG NGHỀ */}
+              <SearchableFilter
+                  label="Làng nghề"
+                  placeholder="Tất cả làng nghề"
+                  value={villageId}
+                  disabled={loading}
+                  fallbackLabel="Làng nghề đã chọn"
+                  options={villages.map((item) => ({
+                    value: idOf(item._id),
+                    label: item.name
+                  }))}
+                  onChange={(value) =>
+                      change("villageId", value)
+                  }
+              />
+
+              {/* BỘ LỌC NGUYÊN LIỆU */}
+              <SearchableFilter
+                  label="Nguyên liệu"
+                  placeholder="Tất cả nguyên liệu"
+                  value={materialOption}
+                  disabled={loading}
+                  fallbackLabel={material}
+                  options={materials.map((item) => ({
+                    value: item,
+                    label: item
+                  }))}
+                  onChange={(value) =>
+                      change("material", value)
+                  }
+              />
+
+            </div>
+          </ResponsiveFilter>
           <div
             className="ar-row"
             style={{ marginTop: 12, justifyContent: "space-between" }}
