@@ -1,13 +1,13 @@
 /* Premium F — scope MainLayout only. Auth/Admin unchanged. */
 /* 1. CẤU HÌNH NỀN DÙNG CHUNG — chỉ chỉnh tại đây khi thử ảnh. */
 .heritage-shell {
-  --heritage-content-color: #f7e8d1;
+  --heritage-content-color: var(--cr-heritage-bg);
   --heritage-content-bg: url("/media/heritage/background-02.webp");
-  --heritage-content-opacity: 0.1;
+  --heritage-content-opacity: var(--cr-heritage-texture);
   --heritage-content-size: cover;
   --heritage-content-position: center;
-  --heritage-line: #e0c49c;
-  --heritage-ink: #392313;
+  --heritage-line: var(--cr-heritage-line);
+  --heritage-ink: var(--cr-heritage-ink);
   --heritage-hero: none;
   --heritage-wave-opacity: 0.1;
   --heritage-title-accent: #f2cc85;
@@ -47,7 +47,7 @@
   max-height: 100%;
   background-image:
     var(--heritage-content-bg),
-    radial-gradient(ellipse at center, #fffaf0 0%, #f7e8d1 60%, #d8bb94 100%);
+    radial-gradient(ellipse at center, var(--cr-heritage-gradient-start) 0%, var(--cr-heritage-bg) 60%, var(--cr-heritage-gradient-end) 100%);
   background-size: var(--heritage-content-size), cover;
   background-position: var(--heritage-content-position), center;
   background-repeat: no-repeat;
@@ -62,15 +62,15 @@
   padding-top: 44px;
 }
 .heritage-shell .heritage-content .heritage-card {
-  background: #fffaf1;
-  border: 1px solid #e0c6a4;
+  background: var(--cr-heritage-card);
+  border: 1px solid var(--border-e0c6a4);
   box-shadow: 0 5px 16px #49270f1c;
 }
 .heritage-shell .heritage-content .heritage-card:hover {
   box-shadow: 0 12px 28px #49270f29;
 }
 .heritage-shell .heritage-content .card-body p {
-  color: #5d4836;
+  color: var(--text-muted-5d4836);
 }
 .heritage-shell .heritage-content .card-badge {
   color: #ffe2a0;
@@ -170,7 +170,7 @@
   color: #fff6e5;
 }
 .heritage-theme-home .hero-search-bar {
-  border: 2px solid #f9e6c9;
+  border: 2px solid var(--cr-warning-border-f9e6c9);
 }
 .heritage-theme-home .showcase-card-frame {
   height: clamp(305px, 24vw, 365px);
@@ -210,7 +210,7 @@
   margin: 0 0 8px;
 }
 .heritage-story-intro p {
-  color: #5e422c;
+  color: var(--text-dark-5e422c);
   font-size: 0.96rem;
   line-height: 1.65;
   margin: 0;
@@ -233,13 +233,13 @@
   font-weight: 700;
   letter-spacing: normal;
   color: var(--heritage-ink);
-  border-left: 3px solid #be8742;
+  border-left: 3px solid var(--border-be8742);
   padding-left: 11px;
 }
 .heritage-home-story .section-head a {
-  color: #873c20;
-  background: #fff8ed;
-  border: 1px solid #e3c8a3;
+  color: var(--primary-873c20);
+  background: var(--cr-surface-soft-fff8ed);
+  border: 1px solid var(--border-e3c8a3);
   border-radius: 999px;
   padding: 7px 13px;
   font-size: 0.88rem;
@@ -295,7 +295,7 @@
   display: inline-block;
   color: #ffe0a1;
   background: #442a16e8;
-  border: 1px solid #d4a45c;
+  border: 1px solid var(--cr-warning-border-d4a45c);
   border-radius: 999px;
   padding: 6px 14px;
   font-size: 0.83rem;
@@ -308,9 +308,9 @@
   margin-bottom: 0;
   max-width: 680px;
   width: 100%;
-  color: #50331f;
-  border: 1px solid #eed2a7;
-  background: #fffcf7;
+  color: var(--text-dark);
+  border: 1px solid var(--cr-heritage-line);
+  background: var(--cr-input);
   border-radius: 999px;
   box-shadow: 0 4px 12px #29180d22;
 }
@@ -322,7 +322,7 @@
   font: inherit;
   padding-right: 16px;
   background: transparent;
-  color: #392313;
+  color: var(--text-dark-392313);
 }
 .heritage-theme-village .heritage-list-hero-inner {
   text-align: left;
@@ -334,8 +334,8 @@
 .heritage-shell
   .heritage-list-content
   :is(.cr-filter-area, .heritage-village-filters, .ar-panel) {
-  background: #fff9ef;
-  border: 1px solid #dfc39d;
+  background: var(--card-bg-fff9ef);
+  border: 1px solid var(--border-dfc39d);
   border-radius: 16px;
   box-shadow: 0 5px 16px #512a0e1c;
   padding: 18px;
@@ -345,7 +345,7 @@
   padding: 12px 0 0;
   background: transparent;
   border: 0;
-  border-top: 1px solid #ead7bd;
+  border-top: 1px solid var(--border-ead7bd);
   border-radius: 0;
 }
 .heritage-shell
@@ -356,10 +356,10 @@
     .ar-field select,
     .heritage-village-filters select
   ) {
-  border-color: #e0c9ac;
+  border-color: var(--border-e0c9ac);
 }
 .heritage-shell .heritage-list-content .cr-category[aria-pressed="true"] {
-  background: #a84b2b;
+  background: var(--action);
   color: #fff;
   border-color: #a84b2b;
 }
@@ -372,9 +372,9 @@
 .heritage-shell .heritage-list-content .heritage-result-count {
   display: inline-flex;
   align-items: center;
-  border: 1px solid #dfbb88;
-  background: #f9e6c7;
-  color: #623619;
+  border: 1px solid var(--border-dfbb88);
+  background: var(--cr-warning-bg-f9e6c7);
+  color: var(--text-dark-623619);
   border-radius: 999px;
   padding: 6px 12px;
   font-size: 0.84rem;
@@ -385,8 +385,8 @@
   display: none;
 }
 .heritage-shell .heritage-result-heading h2 {
-  color: #392313;
-  background: #fff6e8;
+  color: var(--text-dark-392313);
+  background: var(--cr-surface-soft-fff6e8);
   border-radius: 8px;
   padding: 6px 10px;
 }
@@ -394,14 +394,14 @@
   .heritage-list-content
   nav[aria-label="Phân trang nghề thủ công"],
 .heritage-shell .heritage-list-content .ar-pagination {
-  background: #fff9ef;
-  border: 1px solid #dfc39d;
+  background: var(--card-bg-fff9ef);
+  border: 1px solid var(--border-dfc39d);
   padding: 12px;
   border-radius: 12px;
 }
 .heritage-shell .heritage-list-content .cr-skeleton-status {
-  color: #4c2e1a;
-  background: #fff9ef;
+  color: var(--text-dark-4c2e1a);
+  background: var(--image-bg-fff9ef);
   padding: 8px 12px;
   border-radius: 8px;
   width: fit-content;
@@ -409,15 +409,15 @@
 .heritage-shell
   .heritage-content
   :is(.cd-panel, .detail-hero, .detail-page .form-card) {
-  border-color: #e2cbb0;
+  border-color: var(--border-e2cbb0);
 }
 /* Contact remains intentionally quiet. */
 .heritage-theme-contact .heritage-content > .contact-page {
   background: transparent;
 }
 .heritage-theme-contact .contact-content .contact-form {
-  background: #fffdf8;
-  border-color: #e2cbb0;
+  background: var(--card-bg-fffdf8);
+  border-color: var(--border-e2cbb0);
 }
 .heritage-shell > .footer {
   margin-top: 0;

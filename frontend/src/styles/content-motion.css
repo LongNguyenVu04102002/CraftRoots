@@ -21,11 +21,11 @@
   overflow: hidden;
   border: 1px solid var(--border, #e7dcd1);
   border-radius: 16px;
-  background: #fff;
+  background: var(--image-bg-ffffff);
 }
 .cr-skeleton-block {
   border-radius: 5px;
-  background: #eee5dc;
+  background: var(--image-bg-eee5dc);
   position: relative;
   overflow: hidden;
 }
@@ -33,7 +33,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 25%, rgba(255,255,255,.6) 50%, transparent 75%);
+  background: linear-gradient(105deg, transparent 25%, var(--cr-skeleton-shine) 50%, transparent 75%);
   transform: translateX(-100%);
   animation: crContentShimmer 1500ms ease-in-out infinite;
 }

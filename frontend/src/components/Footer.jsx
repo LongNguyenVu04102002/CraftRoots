@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getPortalNavigation } from '../utils/portalNavigation';
 import { FOOTER_SCROLL_STATE } from './motion/NavigationScroll';
-import footerLogo from '../assets/images/Logo_footer_dark.png';
+import BrandLogo from './BrandLogo';
 import './Footer.css';
 
 export default function Footer() {
@@ -16,11 +16,7 @@ export default function Footer() {
       <div className="container footer-grid">
         <div className="footer-brand-col">
           <Link state={FOOTER_SCROLL_STATE} to={homePath} className="footer-logo-badge" aria-label="CraftRoots Trang chủ">
-            <img
-              src={footerLogo}
-              alt="CraftRoots - Tinh hoa đất trời Việt"
-              className="footer-logo-img"
-            />
+            <BrandLogo variant="footer" />
           </Link>
           <p className="footer-desc">
             Cổng thông tin số khám phá, kết nối và bảo tồn tinh hoa các làng nghề thủ công truyền thống Việt Nam.

@@ -1,3 +1,5 @@
+import FavoriteButton from "../../components/FavoriteButton";
+import { plainRichText } from "../../components/richtext/richText";
 import ResponsiveFilter from "../../components/responsive/ResponsiveFilter";
 // TRANG DANH SÁCH LÀNG NGHỀ
 // Hiển thị, tìm kiếm và lọc các làng nghề công khai.
@@ -300,8 +302,8 @@ export default function VillageList({ artisanMode = false, villagePath }) {
             className="cards-grid public-page-grid"
           >
             {visibleVillages.map((village) => (
-              <Link
-                key={village._id || village.slug}
+              <div className="favorite-card-wrap" key={village._id || village.slug}>
+                <Link
                 to={`${detailsBasePath}/${village.slug}`}
                 className="heritage-card"
               >
@@ -316,9 +318,11 @@ export default function VillageList({ artisanMode = false, villagePath }) {
                       .join(" · ")}
                   </span>
                   <h3>{village.name}</h3>
-                  <p>{village.description || village.history}</p>
+                  <p>{plainRichText(village.description) || plainRichText(village.history)}</p>
                 </div>
               </Link>
+                <FavoriteButton type="VILLAGE" id={village._id} />
+              </div>
             ))}
           </div>
         )}

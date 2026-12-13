@@ -44,6 +44,10 @@ app.use("/api/auth", authRoutes);
 const userRoutes = require("./routes/userRoutes");
 app.use("/api/users", userRoutes);
 
+// FAVORITES
+const favoriteRoutes = require("./routes/favoriteRoutes");
+app.use("/api/favorites", favoriteRoutes);
+
 // ADMIN USER
 const adminUserRoutes = require("./routes/adminUserRoutes");
 app.use("/api/admin/users", adminUserRoutes);

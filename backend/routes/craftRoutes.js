@@ -1,3 +1,4 @@
+const { sanitizeRichFields } = require("../utils/richText");
 
 const express = require("express");
 
@@ -35,6 +36,7 @@ adminRouter.post(
     "/",
     authenticate,
     authorize("ADMIN"),
+    sanitizeRichFields(["description", "history"]),
     createCraft
 );
 
@@ -42,6 +44,7 @@ adminRouter.put(
     "/:id",
     authenticate,
     authorize("ADMIN"),
+    sanitizeRichFields(["description", "history"]),
     updateCraft
 );
 

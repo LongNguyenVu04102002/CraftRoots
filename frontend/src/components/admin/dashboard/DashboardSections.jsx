@@ -6,6 +6,7 @@ import {
   CalendarDays, LayoutDashboard, CircleAlert,
 } from "lucide-react";
 import AdminStatCard from "../AdminStatCard";
+import { ASSETS_IMAGES } from "../../../assets/images";
 
 const numberFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const dateFormat = new Intl.DateTimeFormat("vi-VN", {
@@ -53,7 +54,12 @@ function CountUp({ value }) {
 export function WelcomeBanner({ name, generatedAt, loading, onRefresh }) {
   return (
     <header className="dashboard-welcome">
-      <div className="dashboard-welcome-pattern" aria-hidden="true" />
+      <img
+        className="dashboard-welcome-background"
+        src={ASSETS_IMAGES.dashboardBackground}
+        alt=""
+        aria-hidden="true"
+      />
       <div className="dashboard-welcome-main">
         <span className="dashboard-eyebrow"><LayoutDashboard size={15} /> CRAFTROOTS ADMIN</span>
         <h1>Chào mừng, {name || "Quản trị viên"}!</h1>
@@ -127,8 +133,8 @@ export function RegionChart({ rows }) {
           <span className="dashboard-region-name">{row.name}</span>
           <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="dashboard-region-svg" role="img" aria-label={`${row.name}: ${formatNumber(row.count)} làng nghề`}>
             <title>{row.name}: {formatNumber(row.count)} làng nghề</title>
-            <rect x="0" y="0" width="100" height="10" rx="3" fill="#eee6dc" />
-            <rect className="dashboard-bar-grow" x="0" y="0" width={percent(count(row.count), max)} height="10" rx="3" fill="#ad6948" style={{ "--dashboard-index": Math.min(index, 8) }} />
+            <rect x="0" y="0" width="100" height="10" rx="3" fill="var(--cr-surface-soft)" />
+            <rect className="dashboard-bar-grow" x="0" y="0" width={percent(count(row.count), max)} height="10" rx="3" fill="var(--cr-chart-bar)" style={{ "--dashboard-index": Math.min(index, 8) }} />
           </svg>
           <strong>{formatNumber(row.count)}</strong>
         </div>)}
@@ -161,12 +167,12 @@ export function PendingTasks({ data }) {
 export function AccountChart({ data }) {
   const total = count(data.totalAccounts);
   const known = [
-    ["Đang hoạt động", count(data.activeAccounts), "#26834b"],
-    ["Đang bị khóa", count(data.lockedAccounts), "#bd4438"],
-    ["Vô hiệu hóa", count(data.disabledAccounts), "#82909b"],
+    ["Đang hoạt động", count(data.activeAccounts), "var(--cr-success)"],
+    ["Đang bị khóa", count(data.lockedAccounts), "var(--cr-danger)"],
+    ["Vô hiệu hóa", count(data.disabledAccounts), "var(--cr-neutral)"],
   ];
   const sum = known.reduce((n, [, value]) => n + value, 0);
-  const parts = total > sum ? [...known, ["Chưa xác định", total - sum, "#c4a677"]] : known;
+  const parts = total > sum ? [...known, ["Chưa xác định", total - sum, "var(--cr-warning)"]] : known;
   const denominator = parts.reduce((n, [, value]) => n + value, 0);
   const circumference = 2 * Math.PI * 43;
   let offset = 0;
@@ -174,7 +180,7 @@ export function AccountChart({ data }) {
     <div className="dashboard-account-content">
       <svg viewBox="0 0 120 120" className="dashboard-donut" role="img" aria-label={`Tổng số tài khoản: ${formatNumber(total)}. ${parts.map(([label, value]) => `${label}: ${value}`).join(", ")}`}>
         <title>Biểu đồ trạng thái tài khoản</title>
-        <circle cx="60" cy="60" r="43" fill="none" stroke="#eee6dc" strokeWidth="15" />
+        <circle cx="60" cy="60" r="43" fill="none" stroke="var(--cr-surface-soft)" strokeWidth="15" />
         <g transform="rotate(-90 60 60)" className="dashboard-donut-reveal">
           {parts.filter(([, value]) => value > 0).map(([label, value, color]) => {
             const length = denominator ? value / denominator * circumference : 0;

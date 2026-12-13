@@ -9,7 +9,7 @@
 @keyframes crImageCrossfade { from { opacity: 0; } to { opacity: 1; } }
 
 /* Header công khai z-index 50; thanh đọc nằm trên header và không chặn thao tác. */
-.cr-reading-progress { position: fixed; inset: 0 0 auto; height: 3px; z-index: 51; pointer-events: none; background: var(--primary, #a84b2b); transform: scaleX(0); transform-origin: left; visibility: hidden; }
+.cr-reading-progress { position: fixed; inset: 0 0 auto; height: 3px; z-index: 51; pointer-events: none; background: var(--action); transform: scaleX(0); transform-origin: left; visibility: hidden; }
 
 /* Mở/đóng nội dung có chiều cao động, không đo chiều cao cố định. */
 .cr-accordion .cr-accordion-heading,

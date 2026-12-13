@@ -1,3 +1,5 @@
+import FavoriteButton from "../../components/FavoriteButton";
+import { plainRichText } from "../../components/richtext/richText";
 import ResponsiveFilter from "../../components/responsive/ResponsiveFilter";
 // DANH SÁCH HIỆN VẬT
 // Chức năng này do thành viên khác phụ trách. Chưa có code.
@@ -44,16 +46,16 @@ const artifactStyles = `
 .ar-page .ar-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ar-page .ar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px),1fr)); gap: 14px; align-items: start; }
 .ar-page .ar-field { display: grid; gap: 6px; min-width: 0; font-weight: 600; font-size: 14px; }
-.ar-page .ar-field select { width: 100%; min-width: 0; max-width: 100%; min-height: 43px; padding: 0 32px 0 13px; border: 1px solid var(--ar-border); border-radius: 9px; background: #faf7f3; color: inherit; font: inherit; font-weight: 400; text-overflow: ellipsis; }
+.ar-page .ar-field select { width: 100%; min-width: 0; max-width: 100%; min-height: 43px; padding: 0 32px 0 13px; border: 1px solid var(--ar-border); border-radius: 9px; background: var(--cr-input-faf7f3); color: inherit; font: inherit; font-weight: 400; text-overflow: ellipsis; }
 .ar-page .ar-field textarea { resize: vertical; line-height: 1.55; }
 .ar-page .ar-search { display: flex; gap: 9px; align-items: center; background: var(--card-bg, #fff); border: 1px solid var(--ar-border); border-radius: 999px; padding: 3px 15px; margin: 12px 0 18px; min-width: 0; }
 .ar-page .ar-search input { flex: 1 1 0; width: 0; min-width: 0; height: 44px; padding: 0; border: 0; background: transparent; outline: none; font: inherit; color: inherit; }
 .ar-page .ar-search > svg, .ar-page .ar-search > button { flex-shrink: 0; }
 .ar-page .ar-search:focus-within { outline: 2px solid var(--ar-accent); outline-offset: 2px; }
-.ar-page .ar-error { border: 1px solid #efb9b4; border-radius: 10px; color: #a1261c; background: #fff4f2; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.ar-page .ar-image { position: relative; aspect-ratio: 4/3; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: #efe6da; }
+.ar-page .ar-error { border: 1px solid var(--cr-danger-border); border-radius: 10px; color: var(--cr-danger-a1261c); background: var(--cr-danger-bg-fff4f2); padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ar-page .ar-image { position: relative; aspect-ratio: 4/3; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: var(--image-bg); }
 .ar-page .ar-image img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; display: block; object-position: center; }
-.ar-page .ar-no-image { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: #92765e; padding: 6px; text-align: center; }
+.ar-page .ar-no-image { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: var(--text-muted-92765e); padding: 6px; text-align: center; }
 .ar-page .ar-empty { text-align: center; color: var(--ar-muted); padding: 28px 12px; }
 .ar-page .ar-gallery { grid-template-columns: repeat(auto-fill,minmax(min(100%,310px),1fr)); }
 .ar-page .ar-card { display: flex; flex-direction: column; color: inherit; text-decoration: none; min-width: 0; }
@@ -72,8 +74,8 @@ const artifactStyles = `
 .ar-page button:disabled { cursor: not-allowed; opacity: .6; }
 .ar-page button:focus-visible, .ar-page a:focus-visible, .ar-page select:focus-visible { outline: 2px solid var(--ar-accent); outline-offset: 3px; }
 @media(prefers-reduced-motion:reduce){ .ar-page .ar-card { transition:none; } }
-.ar-page .ar-tag {display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #e5d5c5;border-radius:999px;background:#f7f1ea;color:#78452b;font:inherit;font-size:13px;text-decoration:none;cursor:pointer;max-width:100%;overflow-wrap:anywhere;}
-.ar-page .ar-tag:hover,.ar-page .ar-tag:focus-visible {background:#eadbc9;border-color:#a64b2a;color:#633c27;}
+.ar-page .ar-tag {display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--border-e5d5c5);border-radius:999px;background:var(--cr-surface-soft-f7f1ea);color:var(--primary-78452b);font:inherit;font-size:13px;text-decoration:none;cursor:pointer;max-width:100%;overflow-wrap:anywhere;}
+.ar-page .ar-tag:hover,.ar-page .ar-tag:focus-visible {background:var(--cr-surface-hover-eadbc9);border-color:#a64b2a;color:var(--text-dark-633c27);}
 
 /* DROPDOWN BỘ LỌC CÓ TÌM KIẾM */
 
@@ -92,9 +94,9 @@ const artifactStyles = `
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    border: 1px solid #e0c9ac;
+    border: 1px solid var(--border-e0c9ac);
     border-radius: 9px;
-    background: #faf7f3;
+    background: var(--card-bg-faf7f3);
     color: inherit;
     font: inherit;
     font-size: 14px;
@@ -138,9 +140,9 @@ const artifactStyles = `
     right: 0;
     z-index: 50;
     padding: 8px;
-    border: 1px solid #e0c9ac;
+    border: 1px solid var(--border-e0c9ac);
     border-radius: 10px;
-    background: #fffdf9;
+    background: var(--card-bg-fffdf9);
     box-shadow: 0 8px 24px rgba(50, 30, 10, .12);
 }
 
@@ -153,7 +155,7 @@ const artifactStyles = `
     margin-bottom: 6px;
     border: 1px solid var(--ar-border);
     border-radius: 7px;
-    background: #fff;
+    background: var(--card-bg);
     font: inherit;
     font-size: 14px;
     font-weight: 400;
@@ -205,11 +207,11 @@ const artifactStyles = `
 
 .ar-page .ar-picker-option:hover,
 .ar-page .ar-picker-option:focus-visible {
-    background: #f7ede0;
+    background: var(--cr-surface-hover-f7ede0);
 }
 
 .ar-page .ar-picker-option[aria-pressed="true"] {
-    background: #f1e2cf;
+    background: var(--cr-surface-hover-f1e2cf);
     color: var(--ar-accent);
     font-weight: 600;
 }
@@ -252,7 +254,7 @@ const matchesArtifact = (
       item.craftName,
       item.artisanName,
       item.villageId?.name,
-      item.description,
+      plainRichText(item.description),
       ...(Array.isArray(item.materials) ? item.materials : []),
     ]
       .filter(Boolean)
@@ -863,9 +865,9 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
               {filtered
                 .slice((current - 1) * pageSize, current * pageSize)
                 .map((x) => (
-                  <Link
+                  <div className="favorite-card-wrap" key={x._id}>
+                    <Link
                     className="heritage-card ar-card"
-                    key={x._id}
                     to={`${artifactPath}/${encodeURIComponent(x.slug || x._id)}`}
                   >
                     <ArtifactImage
@@ -890,8 +892,8 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
                         </span>
                       )}
                       <p>
-                        {x.description ||
-                          x.culturalMeaning ||
+                        {plainRichText(x.description) ||
+                          plainRichText(x.culturalMeaning) ||
                           "Khám phá thông tin về hiện vật."}
                       </p>
                       <span className="ar-row ar-link">
@@ -899,6 +901,8 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
                       </span>
                     </div>
                   </Link>
+                    <FavoriteButton type="ARTIFACT" id={x._id} />
+                  </div>
                 ))}
             </div>
             {!filtered.length && !error && (

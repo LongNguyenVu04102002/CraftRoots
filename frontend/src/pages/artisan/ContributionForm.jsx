@@ -1,3 +1,5 @@
+import RichTextEditor from "../../components/richtext/RichTextEditor";
+import { richTextError, plainRichText } from "../../components/richtext/richText";
 // Nghệ nhân gửi đề xuất và theo dõi lịch sử. Không dùng API CRUD của Admin.
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -58,7 +60,7 @@ function History() {
             {filtered.slice((p-1)*5,p*5).map(x => <article key={x._id} className="form-card" style={{ marginBottom: 12, overflowWrap: 'anywhere' }}>
                 <div style={{ ...row, justifyContent: 'space-between' }}><h3>{x.payload?.name}</h3><strong style={{ color: x.status === 'APPROVED' ? '#166534' : x.status === 'REJECTED' ? '#b42318' : '#a16207' }}>{labels[x.status]}</strong></div>
                 <p>{kind[x.type]} · {new Date(x.createdAt).toLocaleString('vi-VN')}</p>
-                <p>{x.payload?.description || 'Chưa có mô tả.'}</p>
+                <p>{plainRichText(x.payload?.description) || 'Chưa có mô tả.'}</p>
                 {x.reviewNote && <p><strong>Ghi chú Admin:</strong> {x.reviewNote}</p>}
                 {x.status === 'APPROVED' && x.targetId && (x.type === 'VILLAGE' ? <Link className="btn-outline" to={`/artisan/villages/${x.payload?.slug}`}>Xem hồ sơ công khai</Link> : <Link className="btn-outline" to={`${x.type === 'CRAFT' ? '/crafts' : '/artifacts'}/${x.targetId}`}>Xem hồ sơ công khai</Link>)}
             </article>)}
@@ -82,13 +84,16 @@ function SubmitForm({ type }) {
     useEffect(() => { if (!village || !form.regionId) { setProvinces([]); return; } const controller = new AbortController(); locationService.getProvinces({ regionId: form.regionId }, { signal: controller.signal }).then(rows => { if (!controller.signal.aborted) setProvinces(rows); }).catch(e => { if (!controller.signal.aborted) setOptionsError(errText(e)); }); return () => controller.abort(); }, [village, form.regionId]);
     useEffect(() => { if (!village || !form.province) { setWards([]); return; } const controller = new AbortController(); locationService.getWards({ province: form.province }, { signal: controller.signal }).then(rows => { if (!controller.signal.aborted) setWards(rows); }).catch(e => { if (!controller.signal.aborted) setOptionsError(errText(e)); }); return () => controller.abort(); }, [village, form.province]);
     const input = (key,label,max=150,required=false) => <Field key={key} label={label}><input style={control} maxLength={max} required={required} value={form[key]} onChange={e=>set(key,e.target.value)}/></Field>;
-    const area = (key,label,required=false) => <Field key={key} label={label}><textarea style={control} rows={4} maxLength={20000} required={required} value={form[key]} onChange={e=>set(key,e.target.value)}/></Field>;
+    const area = (key,label,required=false) => <div key={key} style={{display:"grid",gap:6,minWidth:0,gridColumn:"1 / -1"}}><strong>{label}{required?" *":""}</strong><RichTextEditor label={label} disabled={busy} value={form[key]} onChange={html=>set(key,html)}/></div>;
     const select = (key,label,rows,required=false) => <Field label={label}><select style={control} required={required} value={form[key]} onChange={e=>set(key,e.target.value)}><option value="">{required?'Vui lòng chọn':'Không xác định'}</option>{rows.map(x=><option key={x._id} value={x._id}>{x.name}</option>)}</select></Field>;
     const validFile = file => ['image/jpeg','image/png','image/webp','image/gif'].includes(file.type) && file.size>0 && file.size<=5*1024*1024;
     function choose(e) { const files=Array.from(e.target.files||[]);e.target.value='';setError('');const valid=files.filter(validFile);if(valid.length!==files.length || form.images.length+valid.length>8) setError('Chỉ chọn tối đa 8 ảnh JPG, PNG, WEBP, GIF, mỗi ảnh tối đa 5 MB.');set('images',[...form.images,...valid].slice(0,8)); }
     function setStep(i, patch) { setForm(prev=>({...prev, processSteps:prev.processSteps.map((x,j)=>j===i?{...x,...patch}:x)})); }
     async function submit(e) {
-        e.preventDefault(); if(lock.current||loading||optionsError) return; setError(''); lock.current=true;setBusy(true);
+        e.preventDefault(); if(lock.current||loading||optionsError) return; setError('');
+        const validation = richTextError(form, craft||village ? ['description','history'] : ['description','culturalMeaning','technique'], village?['description']:[]);
+        if(validation) {setError(validation);return;}
+        lock.current=true;setBusy(true);
         try {
             const images=[...form.images], steps=form.processSteps.map(x=>({...x}));
             for(let i=0;i<images.length;i++) if(typeof images[i]!=='string') {setProgress(`Đang tải ảnh ${i+1}/${images.length}...`); images[i]=await service.upload(images[i]);set('images',[...images]);}

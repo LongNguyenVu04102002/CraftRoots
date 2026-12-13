@@ -13,17 +13,6 @@
   box-shadow: none;
 }
 
-.footer .footer-logo-img {
-  display: block;
-  width: 300px;
-  max-width: 100%;
-  height: auto;
-  margin: 0;
-  object-fit: contain;
-  mix-blend-mode: normal;
-  filter: none;
-  box-shadow: none;
-}
 
 .footer .footer-heading {
   position: relative;
@@ -50,8 +39,3 @@
   outline-offset: 4px;
 }
 
-@media (max-width: 480px) {
-  .footer .footer-logo-img {
-    width: 270px;
-  }
-}

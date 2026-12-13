@@ -1,3 +1,5 @@
+import RichTextEditor from "../../components/richtext/RichTextEditor";
+import { richTextError } from "../../components/richtext/richText";
 import useDebounce from "../../hooks/useDebounce";
 import useModalExit from "../../components/motion/useModalExit";
 import AdminStatCard from "../../components/admin/AdminStatCard";
@@ -297,6 +299,8 @@ export default function ManageVillages() {
   const handleSave = async (event) => {
     event.preventDefault();
     if (saveBusyRef.current) return;
+    const validation = richTextError(form, ["description", "history"], ["description"]);
+    if (validation) { setError(validation); return; }
     saveBusyRef.current = true;
     setSaveBusy(true);
     setError("");
@@ -412,7 +416,7 @@ export default function ManageVillages() {
             style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
           >
             Tên làng nghề{" "}
-            <span aria-hidden="true" style={{ color: "#c62828" }}>
+            <span aria-hidden="true" style={{ color: "var(--cr-danger-c62828)" }}>
               *
             </span>
           </span>
@@ -438,7 +442,7 @@ export default function ManageVillages() {
             style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
           >
             Vùng miền{" "}
-            <span aria-hidden="true" style={{ color: "#c62828" }}>
+            <span aria-hidden="true" style={{ color: "var(--cr-danger-c62828)" }}>
               *
             </span>
           </span>
@@ -467,7 +471,7 @@ export default function ManageVillages() {
             style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
           >
             Tỉnh / Thành phố{" "}
-            <span aria-hidden="true" style={{ color: "#c62828" }}>
+            <span aria-hidden="true" style={{ color: "var(--cr-danger-c62828)" }}>
               *
             </span>
           </span>
@@ -532,30 +536,19 @@ export default function ManageVillages() {
         </label>
       </div>
 
-      <label style={{ ...fieldLabelStyle, marginTop: 14 }}>
+      <div style={{ ...fieldLabelStyle, marginTop: 14 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           Mô tả tổng quan làng nghề{" "}
-          <span aria-hidden="true" style={{ color: "#c62828" }}>
+          <span aria-hidden="true" style={{ color: "var(--cr-danger-c62828)" }}>
             *
           </span>
         </span>
-        <textarea
-          required
-          rows="3"
-          placeholder="Nhập mô tả tổng quan"
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-        />
-      </label>
-      <label style={{ ...fieldLabelStyle, marginTop: 14 }}>
+        <RichTextEditor label="Mô tả" value={form.description} disabled={saveBusy} onChange={html => setForm(prev => ({ ...prev, description: html }))} />
+      </div>
+      <div style={{ ...fieldLabelStyle, marginTop: 14 }}>
         Lịch sử hình thành
-        <textarea
-          rows="4"
-          placeholder="Nhập lịch sử hình thành"
-          value={form.history}
-          onChange={(e) => setForm({ ...form, history: e.target.value })}
-        />
-      </label>
+        <RichTextEditor label="Lịch sử hình thành" value={form.history} disabled={saveBusy} onChange={html => setForm(prev => ({ ...prev, history: html }))} />
+      </div>
 
       <div
         style={{
@@ -908,7 +901,7 @@ export default function ManageVillages() {
                     <button
                       type="button"
                       className="btn-outline"
-                      style={{ color: "#c62828", borderColor: "#f5c2c7" }}
+                      style={{ color: "var(--cr-danger-c62828)", borderColor: "var(--cr-danger-border-f5c2c7)" }}
                       onClick={() => handleDelete(village)}
                     >
                       <Trash2 size={14} /> Xóa
@@ -949,7 +942,7 @@ export default function ManageVillages() {
               padding: "5px 8px 5px 13px",
               border: "1px solid var(--border)",
               borderRadius: 11,
-              background: "#faf7f3",
+              background: "var(--card-bg-faf7f3)",
               color: "var(--text-muted)",
               fontSize: ".88rem",
             }}
@@ -967,9 +960,9 @@ export default function ManageVillages() {
                 width: 68,
                 height: 34,
                 padding: "0 8px",
-                border: "1px solid #dccabb",
+                border: "1px solid var(--border-dccabb)",
                 borderRadius: 8,
-                background: "#fff",
+                background: "var(--card-bg)",
                 textAlign: "center",
                 fontWeight: 600,
                 color: "var(--text-dark)",

@@ -1,9 +1,17 @@
 import logoSlogan from './Logo_slogan.png';
+import logoHeaderLight from './Logo_header_light.webp';
+import logoHeaderDark from './Logo_header_dark.webp';
+import logoFooter from './Logo_footer_dark.png';
 import vietnamMap from './vietnam_map.png';
+import dashboardBackground from './Dashboard_background.webp';
 
 export const ASSETS_IMAGES = {
   logo: logoSlogan,
+  logoHeaderLight,
+  logoHeaderDark,
+  logoFooter,
   vietnamMap,
+  dashboardBackground,
   defaultCraft:
     'https://images.pexels.com/photos/6621339/pexels-photo-6621339.jpeg?auto=compress&cs=tinysrgb&w=1000',
   defaultVillage:

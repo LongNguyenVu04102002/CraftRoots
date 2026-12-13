@@ -1,3 +1,5 @@
+import FavoriteButton from "../../components/FavoriteButton";
+import { plainRichText } from "../../components/richtext/richText";
 import ResponsiveFilter from "../../components/responsive/ResponsiveFilter";
 // TRANG DANH SÁCH NGHỀ THỦ CÔNG CÔNG KHAI
 import {
@@ -73,40 +75,40 @@ const craftDiscoveryStyles = `
 .cr-discovery .cr-intro { min-width: 0; margin: 0; padding: 0; }
 .cr-discovery .cr-intro h1 { margin: 0 0 8px; color: var(--cr-ink); font-family: inherit; font-weight: 700; font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.3; letter-spacing: normal; }
 .cr-discovery .cr-intro p { margin: 0; color: var(--cr-muted); line-height: 1.6; font-size: .97rem; }
-.cr-discovery .cr-search { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 680px; min-width: 0; min-height: 54px; margin: 22px 0 0; padding: 5px 9px 5px 18px; border-radius: 999px; background: #fff; color: var(--cr-muted); box-shadow: 0 2px 8px #24100808; border: 1px solid var(--cr-border); box-sizing: border-box; }
-.cr-discovery .cr-search:focus-within { border-color: #d8a373; }
+.cr-discovery .cr-search { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 680px; min-width: 0; min-height: 54px; margin: 22px 0 0; padding: 5px 9px 5px 18px; border-radius: 999px; background: var(--card-bg); color: var(--cr-muted); box-shadow: 0 2px 8px #24100808; border: 1px solid var(--cr-border); box-sizing: border-box; }
+.cr-discovery .cr-search:focus-within { border-color: var(--border-d8a373); }
 .cr-discovery .cr-search > svg { flex-shrink: 0; color: var(--cr-accent); }
 .cr-discovery .cr-search input { flex: 1 1 0; width: 0; min-width: 0; height: 42px; margin: 0; padding: 0; outline: none; border: 0; background: transparent; font: inherit; color: var(--cr-ink); }
-.cr-discovery .cr-search input::placeholder { color: #927e70; }
+.cr-discovery .cr-search input::placeholder { color: var(--text-muted-927e70); }
 .cr-discovery .cr-search input::-webkit-search-cancel-button { display: none; }
-.cr-discovery .cr-clear { display: inline-grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: #f4ede5; color: var(--cr-muted); cursor: pointer; }
-.cr-discovery .cr-clear:hover { background: #e9ddcf; }
+.cr-discovery .cr-clear { display: inline-grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--cr-surface-soft-f4ede5); color: var(--cr-muted); cursor: pointer; }
+.cr-discovery .cr-clear:hover { background: var(--cr-surface-hover-e9ddcf); }
 .cr-discovery .cr-filter-area { margin: 24px 0 28px; min-width: 0; }
 .cr-discovery .cr-category-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .cr-discovery .cr-category-heading h2 { font-size: 1rem; margin: 0; color: var(--cr-ink); font-weight: 700; }
 .cr-discovery .cr-category-heading span { color: var(--cr-muted); font-size: .78rem; }
 .cr-discovery .cr-categories { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 9px; padding: 4px 4px 12px; max-height: 180px; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; scrollbar-width: thin; }
-.cr-discovery .cr-category { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; max-width: 100%; padding: 10px 17px; border-radius: 999px; border: 1px solid var(--cr-border); background: #fff; font: inherit; font-size: .87rem; line-height: 1.35; color: var(--cr-muted); font-weight: 550; cursor: pointer; text-align: left; overflow-wrap: anywhere; transition: background .18s, color .18s, border-color .18s; }
+.cr-discovery .cr-category { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; max-width: 100%; padding: 10px 17px; border-radius: 999px; border: 1px solid var(--cr-border); background: var(--card-bg); font: inherit; font-size: .87rem; line-height: 1.35; color: var(--cr-muted); font-weight: 550; cursor: pointer; text-align: left; overflow-wrap: anywhere; transition: background .18s, color .18s, border-color .18s; }
 .cr-discovery .cr-category svg { flex-shrink: 0; }
 .cr-discovery .cr-category:hover:not(:disabled) { border-color: var(--cr-accent); color: var(--cr-accent); }
-.cr-discovery .cr-category[aria-pressed='true'] { color: #fff; background: var(--cr-accent); border-color: var(--cr-accent); }
-.cr-discovery .cr-category[aria-pressed='true']:hover:not(:disabled) { color: #fff; background: var(--primary-dark, #86381d); }
-.cr-discovery .cr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid var(--cr-border); border-radius: 15px; background: #fff; min-width: 0; }
+.cr-discovery .cr-category[aria-pressed='true'] { color: #fff; background: var(--action); border-color: var(--cr-accent); }
+.cr-discovery .cr-category[aria-pressed='true']:hover:not(:disabled) { color: #fff; background: var(--action-hover); }
+.cr-discovery .cr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid var(--cr-border); border-radius: 15px; background: var(--card-bg); min-width: 0; }
 .cr-discovery .cr-filter-label { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 650; color: var(--cr-ink); padding-right: 13px; border-right: 1px solid var(--cr-border); }
 .cr-discovery .cr-select { position: relative; flex: 1 1 190px; max-width: 100%; min-width: 0; display: flex; align-items: center; }
 .cr-discovery .cr-select > svg { position: absolute; pointer-events: none; color: var(--cr-muted); }
 .cr-discovery .cr-select .cr-select-icon { left: 12px; }
 .cr-discovery .cr-select .cr-chevron { right: 11px; }
-.cr-discovery .cr-select select { display: block; appearance: none; -webkit-appearance: none; width: 100%; max-width: 100%; min-width: 0; height: 43px; padding: 0 32px 0 37px; margin: 0; border: 1px solid var(--cr-border); border-radius: 9px; background: #faf7f3; font: inherit; font-size: .86rem; color: var(--cr-ink); text-overflow: ellipsis; cursor: pointer; box-sizing: border-box; }
-.cr-discovery .cr-select select:hover:not(:disabled) { border-color: #bc997d; }
+.cr-discovery .cr-select select { display: block; appearance: none; -webkit-appearance: none; width: 100%; max-width: 100%; min-width: 0; height: 43px; padding: 0 32px 0 37px; margin: 0; border: 1px solid var(--cr-border); border-radius: 9px; background: var(--cr-input-faf7f3); font: inherit; font-size: .86rem; color: var(--cr-ink); text-overflow: ellipsis; cursor: pointer; box-sizing: border-box; }
+.cr-discovery .cr-select select:hover:not(:disabled) { border-color: var(--border-bc997d); }
 .cr-discovery .cr-select select:disabled, .cr-discovery .cr-category:disabled { opacity: .6; cursor: not-allowed; }
 .cr-discovery .cr-reset { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; min-height: 40px; border: 0; background: transparent; color: var(--cr-accent); font: inherit; font-size: .83rem; font-weight: 600; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
-.cr-discovery .cr-reset:hover { background: #f9f0e8; }
+.cr-discovery .cr-reset:hover { background: var(--cr-surface-hover-f9f0e8); }
 .cr-discovery button:focus-visible, .cr-discovery select:focus-visible { outline: 2px solid var(--cr-accent); outline-offset: 3px; }
 .cr-discovery .cr-search button:focus-visible { outline-offset: 2px; }
 .cr-discovery .cr-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; }
 .cr-discovery .cr-active-filters > span { font-size: .78rem; color: var(--cr-muted); }
-.cr-discovery .cr-filter-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 6px 10px; border-radius: 999px; border: 1px solid #ead7c4; background: #f6ede3; color: #78452b; font: inherit; font-size: .79rem; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
+.cr-discovery .cr-filter-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-ead7c4); background: var(--cr-surface-soft-f6ede3); color: var(--primary-78452b); font: inherit; font-size: .79rem; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
 .cr-discovery .cr-filter-chip svg { flex-shrink: 0; }
 @media (max-width: 700px) {
   .cr-discovery .cr-search { margin-top: 17px; padding-left: 13px; gap: 8px; min-height: 54px; }
@@ -133,7 +135,7 @@ const craftDiscoveryStyles = `
     gap: 9px;
     border: 1px solid var(--cr-border);
     border-radius: 9px;
-    background: #faf7f3;
+    background: var(--card-bg-faf7f3);
     color: var(--cr-ink);
     font: inherit;
     font-size: .86rem;
@@ -156,7 +158,7 @@ const craftDiscoveryStyles = `
 }
 
 .cr-discovery .cr-picker-trigger:hover:not(:disabled) {
-    border-color: #bc997d;
+    border-color: var(--border-bc997d);
 }
 
 .cr-discovery .cr-picker-trigger:disabled {
@@ -200,7 +202,7 @@ const craftDiscoveryStyles = `
     padding: 8px;
     border: 1px solid var(--cr-border);
     border-radius: 10px;
-    background: #fffdf9;
+    background: var(--card-bg-fffdf9);
     box-shadow: 0 8px 24px rgba(50, 30, 10, .12);
     box-sizing: border-box;
 }
@@ -214,7 +216,7 @@ const craftDiscoveryStyles = `
     margin-bottom: 6px;
     border: 1px solid var(--cr-border);
     border-radius: 7px;
-    background: #fff;
+    background: var(--card-bg);
     font: inherit;
     font-size: .86rem;
     color: var(--cr-ink);
@@ -272,11 +274,11 @@ const craftDiscoveryStyles = `
 
 .cr-discovery .cr-picker-option:hover:not(:disabled),
 .cr-discovery .cr-picker-option:focus-visible {
-    background: #f7ede0;
+    background: var(--cr-surface-hover-f7ede0);
 }
 
 .cr-discovery .cr-picker-option[aria-pressed="true"] {
-    background: #f1e2cf;
+    background: var(--cr-surface-hover-f1e2cf);
     color: var(--cr-accent);
     font-weight: 600;
 }
@@ -319,7 +321,7 @@ const craftDiscoveryStyles = `
   color: var(--cr-accent); font: inherit; font-size: .83rem;
   font-weight: 600; cursor: pointer; box-sizing: border-box;
 }
-.cr-discovery .cr-category-toggle:hover:not(:disabled) { background: #f9f0e8; }
+.cr-discovery .cr-category-toggle:hover:not(:disabled) { background: var(--cr-surface-hover-f9f0e8); }
 .cr-discovery .cr-category-toggle:disabled { opacity: .6; cursor: not-allowed; }
 .cr-discovery .cr-category-toggle svg { flex-shrink: 0; }
 .cr-discovery .cr-category-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -577,14 +579,15 @@ function CraftCard({ craft, directoryName, villages, craftPath }) {
   ];
 
   return (
-      <Link
+      <div className="favorite-card-wrap">
+        <Link
           to={`${craftPath}/${encodeURIComponent(
               craft.slug || idOf(craft)
           )}`}
           className="heritage-card"
           style={{ display: "flex", flexDirection: "column", minWidth: 0 }}
       >
-        <div className="card-thumb" style={{ background: "#f0e7db" }}>
+        <div className="card-thumb" style={{ background: "var(--cr-surface-hover-f0e7db)" }}>
           {source && !brokenImage ? (
               <img
                   src={source}
@@ -600,7 +603,7 @@ function CraftCard({ craft, directoryName, villages, craftPath }) {
                     placeContent: "center",
                     justifyItems: "center",
                     gap: 8,
-                    color: "#92765e",
+                    color: "var(--text-muted-92765e)",
                   }}
               >
                 <ImageOff size={30} aria-hidden="true" />
@@ -638,8 +641,8 @@ function CraftCard({ craft, directoryName, villages, craftPath }) {
           )}
           <h3>{craft.name}</h3>
           <p>
-            {craft.description ||
-                craft.history ||
+            {plainRichText(craft.description) ||
+                plainRichText(craft.history) ||
                 "Khám phá thông tin về nghề thủ công truyền thống."}
           </p>
           <div style={{ marginTop: "auto", paddingTop: 16 }}>
@@ -674,6 +677,8 @@ function CraftCard({ craft, directoryName, villages, craftPath }) {
           </div>
         </div>
       </Link>
+        <FavoriteButton type="CRAFT" id={craft._id} />
+      </div>
   );
 }
 
@@ -911,7 +916,7 @@ export default function CraftList({ craftPath = "/crafts" }) {
         normalize(
             [
               craft.name,
-              craft.description,
+              plainRichText(craft.description),
               directoryName(directoryId),
               ...linked.flatMap((v) => [v.name, v.province, v.commune]),
             ]

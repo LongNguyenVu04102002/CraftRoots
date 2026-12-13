@@ -5,7 +5,9 @@ import React from "react";
 import AppRoutes from "./routes/AppRoutes";
 import NavigationScroll from "./components/motion/NavigationScroll";
 import { AuthProvider } from "./contexts/AuthContext";
-
+import { ThemeProvider } from "./contexts/ThemeContext";
+import { FavoriteProvider } from "./contexts/FavoriteContext";
+import "./styles/Favorites.css";
 //AuthProvider bao quanh tất cả routes, nên:
 //Navbar đọc được user.
 //ProtectedRoute đọc được user.
@@ -13,10 +15,14 @@ import { AuthProvider } from "./contexts/AuthContext";
 //Profile cập nhật được user sau khi chỉnh sửa.
 function App() {
   return (
-    <AuthProvider>
-      <NavigationScroll />
-      <AppRoutes />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <FavoriteProvider>
+          <NavigationScroll />
+          <AppRoutes />
+        </FavoriteProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

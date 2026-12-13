@@ -58,6 +58,8 @@ import ManageContributions from "../pages/admin/ManageContributions";
 import ManageContacts from "../pages/admin/ManageContacts";
 // CONTACT
 import Contact from "../pages/contact/Contact";
+//FAVORITES
+import Favorites from "../pages/favorites/Favorites";
 
 const AppRoutes = () => {
   return (
@@ -78,12 +80,17 @@ const AppRoutes = () => {
 
       {/* 2. GIAO DIỆN TRA CỨU CÔNG KHAI */}
       <Route element={<MainLayout />}>
+        <Route path="/favorites" element={<Favorites />} />
         {/* Trang yêu cầu đăng nhập */}
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
         </Route>
 
-        <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} redirectRevokedArtisan />}>
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={["ARTISAN"]} redirectRevokedArtisan />
+          }
+        >
           <Route path="/artisan/dashboard" element={<ArtisanDashboard />}>
             <Route index element={<ArtisanDashboardHome />} />
             <Route path="personal-profile" element={<Profile />} />
@@ -110,7 +117,11 @@ const AppRoutes = () => {
 
         {/* NGHỆ NHÂN ĐÓNG GÓP HỒ SƠ */}
 
-        <Route element={<ProtectedRoute allowedRoles={["ARTISAN"]} redirectRevokedArtisan />}>
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={["ARTISAN"]} redirectRevokedArtisan />
+          }
+        >
           <Route
             path="/artisan/contributions"
             element={<Navigate to="/artisan/dashboard/contributions" replace />}
@@ -202,48 +213,45 @@ const AppRoutes = () => {
         />
         {/* CHI TIẾT NGHỀ THỦ CÔNG */}
         <Route
-            path="/crafts/:slug"
-            element={
-              <CraftDetail
-                  craftPath="/crafts"
-                  villagePath="/user/villages"
-              />
-            }
+          path="/crafts/:slug"
+          element={
+            <CraftDetail craftPath="/crafts" villagePath="/user/villages" />
+          }
         />
 
         <Route
-            path="/user/crafts/:slug"
-            element={
-              <CraftDetail
-                  craftPath="/user/crafts"
-                  villagePath="/user/villages"
-              />
-            }
+          path="/user/crafts/:slug"
+          element={
+            <CraftDetail
+              craftPath="/user/crafts"
+              villagePath="/user/villages"
+            />
+          }
         />
 
         <Route
-            path="/artisan/crafts/:slug"
-            element={
-              <CraftDetail
-                  craftPath="/artisan/crafts"
-                  villagePath="/artisan/villages"
-              />
-            }
+          path="/artisan/crafts/:slug"
+          element={
+            <CraftDetail
+              craftPath="/artisan/crafts"
+              villagePath="/artisan/villages"
+            />
+          }
         />
 
         <Route
-            path="/adminuser/crafts/:slug"
-            element={
-              <CraftDetail
-                  craftPath="/adminuser/crafts"
-                  villagePath="/adminuser/villages"
-              />
-            }
+          path="/adminuser/crafts/:slug"
+          element={
+            <CraftDetail
+              craftPath="/adminuser/crafts"
+              villagePath="/adminuser/villages"
+            />
+          }
         />
 
-          {/* TRA CỨU HIỆN VẬT */}
-          <Route path="/artifacts" element={<ArtifactList />} />
-          <Route path="/artifacts/:slug" element={<ArtifactDetail />} />
+        {/* TRA CỨU HIỆN VẬT */}
+        <Route path="/artifacts" element={<ArtifactList />} />
+        <Route path="/artifacts/:slug" element={<ArtifactDetail />} />
 
         {/* Trang lỗi dùng chung Header / Footer. */}
         <Route path="/403" element={<RouteError status={403} />} />
@@ -317,7 +325,6 @@ const AppRoutes = () => {
           <Route path="contacts" element={<ManageContacts />} />
         </Route>
       </Route>
-
     </Routes>
   );
 };

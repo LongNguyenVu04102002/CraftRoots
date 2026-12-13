@@ -31,18 +31,18 @@
 
 
 .admin-page.manage-users-page .manage-users-stat-card.active {
-  --stat-color: #26834b;
-  --stat-bg: #e8f3e8;
+  --stat-color: var(--cr-success);
+  --stat-bg: var(--cr-success-bg);
 }
 
 .admin-page.manage-users-page .manage-users-stat-card.artisan {
-  --stat-color: #245f9c;
-  --stat-bg: #eaf2ff;
+  --stat-color: var(--cr-info);
+  --stat-bg: var(--cr-info-bg);
 }
 
 .admin-page.manage-users-page .manage-users-stat-card.locked {
-  --stat-color: #bd4438;
-  --stat-bg: #fce8e5;
+  --stat-color: var(--cr-danger);
+  --stat-bg: var(--cr-danger-bg);
 }
 
 /* =====================================================
@@ -60,7 +60,7 @@
 
 /* Thông báo lỗi API */
 .manage-users-error {
-  color: #c23b3b;
+  color: var(--cr-danger-c23b3b);
 }
 
 .manage-users-table th:first-child,
@@ -81,9 +81,9 @@
 .manage-users-page > .manage-users-error {
   margin: 0 0 18px;
   padding: 14px 16px;
-  border: 1px solid #efcece;
+  border: 1px solid var(--cr-danger-border-efcece);
   border-radius: 8px;
-  background: #fff5f5;
+  background: var(--cr-danger-bg-fff5f5);
   overflow-wrap: anywhere;
 }
 
@@ -106,8 +106,8 @@
   flex-shrink: 0;
   border-radius: 50%;
 
-  background: #f2e5dd;
-  color: #a84b2b;
+  background: var(--cr-surface-hover-f2e5dd);
+  color: var(--primary);
 
   display: flex;
   align-items: center;
@@ -140,7 +140,7 @@
 
 /* Email */
 .manage-users-person-info span {
-  color: #8b817b;
+  color: var(--text-muted-8b817b);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -160,20 +160,20 @@
 
 /* Role ADMIN */
 .role-admin {
-  background: #e9f7ef;
-  color: #187443;
+  background: var(--cr-success-bg-e9f7ef);
+  color: var(--cr-success-187443);
 }
 
 /* Role ARTISAN */
 .role-artisan {
-  background: #eaf2ff;
-  color: #245f9c;
+  background: var(--cr-info-bg);
+  color: var(--cr-info);
 }
 
 /* Role USER */
 .role-user {
-  background: #f3efeb;
-  color: #746358;
+  background: var(--cr-surface-soft-f3efeb);
+  color: var(--text-muted-746358);
 }
 
 /* Trạng thái tài khoản */
@@ -195,17 +195,17 @@
 
 /* Đang hoạt động */
 .status-active {
-  color: #26834b;
+  color: var(--cr-success);
 }
 
 /* Đã khóa */
 .status-locked {
-  color: #cc4646;
+  color: var(--cr-danger-cc4646);
 }
 
 /* Vô hiệu hóa */
 .status-disabled {
-  color: #8b817b;
+  color: var(--text-muted-8b817b);
 }
 
 /* =====================================================
@@ -232,7 +232,7 @@
 
   padding: 8px;
   border-radius: 6px;
-  color: #6f625b;
+  color: var(--text-muted-6f625b);
 
   list-style: none;
   cursor: pointer;
@@ -246,7 +246,7 @@
 /* Hover nút ba chấm */
 .manage-users-action-trigger:hover,
 .manage-users-action[open] .manage-users-action-trigger {
-  background: #f4ebe5;
+  background: var(--cr-surface-hover-f4ebe5);
 }
 
 .manage-users-action-trigger:focus-visible {
@@ -263,8 +263,8 @@
   width: 210px;
   padding: 6px;
 
-  background: white;
-  border: 1px solid #eadfd7;
+  background: var(--card-bg);
+  border: 1px solid var(--border-eadfd7);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 
@@ -286,7 +286,7 @@
   background: transparent;
 
   font-size: 13px;
-  color: #43342b;
+  color: var(--text-dark-43342b);
   text-align: left;
 }
 
@@ -298,7 +298,7 @@
 
 /* Đường phân cách trong Dropdown */
 .manage-users-action-divider {
-  border-top: 1px solid #eee7e1;
+  border-top: 1px solid var(--border-eee7e1);
   margin: 5px 0;
 }
 
@@ -336,7 +336,7 @@
   max-height: 90dvh;
   padding: 0;
   overflow: hidden;
-  background: #fff;
+  background: var(--card-bg);
   color: var(--mu-text);
   border: 1px solid var(--mu-border);
   border-radius: 16px;
@@ -358,7 +358,7 @@
   flex-shrink: 0;
   margin: 0;
   padding: 20px 24px;
-  background: #fffaf5;
+  background: var(--card-bg-fffaf5);
   border-bottom: 1px solid var(--mu-border);
 }
 
@@ -392,12 +392,12 @@
   padding: 0;
   border: 1px solid var(--mu-border);
   border-radius: 9px;
-  background: #fff;
+  background: var(--card-bg);
   color: var(--mu-muted);
   cursor: pointer;
 }
 .manage-users-modal-header button:hover {
-  background: #f3e8df;
+  background: var(--cr-surface-hover-f3e8df);
   color: var(--mu-primary);
 }
 
@@ -433,22 +433,22 @@
   margin: 0;
   padding: 16px 24px;
   border-top: 1px solid var(--mu-border);
-  background: #fff;
+  background: var(--card-bg);
 }
 .manage-users-modal-footer button,
 .manage-users-status-confirm-actions button {
   padding: 10px 18px;
-  border: 1px solid #d9c9bf;
+  border: 1px solid var(--border-d9c9bf);
   border-radius: 7px;
-  background: #fff;
-  color: #694b3b;
+  background: var(--card-bg);
+  color: var(--text-muted-694b3b);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
 }
 .manage-users-modal-footer button:hover,
 .manage-users-status-confirm-actions button:hover:not(:disabled) {
-  background: #f4ebe5;
+  background: var(--cr-surface-hover-f4ebe5);
 }
 .manage-users-modal button:focus-visible,
 .manage-users-status-confirm button:focus-visible {
@@ -466,7 +466,7 @@
 .manage-users-modal-profile,
 .manage-users-modal-section {
   padding: 16px 18px;
-  background: #fff;
+  background: var(--card-bg);
   border: 1px solid var(--mu-border);
   border-radius: 10px;
 }
@@ -485,7 +485,7 @@
   justify-content: center;
   border-radius: 50%;
   overflow: hidden;
-  background: #f2e5dd;
+  background: var(--cr-surface-hover-f2e5dd);
   color: var(--mu-primary);
 }
 .manage-users-modal-avatar img {
@@ -518,7 +518,7 @@
   gap: 8px;
   margin: 0 0 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #eee7e1;
+  border-bottom: 1px solid var(--border-eee7e1);
   color: var(--mu-text);
   font-size: 15px;
   font-weight: 650;
@@ -564,24 +564,24 @@
   width: 44px;
   height: 44px;
   padding: 10px;
-  border: 1px solid #e9d8cb;
+  border: 1px solid var(--border-e9d8cb);
   border-radius: 11px;
-  background: #f2e4da;
+  background: var(--cr-surface-hover-f2e4da);
   color: var(--mu-primary);
 }
 .manage-users-status-confirm.is-locking
   .manage-users-status-confirm-header
   > svg {
-  background: #fce8e5;
-  border-color: #efcece;
-  color: #bd4438;
+  background: var(--cr-danger-bg);
+  border-color: var(--cr-danger-border-efcece);
+  color: var(--cr-danger);
 }
 .manage-users-status-confirm.is-unlocking
   .manage-users-status-confirm-header
   > svg {
-  background: #e8f3e8;
-  border-color: #d4e7d4;
-  color: #26834b;
+  background: var(--cr-success-bg);
+  border-color: var(--cr-success-border-d4e7d4);
+  color: var(--cr-success);
 }
 .manage-users-confirm-body p {
   margin: 0;
@@ -591,29 +591,29 @@
 }
 .manage-users-confirm-body .manage-users-status-confirm-note {
   padding: 12px 14px;
-  background: #fff;
+  background: var(--card-bg);
   border: 1px solid var(--mu-border);
   border-radius: 8px;
   font-size: 13px;
   color: var(--mu-muted);
 }
 .manage-users-status-confirm.is-locking .manage-users-status-confirm-note {
-  background: #fff3f0;
-  border-color: #efcece;
-  color: #a8322b;
+  background: var(--cr-danger-bg-fff3f0);
+  border-color: var(--cr-danger-border-efcece);
+  color: var(--cr-danger-a8322b);
 }
 .manage-users-status-confirm.is-unlocking .manage-users-status-confirm-note {
-  background: #f0f7ef;
-  border-color: #d4e7d4;
-  color: #26713f;
+  background: var(--cr-success-bg-f0f7ef);
+  border-color: var(--cr-success-border-d4e7d4);
+  color: var(--cr-success-26713f);
 }
 .manage-users-confirm-body > .manage-users-error,
 .manage-users-confirm-body > .manage-users-role-field-error {
   padding: 12px 14px;
-  background: #fff5f5;
-  border: 1px solid #efcece;
+  background: var(--cr-danger-bg-fff5f5);
+  border: 1px solid var(--cr-danger-border-efcece);
   border-radius: 8px;
-  color: #c23b3b;
+  color: var(--cr-danger-c23b3b);
   font-size: 13px;
 }
 .manage-users-status-confirm-actions .confirm-lock {
@@ -627,7 +627,7 @@
   color: #fff;
 }
 .manage-users-status-confirm-actions .confirm-role {
-  background: var(--mu-primary);
+  background: var(--action);
   border-color: var(--mu-primary);
   color: #fff;
 }
@@ -638,7 +638,7 @@
   background: #1b6e3a;
 }
 .manage-users-status-confirm-actions .confirm-role:hover:not(:disabled) {
-  background: var(--mu-primary-dark);
+  background: var(--action-hover);
 }
 
 .manage-users-role-transition {
@@ -648,7 +648,7 @@
   gap: 16px;
   margin: 0;
   padding: 18px;
-  background: #fff;
+  background: var(--card-bg);
   border: 1px solid var(--mu-border);
   border-radius: 10px;
 }
@@ -658,10 +658,10 @@
 }
 .manage-users-role-warning {
   padding: 12px 14px;
-  background: #fff7e6;
-  border: 1px solid #efdfb5;
+  background: var(--cr-surface-soft-fff7e6);
+  border: 1px solid var(--cr-warning-border-efdfb5);
   border-radius: 8px;
-  color: #916310;
+  color: var(--cr-warning-916310);
   font-size: 13px;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -678,15 +678,15 @@
   font-weight: 600;
 }
 .manage-users-role-field label b {
-  color: #c23b3b;
+  color: var(--cr-danger-c23b3b);
 }
 .manage-users-role-field textarea {
   width: 100%;
   box-sizing: border-box;
   padding: 12px;
-  border: 1px solid #d9c9bf;
+  border: 1px solid var(--border-d9c9bf);
   border-radius: 7px;
-  background: #fff;
+  background: var(--cr-input);
   font: inherit;
   font-size: 14px;
   resize: vertical;
@@ -709,7 +709,7 @@
 }
 .manage-users-status-confirm .manage-users-role-field-error {
   margin: 0;
-  color: #c23b3b;
+  color: var(--cr-danger-c23b3b);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -719,7 +719,7 @@
   cursor: pointer;
 }
 .manage-users-action-dropdown button:hover:not(:disabled) {
-  background: #f4ebe5;
+  background: var(--cr-surface-hover-f4ebe5);
 }
 
 @media (max-width: 600px) {

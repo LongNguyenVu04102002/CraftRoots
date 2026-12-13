@@ -1,3 +1,4 @@
+import RichTextContent from "../../components/richtext/RichTextContent";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { ClipboardCheck, Clock, CheckCircle2, XCircle } from "lucide-react";
 import { useToast } from "../../contexts/ToastContext";
@@ -17,7 +18,7 @@ function Detail({ item }) {
     const p=item.payload||{}, labels=item.relationLabels||{};
     const lines=[['Tên',p.name],['Slug',p.slug],['Vùng miền',labels.region||p.regionId],['Tỉnh/thành phố',p.province],['Xã/phường',p.commune],['Địa chỉ',p.address],['Nhóm nghề',labels.directory||p.directoryId],['Nghề liên quan',labels.craft||p.craftId],['Làng nghề',labels.village||p.villageId],['Làng nghề liên quan',labels.villages?.join(', ')||p.villageIds?.join(', ')],['Nghệ nhân',p.artisanName],['Niên đại',p.period],['Kích thước',p.dimensions],['Mô tả',p.description],['Lịch sử',p.history],['Ý nghĩa văn hóa',p.culturalMeaning],['Kỹ thuật',p.technique],['Nguyên liệu',p.materials?.join(', ')],['Công cụ',p.tools?.join(', ')],['Nguồn tư liệu',p.sourceReferences?.join('\n')]];
     return <div style={{overflowWrap:'anywhere'}}>
-        {lines.filter(([,v])=>v).map(([k,v])=><div key={k} style={{marginBottom:12}}><strong>{k}</strong><div style={{whiteSpace:'pre-wrap'}}>{v}</div></div>)}
+        {lines.filter(([,v])=>v).map(([k,v])=><div key={k} style={{marginBottom:12}}><strong>{k}</strong>{['Mô tả','Lịch sử','Ý nghĩa văn hóa','Kỹ thuật'].includes(k) ? <RichTextContent value={v}/> : <div style={{whiteSpace:'pre-wrap'}}>{v}</div>}</div>)}
         {!!p.processSteps?.length&&<><h3>Quy trình chế tác</h3>{p.processSteps.map((s,i)=><div key={i} style={{marginBottom:10}}><strong>{i+1}. {s.title}</strong><p style={{whiteSpace:'pre-wrap'}}>{s.description}</p>{s.imageUrl&&<img src={artifactImageUrl(s.imageUrl)} alt={`Bước ${i+1}`} style={{maxWidth:200,width:'100%',borderRadius:8}}/>}</div>)}</>}
         {!!p.mainImage&&<><h3>Ảnh đại diện làng nghề</h3><img src={artifactImageUrl(p.mainImage)} alt={p.name} style={{maxWidth:260,width:'100%',borderRadius:8}}/></>}
         {!!p.images?.length&&<><h3>Hình ảnh hồ sơ</h3><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(100%,150px),1fr))',gap:10}}>{p.images.map((url,i)=><img key={i} src={artifactImageUrl(url)} alt={`Ảnh ${i+1}`} style={{width:'100%',aspectRatio:'4/3',objectFit:'cover',borderRadius:8}}/>)}</div></>}

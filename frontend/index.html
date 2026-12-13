@@ -12,6 +12,15 @@
   truyền thống Việt Nam."
     />
     <title>CraftRoots</title>
+    <script>
+      // Áp dụng theme trước lần vẽ đầu tiên để tránh nháy nền sáng.
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("craftroots_theme") === "dark" ? "dark" : "light";
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
   </head>
 
   <body>

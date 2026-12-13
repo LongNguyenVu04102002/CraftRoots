@@ -1,3 +1,5 @@
+import RichTextEditor from "../../components/richtext/RichTextEditor";
+import { richTextError } from "../../components/richtext/richText";
 import useModalExit from "../../components/motion/useModalExit";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { Hammer, Eye, EyeOff } from "lucide-react";
@@ -111,7 +113,7 @@ function CraftImagePreview({ image, index }) {
     <div
       style={{
         aspectRatio: "4 / 3",
-        background: "#f0e7db",
+        background: "var(--cr-surface-hover-f0e7db)",
         position: "relative",
         display: "grid",
         placeItems: "center",
@@ -237,7 +239,7 @@ function CraftTextListEditor({
               aria-label={`Bỏ ${singular} ${index + 1}`}
               title={`Bỏ ${singular}`}
               onClick={() => removeItem(index)}
-              style={{ flexShrink: 0, padding: 9, color: "#b42318" }}
+              style={{ flexShrink: 0, padding: 9, color: "var(--cr-danger-b42318)" }}
             >
               <Trash2 size={16} />
             </button>
@@ -421,7 +423,7 @@ function CraftProcessEditor({ values, onChange }) {
                 <button
                   type="button"
                   className="btn-outline"
-                  style={{ color: "#b42318" }}
+                  style={{ color: "var(--cr-danger-b42318)" }}
                   onClick={() => {
                     onChange(steps.filter((_, i) => i !== index));
                     setStepImageError("");
@@ -495,7 +497,7 @@ function CraftProcessEditor({ values, onChange }) {
                     update(index, { imageUrl: "" });
                     setStepImageError("");
                   }}
-                  style={{ marginTop: 8, color: "#b42318" }}
+                  style={{ marginTop: 8, color: "var(--cr-danger-b42318)" }}
                 >
                   <Trash2 size={15} /> Bỏ ảnh
                 </button>
@@ -505,7 +507,7 @@ function CraftProcessEditor({ values, onChange }) {
         ))}
       </div>
       {stepImageError && (
-        <p role="alert" style={{ color: "#b42318", fontSize: 13 }}>
+        <p role="alert" style={{ color: "var(--cr-danger-b42318)", fontSize: 13 }}>
           {stepImageError}
         </p>
       )}
@@ -653,7 +655,7 @@ function DirectoryPicker({
               right: 0,
               zIndex: 50,
               padding: 8,
-              background: "#fff",
+              background: "var(--card-bg)",
               border: "1px solid var(--border, #ddd)",
               borderRadius: 10,
               boxShadow: "0 8px 24px rgba(0,0,0,.10)"
@@ -688,7 +690,7 @@ function DirectoryPicker({
                       padding: 12,
                       textAlign: "center",
                       fontSize: 13,
-                      color: "#888"
+                      color: "var(--text-muted-888888)"
                     }}>
                       Không tìm thấy nhóm nghề.
                     </p>
@@ -1064,6 +1066,8 @@ function CraftManagement({ mode, editingId }) {
   const handleSave = async (event) => {
     event.preventDefault();
     if (savingRef.current) return;
+    const validation = richTextError(form, ["description", "history"]);
+    if (validation) { setError(validation); return; }
     setError("");
     setImageError("");
 
@@ -1744,7 +1748,7 @@ function CraftManagement({ mode, editingId }) {
                 {unavailableDirectory &&
                   !directoriesLoading &&
                   !directoryError && (
-                    <small role="status" style={{ color: "#b45309" }}>
+                    <small role="status" style={{ color: "var(--primary-b45309)" }}>
                       Nhóm đã chọn không còn khả dụng. Hãy chọn nhóm khác hoặc
                       khôi phục nhóm cũ trước khi lưu.
                     </small>
@@ -1943,40 +1947,14 @@ function CraftManagement({ mode, editingId }) {
             </div>
 
             {/* MÔ TẢ NGHỀ */}
-            <textarea
-              rows="3"
-              placeholder="Mô tả nghề thủ công"
-              value={form.description}
-              onChange={(event) =>
-                setForm({
-                  ...form,
-                  description: event.target.value,
-                })
-              }
-              style={{
-                width: "100%",
-                marginTop: 16,
-                boxSizing: "border-box",
-              }}
-            />
+            <div style={{ marginTop: 14 }}>Mô tả nghề thủ công
+            <RichTextEditor label="Mô tả" value={form.description} disabled={saving} onChange={html => setForm(prev => ({ ...prev, description: html }))} />
+            </div>
 
             {/* LỊCH SỬ NGHỀ */}
-            <textarea
-              rows="3"
-              placeholder="Lịch sử hình thành và phát triển"
-              value={form.history}
-              onChange={(event) =>
-                setForm({
-                  ...form,
-                  history: event.target.value,
-                })
-              }
-              style={{
-                width: "100%",
-                marginTop: 12,
-                boxSizing: "border-box",
-              }}
-            />
+            <div style={{ marginTop: 14 }}>Lịch sử hình thành và phát triển
+            <RichTextEditor label="Lịch sử hình thành" value={form.history} disabled={saving} onChange={html => setForm(prev => ({ ...prev, history: html }))} />
+            </div>
 
             {/* NGUYÊN LIỆU VÀ CÔNG CỤ SỬ DỤNG */}
             <div
@@ -2118,7 +2096,7 @@ function CraftManagement({ mode, editingId }) {
                             display: "inline-flex",
                             alignItems: "center",
                             gap: 4,
-                            color: "#98612b",
+                            color: "var(--primary-98612b)",
                             fontSize: 12,
                             fontWeight: 600,
                           }}
@@ -2141,7 +2119,7 @@ function CraftManagement({ mode, editingId }) {
                         aria-label={`Bỏ ảnh ${index + 1}`}
                         title="Bỏ ảnh"
                         onClick={() => removeImage(index)}
-                        style={{ color: "#b42318" }}
+                        style={{ color: "var(--cr-danger-b42318)" }}
                       >
                         <Trash2 size={15} />
                       </button>
@@ -2161,10 +2139,10 @@ function CraftManagement({ mode, editingId }) {
                       justifyItems: "center",
                       gap: 8,
                       cursor: "pointer",
-                      background: "#faf6f0",
-                      border: "1px dashed #cbb29b",
+                      background: "var(--cr-surface-soft-faf6f0)",
+                      border: "1px dashed var(--border-cbb29b)",
                       borderRadius: 10,
-                      color: "#8e472b",
+                      color: "var(--primary-8e472b)",
                       font: "inherit",
                     }}
                   >
@@ -2179,7 +2157,7 @@ function CraftManagement({ mode, editingId }) {
               {imageError && (
                 <p
                   role="alert"
-                  style={{ color: "#b42318", fontSize: 13, marginBottom: 0 }}
+                  style={{ color: "var(--cr-danger-b42318)", fontSize: 13, marginBottom: 0 }}
                 >
                   {imageError}
                 </p>
@@ -2433,8 +2411,8 @@ function CraftManagement({ mode, editingId }) {
                           type="button"
                           className="btn-outline"
                           style={{
-                            color: "#c62828",
-                            borderColor: "#f5c2c7",
+                            color: "var(--cr-danger-c62828)",
+                            borderColor: "var(--cr-danger-border-f5c2c7)",
                           }}
                           disabled={saving}
                           onClick={() => handleDelete(craft)}
@@ -2626,8 +2604,8 @@ function CraftManagement({ mode, editingId }) {
                 alignItems: "center",
                 justifyContent: "center",
                 borderRadius: "50%",
-                color: "#dc2626",
-                background: "#fee2e2",
+                color: "var(--cr-danger-dc2626)",
+                background: "var(--cr-danger-bg-fee2e2)",
               }}
             >
               <Trash2 size={29} />
@@ -2708,7 +2686,7 @@ function CraftManagement({ mode, editingId }) {
                   justifyContent: "center",
                   gap: 7,
                   padding: "11px 14px",
-                  border: "1px solid #dc2626",
+                  border: "1px solid var(--cr-danger-border-dc2626)",
                   borderRadius: 8,
                   background: "#dc2626",
                   color: "#ffffff",

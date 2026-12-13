@@ -19,8 +19,9 @@ import {
   Menu,
 } from "lucide-react";
 
-import { ASSETS_IMAGES } from "../assets/images";
+import BrandLogo from "../components/BrandLogo";
 import { ToastProvider } from "../contexts/ToastContext";
+import ThemeToggle from "../components/ThemeToggle";
 import "../styles/admin.css";
 import BackToTop from "../components/motion/BackToTop";
 import usePageTransition from "../components/motion/usePageTransition";
@@ -66,7 +67,7 @@ export default function AdminLayout() {
     <aside className="admin-sidebar">
       <div className="admin-brand">
         <Link to="/adminuser">
-          <img src={ASSETS_IMAGES.logo} alt="CraftRoots" />
+          <BrandLogo variant="dark" />
         </Link>
         <span>Hệ thống Quản trị</span>
       </div>
@@ -134,6 +135,7 @@ export default function AdminLayout() {
             <strong>{user?.fullName || "Admin"}</strong>
             <span>Quản trị viên</span>
           </div>
+          <ThemeToggle />
         </div>
 
         <Link to="/adminuser" className="admin-back-link">

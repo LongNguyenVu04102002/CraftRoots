@@ -1,3 +1,5 @@
+import FavoriteButton from "../../components/FavoriteButton";
+import { plainRichText } from "../../components/richtext/richText";
 // TRANG CHỦ
 // Giới thiệu CraftRoots và dẫn người dùng đến các khu vực nội dung chính.
 import { useEffect, useState } from 'react';
@@ -189,8 +191,8 @@ export default function Home({ basePath = '/user' }) {
         </div>
         <div className="cards-grid">
           {crafts.slice(0, 3).map((item) => (
-              <Link
-                  key={item._id}
+              <div className="favorite-card-wrap" key={item._id}>
+                <Link
                   to={`/crafts/${encodeURIComponent(
                       item.slug || item._id
                   )}`}
@@ -219,10 +221,12 @@ export default function Home({ basePath = '/user' }) {
                   )}
 
                   <p>
-                    {item.description || "Thông tin nghề đang được cập nhật."}
+                    {plainRichText(item.description) || "Thông tin nghề đang được cập nhật."}
                   </p>
                 </div>
             </Link>
+                <FavoriteButton type="CRAFT" id={item._id} />
+              </div>
           ))}
         </div>
       </ScrollReveal>
@@ -235,16 +239,19 @@ export default function Home({ basePath = '/user' }) {
         </div>
         <div className="cards-grid">
           {villages.slice(0, 3).map((v) => (
-            <Link key={v._id} to={`${villagesPath}/${v.slug}`} className="heritage-card">
+            <div className="favorite-card-wrap" key={v._id}>
+              <Link to={`${villagesPath}/${v.slug}`} className="heritage-card">
               <div className="card-thumb">
                 <img src={v.thumbnail} alt={v.name} />
                 <span className="card-badge">{v.province}</span>
               </div>
               <div className="card-body">
                 <h3>{v.name}</h3>
-                <p>{v.description}</p>
+                <p>{plainRichText(v.description)}</p>
               </div>
             </Link>
+              <FavoriteButton type="VILLAGE" id={v._id} />
+            </div>
           ))}
         </div>
       </ScrollReveal>
@@ -257,7 +264,8 @@ export default function Home({ basePath = '/user' }) {
         </div>
         <div className="cards-grid">
           {artifacts.slice(0, 3).map((a) => (
-            <Link key={a._id} to={`/artifacts/${a.slug}`} className="heritage-card">
+            <div className="favorite-card-wrap" key={a._id}>
+              <Link to={`/artifacts/${a.slug}`} className="heritage-card">
               <div className="card-thumb">
                 <img src={a.thumbnail} alt={a.name} />
                 <span className="card-badge">{a.craftName}</span>
@@ -265,9 +273,11 @@ export default function Home({ basePath = '/user' }) {
               <div className="card-body">
                 <span className="card-meta">Nghệ nhân: {a.artisanName}</span>
                 <h3>{a.name}</h3>
-                <p>{a.culturalMeaning}</p>
+                <p>{plainRichText(a.culturalMeaning)}</p>
               </div>
             </Link>
+              <FavoriteButton type="ARTIFACT" id={a._id} />
+            </div>
           ))}
         </div>
       </ScrollReveal>

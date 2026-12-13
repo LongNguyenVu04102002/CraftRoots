@@ -103,7 +103,7 @@ dialog[open]:is(.manage-applications-modal, .manage-contacts-dialog, .artisan-de
   width: 30px;
   height: 30px;
   margin: 0 auto;
-  border: 3px solid #e8dbcf;
+  border: 3px solid var(--border-e8dbcf);
   border-top-color: var(--primary, #a84b2b);
   border-radius: 50%;
   animation: crMotionSpin 800ms linear infinite;

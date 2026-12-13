@@ -8,6 +8,7 @@ export function getPortalNavigation(role) {
         { key: "artisan-dashboard", label: "Dashboard nghệ nhân", to: "/artisan/dashboard" },
         { key: "artisan-profile", label: "Hồ sơ nghệ nhân", to: "/artisan/dashboard/artisan-profile" },
         { key: "profile", label: "Hồ sơ cá nhân", to: "/artisan/dashboard/personal-profile" },
+        { key: "favorites", label: "Danh sách yêu thích", to: "/favorites" },
       ]
     : role === "ADMIN"
       ? [
@@ -18,6 +19,7 @@ export function getPortalNavigation(role) {
         ? [
             { key: "profile", label: "Hồ sơ cá nhân", to: "/profile" },
             { key: "artisan-application", label: ARTISAN_APPLICATION_LABEL, to: "/artisan-application" },
+            { key: "favorites", label: "Danh sách yêu thích", to: "/favorites" },
           ]
         : [
             { key: "artisan-application", label: ARTISAN_APPLICATION_LABEL, to: "/login" },

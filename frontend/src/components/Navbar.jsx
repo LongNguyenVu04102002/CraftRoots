@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Dropdown, message } from "antd";
+import { Dropdown, message as antdMessage } from "antd";
+import ThemeToggle from "./ThemeToggle";
 import {
   User,
   LogOut,
@@ -8,19 +9,24 @@ import {
   ChevronDown,
   BadgeCheck,
   Menu,
+  Heart,
 } from "lucide-react";
-
-import { ASSETS_IMAGES } from "../assets/images";
+import { useFavorites } from "../contexts/FavoriteContext";
+import BrandLogo from "./BrandLogo";
 import { useAuth } from "../contexts/AuthContext";
 import { getPortalNavigation } from "../utils/portalNavigation";
 
-import ResponsiveDrawer, { useMobileNavigation } from "./responsive/ResponsiveDrawer";
+import ResponsiveDrawer, {
+  useMobileNavigation,
+} from "./responsive/ResponsiveDrawer";
 
 export default function Navbar() {
+  const [message, messageHolder] = antdMessage.useMessage();
   const navigate = useNavigate();
   const location = useLocation();
   const mobile = useMobileNavigation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { favorites, allowed } = useFavorites();
   useEffect(() => setMenuOpen(false), [location.key, mobile]);
 
   // 1. Lấy thông tin đăng nhập dùng chung
@@ -42,7 +48,11 @@ export default function Navbar() {
     ? new URL(user.avatarUrl, "http://localhost:5000").href
     : null;
 
-  const { homePath: basePath, villagePath, accountLinks } = getPortalNavigation(role);
+  const {
+    homePath: basePath,
+    villagePath,
+    accountLinks,
+  } = getPortalNavigation(role);
 
   // 3. Đăng xuất
   const handleLogout = async () => {
@@ -70,13 +80,20 @@ export default function Navbar() {
 
       // Các mục hành động nằm bên dưới
       children: [
-        ...accountLinks.filter(({ key }) => key !== "admin").map(({ key, label }) => ({
-          key,
-          label,
-          icon: key === "artisan-application" || key === "artisan-profile"
-            ? <BadgeCheck size={16} />
-            : <User size={16} />,
-        })),
+        ...accountLinks
+          .filter(({ key }) => key !== "admin")
+          .map(({ key, label }) => ({
+            key,
+            label,
+            icon:
+              key === "favorites" ? (
+                <Heart size={16} />
+              ) : key === "artisan-application" || key === "artisan-profile" ? (
+                <BadgeCheck size={16} />
+              ) : (
+                <User size={16} />
+              ),
+          })),
 
         {
           type: "divider",
@@ -102,14 +119,20 @@ export default function Navbar() {
 
   return (
     <nav className="container navbar-inner" aria-label="Điều hướng chính">
-      <button type="button" className="cr-public-menu-toggle cr-mobile-menu-button" aria-label="Mở menu" aria-expanded={mobile && menuOpen} aria-controls="cr-public-drawer" onClick={() => setMenuOpen(true)}><Menu size={24} /></button>
+      {messageHolder}
+      <button
+        type="button"
+        className="cr-public-menu-toggle cr-mobile-menu-button"
+        aria-label="Mở menu"
+        aria-expanded={mobile && menuOpen}
+        aria-controls="cr-public-drawer"
+        onClick={() => setMenuOpen(true)}
+      >
+        <Menu size={24} />
+      </button>
       {/* LOGO */}
       <Link to={basePath} className="brand" aria-label="CraftRoots Trang chủ">
-        <img
-          src={ASSETS_IMAGES.logo}
-          alt="CraftRoots - Tinh hoa đất trời Việt"
-          className="navbar-logo"
-        />
+        <BrandLogo />
       </Link>
 
       {/* CÁC LIÊN KẾT */}
@@ -129,6 +152,23 @@ export default function Navbar() {
 
       {/* TÀI KHOẢN */}
       <div className="nav-actions">
+        {!mobile && <ThemeToggle />}
+        {allowed && (
+          <Link
+            to="/favorites"
+            className="btn-outline favorite-nav"
+            aria-label={`Yêu thích, ${favorites.length} nội dung`}
+            title="Danh sách yêu thích"
+          >
+            <span className="favorite-nav-icon">
+              <Heart size={18} strokeWidth={2.1} />
+            </span>
+
+            {favorites.length > 0 && (
+              <span className="favorite-nav-count">{favorites.length}</span>
+            )}
+          </Link>
+        )}
         {role === "ADMIN" && (
           <Link to="/admin" className="btn-badge-admin">
             <ShieldCheck size={15} />
@@ -169,22 +209,72 @@ export default function Navbar() {
               </button>
             </Dropdown>
           ) : (
-            <Link to="/login" className="btn-outline">
+            <Link to="/login" className="btn-outline nav-login-link">
               Đăng nhập
             </Link>
           ))}
       </div>
       {mobile && (
-        <ResponsiveDrawer id="cr-public-drawer" title="CraftRoots" open={menuOpen} onClose={() => setMenuOpen(false)}>
+        <ResponsiveDrawer
+          id="cr-public-drawer"
+          title="CraftRoots"
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+        >
           <div className="cr-drawer-links">
-            {[[basePath, "Trang chủ"], ["/crafts", "Nghề thủ công"], [villagePath, "Làng nghề"], ["/artifacts", "Hiện vật"], ["/contact", "Liên hệ"]].map(([to, label], index) => (
-              <NavLink key={to} to={to} end={index === 0} onClick={() => setMenuOpen(false)}>{label}</NavLink>
+            <ThemeToggle showLabel />
+            {[
+              [basePath, "Trang chủ"],
+              ["/crafts", "Nghề thủ công"],
+              [villagePath, "Làng nghề"],
+              ["/artifacts", "Hiện vật"],
+              ["/contact", "Liên hệ"],
+            ].map(([to, label], index) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={index === 0}
+                onClick={() => setMenuOpen(false)}
+              >
+                {label}
+              </NavLink>
             ))}
-            {!checkingAuth && (user ? <>
-              <div className="cr-drawer-account"><strong>{displayName}</strong><small>{roleName}</small></div>
-              {accountLinks.map(({ key, to, label }) => <NavLink key={key} to={to} onClick={() => setMenuOpen(false)}>{label}</NavLink>)}
-              <button type="button" onClick={() => { setMenuOpen(false); handleLogout(); }}><LogOut size={17} /> Đăng xuất</button>
-            </> : <NavLink to="/login" onClick={() => setMenuOpen(false)}>Đăng nhập</NavLink>)}
+            {allowed && !user && (
+              <NavLink to="/favorites" onClick={() => setMenuOpen(false)}>
+                <Heart size={17} /> Yêu thích
+              </NavLink>
+            )}
+            {!checkingAuth &&
+              (user ? (
+                <>
+                  <div className="cr-drawer-account">
+                    <strong>{displayName}</strong>
+                    <small>{roleName}</small>
+                  </div>
+                  {accountLinks.map(({ key, to, label }) => (
+                    <NavLink
+                      key={key}
+                      to={to}
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      {label}
+                    </NavLink>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      handleLogout();
+                    }}
+                  >
+                    <LogOut size={17} /> Đăng xuất
+                  </button>
+                </>
+              ) : (
+                <NavLink to="/login" onClick={() => setMenuOpen(false)}>
+                  Đăng nhập
+                </NavLink>
+              ))}
           </div>
         </ResponsiveDrawer>
       )}

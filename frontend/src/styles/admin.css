@@ -7,18 +7,18 @@
   --admin-muted: var(--text-muted, #6e5747);
   --admin-border: var(--border, #e7dcd1);
   --admin-bg: var(--bg-warm, #faf6f1);
-  --admin-surface: #fff;
+  --admin-surface: var(--card-bg);
   --admin-page-width: 1200px;
   --admin-gap: 18px;
   --admin-radius: 12px;
-  --admin-shadow: 0 3px 12px rgba(63, 36, 20, 0.045);
+  --admin-shadow: 0 3px 12px var(--cr-shadow);
   --admin-heading-size: 32px;
   --admin-description-size: 14px;
-  --admin-success: #26834b;
-  --admin-danger: #bd4438;
-  --admin-warning: #a46a17;
-  --admin-info: #245f9c;
-  --admin-table-header-bg: #f3eae1;
+  --admin-success: var(--cr-success);
+  --admin-danger: var(--cr-danger);
+  --admin-warning: var(--cr-warning);
+  --admin-info: var(--cr-info);
+  --admin-table-header-bg: var(--cr-surface-soft-f3eae1);
 }
 
 /* ================= 2. PAGE CONTAINER ================= */
@@ -61,8 +61,8 @@
   padding: 12px;
   flex-shrink: 0;
   color: var(--admin-primary);
-  background: #f2e4da;
-  border: 1px solid #e9d8cb;
+  background: var(--cr-surface-hover-f2e4da);
+  border: 1px solid var(--border-e9d8cb);
   border-radius: 14px;
 }
 
@@ -90,14 +90,14 @@
 
 :is(.admin-page, .admin-card-scope) .admin-stat-card {
   --stat-color: var(--admin-primary);
-  --stat-bg: #f4e7df;
+  --stat-bg: var(--cr-surface-soft-f4e7df);
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
   min-height: 116px;
   padding: 18px 20px;
-  background: #fff;
+  background: var(--card-bg);
   border: 1px solid var(--admin-border);
   border-left: 4px solid var(--stat-color);
   border-radius: var(--admin-radius);
@@ -141,7 +141,7 @@
 /* ================= 6. SEARCH & FILTERS ================= */
 
 .admin-page .admin-filter-card {
-  background: #fff;
+  background: var(--card-bg);
   padding: 18px 20px;
   margin-bottom: var(--admin-gap);
   border: 1px solid var(--admin-border);
@@ -162,7 +162,7 @@
   min-width: 0;
   min-height: 42px;
   padding: 10px 14px 10px 42px;
-  background: #fff;
+  background: var(--cr-input);
   color: var(--admin-text);
   border: 1px solid var(--admin-border);
   border-radius: 8px;
@@ -189,7 +189,7 @@
   padding: 9px 12px;
   border: 1px solid var(--admin-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--cr-input);
   color: var(--admin-text);
   font: inherit;
   font-size: 14px;
@@ -199,7 +199,7 @@
 .admin-page .admin-reset-button {
   min-height: 40px;
   padding: 9px 15px;
-  background: #f8f2ec;
+  background: var(--cr-surface-soft-f8f2ec);
   color: var(--admin-muted);
   border: 1px solid var(--admin-border);
   border-radius: 8px;
@@ -211,7 +211,7 @@
 }
 
 .admin-page .admin-reset-button:hover:not(:disabled) {
-  background: #efe2d8;
+  background: var(--cr-surface-hover-efe2d8);
   color: var(--admin-primary-dark);
 }
 
@@ -242,7 +242,7 @@
 
 .admin-page .admin-table-wrapper {
   min-width: 0;
-  background: #fff;
+  background: var(--card-bg);
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius);
   box-shadow: var(--admin-shadow);
@@ -258,13 +258,13 @@
 .admin-page .admin-table th,
 .admin-page .admin-table td {
   padding: 14px 16px;
-  border-bottom: 1px solid #eee7e1;
+  border-bottom: 1px solid var(--border-eee7e1);
   vertical-align: middle;
 }
 
 .admin-page .admin-table th {
   background: var(--admin-table-header-bg);
-  color: #694b3b;
+  color: var(--text-muted-694b3b);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -279,7 +279,7 @@
 }
 
 .admin-page .admin-table tbody tr:hover {
-  background: #fdf9f5;
+  background: var(--card-bg-fdf9f5);
 }
 
 .admin-page .admin-table-empty {
@@ -308,7 +308,7 @@
   gap: 16px;
   margin-top: -1px;
   padding: 16px 20px;
-  background: #fff;
+  background: var(--card-bg);
   border: 1px solid var(--admin-border);
   border-radius: 0 0 var(--admin-radius) var(--admin-radius);
   box-shadow: var(--admin-shadow);
@@ -316,12 +316,12 @@
 
 .admin-page :is(.admin-pagination-info, .app-pagination-info) span {
   font-weight: 600;
-  color: #35251d;
+  color: var(--text-dark-35251d);
 }
 
 .admin-page :is(.admin-pagination-info, .app-pagination-info) p {
   margin: 5px 0 0;
-  color: #887970;
+  color: var(--text-muted-887970);
   font-size: 13px;
 }
 
@@ -339,7 +339,7 @@
   padding: 0 10px;
   border: 1px solid var(--admin-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--card-bg);
   color: var(--admin-muted);
   font: inherit;
   font-size: 13px;
@@ -350,14 +350,14 @@
 }
 
 .admin-page :is(.admin-pagination-buttons, .app-pagination-buttons) button:hover:not(:disabled) {
-  background: #f4ebe5;
+  background: var(--cr-surface-hover-f4ebe5);
   border-color: #a84b2b;
-  color: #a84b2b;
+  color: var(--primary);
 }
 
 .admin-page :is(.admin-pagination-buttons, .app-pagination-buttons) button.is-active,
 .admin-page :is(.admin-pagination-buttons, .app-pagination-buttons) button.is-active:hover {
-  background: #a84b2b;
+  background: var(--action);
   border-color: #a84b2b;
   color: white;
   font-weight: 600;
@@ -371,7 +371,7 @@
 .admin-page .admin-pagination-ellipsis {
   min-width: 24px;
   text-align: center;
-  color: #887970;
+  color: var(--text-muted-887970);
   user-select: none;
 }
 
@@ -413,16 +413,16 @@
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 36px; height: 36px; padding: 0 10px;
   border: 1px solid var(--admin-primary); border-radius: 8px;
-  background: var(--admin-primary); color: #fff; font-size: 13px; font-weight: 600;
+  background: var(--action); color: #fff; font-size: 13px; font-weight: 600;
 }
 
 
 /* ================= 10. REUSABLE CARD TONES ================= */
-:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-success { --stat-color: var(--admin-success); --stat-bg: #e8f3e8; }
-:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-neutral { --stat-color: #64748b; --stat-bg: #edf0f4; }
-:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-warning { --stat-color: var(--admin-warning); --stat-bg: #fff3d6; }
-:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-danger { --stat-color: var(--admin-danger); --stat-bg: #fce8e5; }
-:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-info { --stat-color: var(--admin-info); --stat-bg: #eaf2ff; }
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-success { --stat-color: var(--admin-success); --stat-bg: var(--cr-success-bg); }
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-neutral { --stat-color: var(--cr-neutral); --stat-bg: var(--cr-info-bg-edf0f4); }
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-warning { --stat-color: var(--admin-warning); --stat-bg: var(--cr-warning-bg); }
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-danger { --stat-color: var(--admin-danger); --stat-bg: var(--cr-danger-bg); }
+:is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-info { --stat-color: var(--admin-info); --stat-bg: var(--cr-info-bg); }
 
 /* ================= 11. HERITAGE LISTS ================= */
 .admin-heritage-page .admin-page-heading { flex-wrap: wrap; }
@@ -432,31 +432,31 @@
 .admin-heritage-page .admin-heritage-filters > .admin-search:only-child { margin-bottom: 0; }
 .admin-heritage-page .admin-village-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .admin-heritage-page .admin-village-filters > .admin-search { grid-column: 1 / -1; margin: 0; }
-.admin-heritage-page .admin-heritage-filters select { width: 100%; min-width: 0; min-height: 40px; padding: 9px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: #fff; font: inherit; font-size: 14px; color: var(--admin-text); }
+.admin-heritage-page .admin-heritage-filters select { width: 100%; min-width: 0; min-height: 40px; padding: 9px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--cr-input); font: inherit; font-size: 14px; color: var(--admin-text); }
 .admin-heritage-page .admin-heritage-filters select:focus { outline: none; border-color: var(--admin-primary); box-shadow: 0 0 0 3px rgba(168,75,43,.1); }
-.admin-heritage-page .admin-heritage-filters select:disabled { cursor: not-allowed; background: #f8f5f1; color: #8b817b; }
+.admin-heritage-page .admin-heritage-filters select:disabled { cursor: not-allowed; background: var(--cr-input-f8f5f1); color: var(--text-muted-8b817b); }
 .admin-heritage-page .admin-heritage-table-wrapper { overflow-x: auto; padding: 0; }
 .admin-heritage-page .admin-heritage-table-wrapper .admin-table { min-width: 740px; }
 .admin-heritage-page .admin-table td { overflow-wrap: anywhere; }
 .admin-heritage-page .admin-table td:last-child > div { flex-wrap: wrap; }
 .admin-heritage-page .admin-table .btn-outline { white-space: nowrap; }
 .admin-heritage-page .admin-heritage-pagination { margin: 16px 0 24px; border-radius: var(--admin-radius); }
-.admin-page .admin-pagination-buttons button[aria-current="page"] { background: var(--admin-primary); color: white; border-color: var(--admin-primary); font-weight: 600; }
+.admin-page .admin-pagination-buttons button[aria-current="page"] { background: var(--action); color: white; border-color: var(--admin-primary); font-weight: 600; }
 .admin-heritage-page .admin-pagination button { justify-content: center; }
-.admin-page .admin-publication-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; background: #edf0f4; color: #53616b; }
+.admin-page .admin-publication-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; background: var(--cr-info-bg-edf0f4); color: var(--cr-neutral-53616b); }
 .admin-page .admin-publication-badge::before { content: ""; width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: currentColor; }
-.admin-page .admin-publication-badge.is-published, .admin-page .admin-review-approved { color: #28754e; background: #e5f3e9; }
-.admin-page .admin-review-pending { color: #92600b; background: #fff3d6; }
-.admin-page .admin-review-rejected { color: #a43a30; background: #fff0ed; }
-.admin-card-scope .admin-directory-toolbar { padding: 14px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius); background: #fff; }
+.admin-page .admin-publication-badge.is-published, .admin-page .admin-review-approved { color: var(--cr-success-28754e); background: var(--cr-success-bg-e5f3e9); }
+.admin-page .admin-review-pending { color: var(--cr-warning-92600b); background: var(--cr-warning-bg); }
+.admin-page .admin-review-rejected { color: var(--cr-danger-a43a30); background: var(--cr-danger-bg-fff0ed); }
+.admin-card-scope .admin-directory-toolbar { padding: 14px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius); background: var(--card-bg); }
 @media (max-width: 1190px) { .admin-heritage-page .admin-village-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .admin-heritage-page .admin-village-filters { grid-template-columns: minmax(0, 1fr); } }
 
 
 /* Bộ lọc nhanh bằng card thống kê — dùng chung toàn bộ Admin. */
 :is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-tone-changes {
-  --stat-color: #794b95;
-  --stat-bg: #f3eaf9;
+  --stat-color: var(--cr-purple);
+  --stat-bg: var(--cr-purple-bg);
 }
 :is(.admin-page, .admin-card-scope) .admin-stat-card.admin-stat-filter {
   width: 100%;

@@ -1,3 +1,5 @@
+import FavoriteButton from "../../components/FavoriteButton";
+import RichTextContent from "../../components/richtext/RichTextContent";
 // CHI TIẾT HIỆN VẬT CÔNG KHAI
 import { useEffect, useRef, useState } from "react";
 import {
@@ -26,13 +28,13 @@ const artifactStyles = `
 .ar-page .ar-heading p { margin: 7px 0 0; }
 .ar-page .ar-panel { display: block; background: var(--card-bg, #fff); border: 1px solid var(--ar-border); border-radius: 16px; padding: 18px; margin-bottom: 18px; min-width: 0; }
 .ar-page .ar-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.ar-page .ar-error { border: 1px solid #efb9b4; border-radius: 10px; color: #a1261c; background: #fff4f2; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.ar-page .ar-image { position: relative; aspect-ratio: 4/3; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: #efe6da; }
+.ar-page .ar-error { border: 1px solid var(--cr-danger-border); border-radius: 10px; color: var(--cr-danger-a1261c); background: var(--cr-danger-bg-fff4f2); padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ar-page .ar-image { position: relative; aspect-ratio: 4/3; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: var(--image-bg); }
 .ar-page .ar-image img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; display: block; }
-.ar-page .ar-no-image { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: #92765e; padding: 6px; text-align: center; }
+.ar-page .ar-no-image { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: var(--text-muted-92765e); padding: 6px; text-align: center; }
 .ar-page table { width: 100%; border-collapse: collapse; text-align: left; min-width: 740px; }
 .ar-page th, .ar-page td { padding: 12px 14px; border-bottom: 1px solid var(--ar-border); vertical-align: middle; }
-.ar-page th { background: #f5efe9; font-size: 13px; }
+.ar-page th { background: var(--cr-surface-soft-f5efe9); font-size: 13px; }
 .ar-page .ar-gallery { grid-template-columns: repeat(auto-fill,minmax(min(100%,310px),1fr)); }
 .ar-page .ar-card { display: flex; flex-direction: column; color: inherit; text-decoration: none; min-width: 0; }
 .ar-page .ar-card .ar-image { border-radius: 0; height: 210px; aspect-ratio: auto; }
@@ -62,8 +64,8 @@ const artifactStyles = `
 .ar-page button:focus-visible, .ar-page a:focus-visible, .ar-page select:focus-visible { outline: 2px solid var(--ar-accent); outline-offset: 3px; }
 @media (max-width: 750px) { .ar-page .ar-detail-grid { grid-template-columns: minmax(0, 1fr); } .ar-page .ar-panel { padding: 13px; } .ar-page .ar-table-wrap { padding: 0; } }
 @media(prefers-reduced-motion:reduce){ .ar-page .ar-card { transition:none; } }
-.ar-page .ar-tag {display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #e5d5c5;border-radius:999px;background:#f7f1ea;color:#78452b;font:inherit;font-size:13px;text-decoration:none;cursor:pointer;max-width:100%;overflow-wrap:anywhere;}
-.ar-page .ar-tag:hover,.ar-page .ar-tag:focus-visible {background:#eadbc9;border-color:#a64b2a;color:#633c27;}
+.ar-page .ar-tag {display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--border-e5d5c5);border-radius:999px;background:var(--cr-surface-soft-f7f1ea);color:var(--primary-78452b);font:inherit;font-size:13px;text-decoration:none;cursor:pointer;max-width:100%;overflow-wrap:anywhere;}
+.ar-page .ar-tag:hover,.ar-page .ar-tag:focus-visible {background:var(--cr-surface-hover-eadbc9);border-color:#a64b2a;color:var(--text-dark-633c27);}
 `;
 // Các hàm và component nhỏ chỉ sử dụng trong trang này.
 const idOf = (value) => String(value?._id ?? value ?? "");
@@ -188,7 +190,7 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
   const textSection = (title, value) =>
     value ? (
       <MotionAccordion className="form-card ar-panel" title={title}>
-        <p className="ar-text">{value}</p>
+        <RichTextContent className="ar-text" value={value} />
       </MotionAccordion>
     ) : null;
   const refLink = (s) => /^https?:\/\/[^\s]+$/i.test(s);
@@ -205,7 +207,10 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
           <div className="ar-heading" style={{ marginTop: 18 }}>
             <div>
               <p className="ar-link">{item.craftName || "Hiện vật thủ công"}</p>
-              <h1>{item.name}</h1>
+              <div className="favorite-detail-heading">
+                <h1>{item.name}</h1>
+                <FavoriteButton type="ARTIFACT" id={item._id} />
+              </div>
               <p className="ar-muted">
                 {[item.artisanName, item.period, item.villageId?.name]
                   .filter(Boolean)
@@ -345,10 +350,10 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
               <h2 style={{ marginBottom: 14 }}>Hiện vật cùng nghề</h2>
               <div className="cards-grid ar-gallery">
                 {related.map((x) => (
-                    <Link
+                    <div className="favorite-card-wrap" key={x._id}>
+                      <Link
                         to={`${artifactPath}/${encodeURIComponent(x.slug || x._id)}`}
                         className="heritage-card ar-card"
-                        key={x._id}
                     >
                     <ArtifactImage
                       image={x.images?.[0]}
@@ -360,6 +365,8 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
                       <span className="ar-link">Tìm hiểu thêm →</span>
                     </div>
                   </Link>
+                      <FavoriteButton type="ARTIFACT" id={x._id} />
+                    </div>
                 ))}
               </div>
             </section>

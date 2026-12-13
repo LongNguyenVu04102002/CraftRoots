@@ -6,7 +6,7 @@ import {
   ConfigProvider,
   Form,
   Input,
-  message,
+  message as antdMessage,
   Upload,
 } from "antd";
 import {
@@ -28,6 +28,7 @@ import {
 import "./Profile.css";
 
 const Profile = () => {
+  const [message, messageHolder] = antdMessage.useMessage();
   const { logout } = useAuth();
   const { user, setUser } = useOutletContext();
   const navigate = useNavigate();
@@ -156,11 +157,11 @@ const Profile = () => {
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: "#a84b2b",
           borderRadius: 5,
         },
       }}
     >
+      {messageHolder}
       <div className="profile-page">
         {/* 1. ĐƯỜNG DẪN TRANG CHỦ */}
         <div className="profile-breadcrumb">

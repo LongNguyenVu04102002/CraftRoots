@@ -1,3 +1,5 @@
+import RichTextEditor from "../../components/richtext/RichTextEditor";
+import { richTextError } from "../../components/richtext/richText";
 import useModalExit from "../../components/motion/useModalExit";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { Package, Eye, EyeOff } from "lucide-react";
@@ -43,21 +45,21 @@ const artifactStyles = `
 .ar-page .ar-search input { flex: 1 1 0; width: 0; min-width: 0; border: 0; background: transparent; outline: none; }
 .ar-page .ar-search > svg, .ar-page .ar-search > button { flex-shrink: 0; }
 .ar-page .ar-search:focus-within { outline: 2px solid var(--ar-accent); outline-offset: 2px; }
-.ar-page .ar-error { border: 1px solid #efb9b4; border-radius: 10px; color: #a1261c; background: #fff4f2; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.ar-page .ar-success { border: 1px solid #a7d8b5; background: #effaf1; color: #166534; padding: 12px; border-radius: 10px; margin-bottom: 14px; }
+.ar-page .ar-error { border: 1px solid var(--cr-danger-border); border-radius: 10px; color: var(--cr-danger-a1261c); background: var(--cr-danger-bg-fff4f2); padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ar-page .ar-success { border: 1px solid var(--cr-success-border-a7d8b5); background: var(--cr-success-bg-effaf1); color: var(--cr-success-166534); padding: 12px; border-radius: 10px; margin-bottom: 14px; }
 .ar-page .ar-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px),1fr)); gap: 12px; }
 .ar-page .ar-stat strong { display: block; font-size: 27px; margin-top: 5px; }
-.ar-page .ar-image { position: relative; aspect-ratio: 4/3; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: #efe6da; }
+.ar-page .ar-image { position: relative; aspect-ratio: 4/3; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: var(--image-bg); }
 .ar-page .ar-image img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; display: block; }
-.ar-page .ar-no-image { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: #92765e; padding: 6px; text-align: center; }
+.ar-page .ar-no-image { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: var(--text-muted-92765e); padding: 6px; text-align: center; }
 .ar-page .ar-table-wrap { overflow-x: auto; padding: 0; }
 .ar-page table { width: 100%; border-collapse: collapse; text-align: left; min-width: 740px; }
 .ar-page th, .ar-page td { padding: 12px 14px; border-bottom: 1px solid var(--ar-border); vertical-align: middle; }
-.ar-page th { background: #f5efe9; font-size: 13px; }
+.ar-page th { background: var(--cr-surface-soft-f5efe9); font-size: 13px; }
 .ar-page .ar-table-image { width: var(--image-admin-width); }
 .ar-page .ar-table-image + small { display: block; text-align: center; width: 84px; margin-top: 4px; }
-.ar-page .ar-status { display: inline-block; font-size: 12px; padding: 5px 9px; border-radius: 999px; background: #f1f2f4; color: #53616b; white-space: nowrap; }
-.ar-page .ar-status.is-published { background: #e8f5ea; color: #166534; }
+.ar-page .ar-status { display: inline-block; font-size: 12px; padding: 5px 9px; border-radius: 999px; background: var(--cr-neutral-bg-f1f2f4); color: var(--cr-neutral-53616b); white-space: nowrap; }
+.ar-page .ar-status.is-published { background: var(--cr-success-bg-e8f5ea); color: var(--cr-success-166534); }
 .ar-page .ar-pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--ar-muted); font-size: 13px; margin: 14px 0 24px; }
 .ar-page .ar-pagination nav, .ar-page .ar-page-size { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ar-page .ar-page-size select { width: 70px; padding: 6px; }
@@ -65,8 +67,8 @@ const artifactStyles = `
 .ar-page .ar-image-tile { border: 1px solid var(--ar-border); border-radius: 10px; overflow: hidden; min-width: 0; }
 .ar-page .ar-image-tile .ar-image { border-radius: 0; }
 .ar-page .ar-image-actions { padding: 8px; display: flex; gap: 6px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 12px; }
-.ar-page .ar-upload { min-height: 146px; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--ar-accent); background: #faf6f0; border: 1px dashed #cbb29b; border-radius: 10px; cursor: pointer; font: inherit; }
-.ar-page .ar-delete { color: #b42318; border-color: #efb9b4; }
+.ar-page .ar-upload { min-height: 146px; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--ar-accent); background: var(--cr-surface-soft-faf6f0); border: 1px dashed var(--border-cbb29b); border-radius: 10px; cursor: pointer; font: inherit; }
+.ar-page .ar-delete { color: var(--cr-danger-b42318); border-color: var(--cr-danger-border); }
 .ar-page .ar-dialog { border: 1px solid var(--ar-border); border-radius: 14px; max-width: min(430px, calc(100vw - 28px)); padding: 24px; color: inherit; background: var(--card-bg,#fff); }
 .ar-page .ar-dialog::backdrop { background: rgba(15,23,42,.55); }
 .ar-page .ar-empty { text-align: center; color: var(--ar-muted); padding: 28px 12px; }
@@ -699,6 +701,8 @@ function ArtifactForm({ id, mode }) {
   const save = async (e) => {
     e.preventDefault();
     if (savingRef.current || loading || loadError) return;
+    const validation = richTextError(form, ["description", "culturalMeaning", "technique"]);
+    if (validation) { setError(validation); return; }
     setError("");
     setImageError("");
     if (!form.name.trim() || !form.craftId) {
@@ -865,9 +869,9 @@ function ArtifactForm({ id, mode }) {
             <section className="form-card ar-panel">
               <h3>Nội dung hồ sơ</h3>
               <div className="ar-grid" style={{ marginTop: 14 }}>
-                {area("description", "Giới thiệu hiện vật")}
-                {area("culturalMeaning", "Ý nghĩa văn hóa")}
-                {area("technique", "Kỹ thuật chế tác")}
+                <div className="ar-field" style={{gridColumn:"1 / -1"}}>Giới thiệu hiện vật<RichTextEditor label="Giới thiệu hiện vật" disabled={saving} value={form.description} onChange={html => set("description", html)} /></div>
+                <div className="ar-field" style={{gridColumn:"1 / -1"}}>Ý nghĩa văn hóa<RichTextEditor label="Ý nghĩa văn hóa" disabled={saving} value={form.culturalMeaning} onChange={html => set("culturalMeaning", html)} /></div>
+                <div className="ar-field" style={{gridColumn:"1 / -1"}}>Kỹ thuật chế tác<RichTextEditor label="Kỹ thuật chế tác" disabled={saving} value={form.technique} onChange={html => set("technique", html)} /></div>
                 {area(
                   "sourceReferences",
                   "Nguồn tư liệu (mỗi dòng một mục)",

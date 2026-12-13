@@ -8,7 +8,7 @@
   padding: 12px 16px;
   border: 1px solid var(--border, #e2cbb0);
   border-radius: 14px;
-  background: #fffaf1;
+  background: var(--card-bg-fffaf1);
   color: var(--text-dark, #392313);
   box-shadow: 0 4px 14px rgba(55,35,20,.06);
   font-size: .9rem;
@@ -21,7 +21,7 @@
 .public-list-pagination-size select {
   min-height: 36px; padding: 5px 12px;
   border: 1px solid var(--border, #e2cbb0); border-radius: 8px;
-  background: #fff; color: inherit; font: inherit;
+  background: var(--cr-input); color: inherit; font: inherit;
 }
 .public-list-pagination-actions .btn-outline {
   display: inline-flex; align-items: center; gap: 5px;

@@ -1,3 +1,5 @@
+import FavoriteButton from "../../components/FavoriteButton";
+import RichTextContent from "../../components/richtext/RichTextContent";
 // TRANG CHI TIẾT NGHỀ THỦ CÔNG CÔNG KHAI
 import { useEffect, useRef, useState } from "react";
 import {
@@ -71,12 +73,12 @@ const styles = `
 .cr-detail .cd-breadcrumb a { color: var(--cd-muted); text-decoration: none; }
 .cr-detail .cd-heading { margin: 0 0 20px; }
 .cr-detail .cd-heading h1 { margin: 10px 0 12px; font-family: inherit; font-size: clamp(1.75rem, 3.5vw, 2.6rem); line-height: 1.25; letter-spacing: normal; color: var(--cd-ink); overflow-wrap: anywhere; }
-.cr-detail .cd-category { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; border: 1px solid var(--cd-line); border-radius: 99px; padding: 7px 12px; background: #fff; color: var(--cd-accent); font-size: .82rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.cr-detail .cd-category { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; border: 1px solid var(--cd-line); border-radius: 99px; padding: 7px 12px; background: var(--card-bg); color: var(--cd-accent); font-size: .82rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .cr-detail .cd-meta { display: flex; align-items: flex-start; gap: 6px; color: var(--cd-muted); font-size: .9rem; line-height: 1.6; }
 .cr-detail svg { flex-shrink: 0; }
 .cr-detail .cd-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .cr-detail .cd-main, .cr-detail .cd-aside { display: grid; gap: 20px; min-width: 0; }
-.cr-detail .cd-panel { background: #fff; border: 1px solid var(--cd-line); border-radius: 16px; padding: 24px; min-width: 0; overflow-wrap: anywhere; }
+.cr-detail .cd-panel { background: var(--card-bg); border: 1px solid var(--cd-line); border-radius: 16px; padding: 24px; min-width: 0; overflow-wrap: anywhere; }
 .cr-detail .cd-panel h2 { display: flex; align-items: center; gap: 9px; font-family: inherit; font-size: 1.2rem; line-height: 1.4; margin: 0 0 14px; }
 .cr-detail .cd-panel h2 svg { color: var(--cd-accent); }
 .cr-detail .cd-prose { white-space: pre-wrap; line-height: 1.85; color: var(--cd-ink); margin: 0; font-size: .97rem; }
@@ -102,8 +104,8 @@ const styles = `
 .cr-detail .cd-cover .cd-photo {
   object-fit: cover;
 }
-.cr-detail .cd-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #efe6da; color: #8e7460; font-size: .85rem; text-align: center; padding: 12px; }
-.cr-detail .cd-arrow { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: #fff; color: var(--cd-ink); border: 1px solid var(--cd-line); border-radius: 50%; cursor: pointer; box-shadow: 0 2px 10px #0002; }
+.cr-detail .cd-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--image-bg); color: var(--text-muted-8e7460); font-size: .85rem; text-align: center; padding: 12px; }
+.cr-detail .cd-arrow { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: var(--card-bg); color: var(--cd-ink); border: 1px solid var(--cd-line); border-radius: 50%; cursor: pointer; box-shadow: 0 2px 10px #0002; }
 .cr-detail .cd-prev { left: 12px; } .cr-detail .cd-next { right: 12px; }
 .cr-detail .cd-count { position: absolute; right: 12px; bottom: 12px; background: #292018cc; color: white; border-radius: 99px; padding: 6px 12px; font-size: .8rem; }
 .cr-detail .cd-thumbs { display: flex; gap: 9px; overflow-x: auto; padding: 8px 3px 5px; }
@@ -114,8 +116,8 @@ const styles = `
 .cr-detail button:focus-visible, .cr-detail a:focus-visible { outline: 2px solid var(--cd-accent); outline-offset: 3px; }
 .cr-detail .cd-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .cr-detail .cd-tags li { max-width: 100%; min-width: 0; }
-.cr-detail .cd-tag-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; background: #f7f1ea; border: 1px solid var(--cd-line); border-radius: 9px; padding: 8px 12px; font-size: .88rem; color: var(--cd-ink); text-decoration: none; overflow-wrap: anywhere; transition: background .15s, border-color .15s, color .15s; }
-.cr-detail .cd-tag-link:hover { background: #f0e1d3; border-color: var(--cd-accent); color: var(--cd-accent); }
+.cr-detail .cd-tag-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; background: var(--cr-surface-soft-f7f1ea); border: 1px solid var(--cd-line); border-radius: 9px; padding: 8px 12px; font-size: .88rem; color: var(--cd-ink); text-decoration: none; overflow-wrap: anywhere; transition: background .15s, border-color .15s, color .15s; }
+.cr-detail .cd-tag-link:hover { background: var(--cr-surface-hover-f0e1d3); border-color: var(--cd-accent); color: var(--cd-accent); }
 .cr-detail .cd-tag-link span { min-width: 0; }
 .cr-detail .cd-tag-hint { margin: 0 0 12px; color: var(--cd-muted); font-size: .8rem; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .cr-detail .cd-tag-link { transition: none; } }
@@ -123,7 +125,7 @@ const styles = `
 .cr-detail .cd-step { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 14px; position: relative; padding-bottom: 24px; }
 .cr-detail .cd-step:last-child { padding-bottom: 0; }
 .cr-detail .cd-step:not(:last-child)::before { content: ''; position: absolute; width: 1px; background: var(--cd-line); left: 17px; top: 36px; bottom: 0; }
-.cr-detail .cd-step-no { width: 36px; height: 36px; display: grid; place-items: center; background: #f3e5d7; border-radius: 50%; color: var(--cd-accent); font-weight: 700; }
+.cr-detail .cd-step-no { width: 36px; height: 36px; display: grid; place-items: center; background: var(--cr-surface-hover-f3e5d7); border-radius: 50%; color: var(--cd-accent); font-weight: 700; }
 .cr-detail .cd-step h3 { font-family: inherit; font-size: 1rem; margin: 5px 0 8px; }
 .cr-detail .cd-step-image { max-width: 480px; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 10px; margin-top: 12px; border: 1px solid var(--cd-line); }
 .cr-detail .cd-villages { display: grid; gap: 12px; }
@@ -229,7 +231,7 @@ function TextSection({ title, icon: Icon, value }) {
   return (
     <MotionAccordion className="cd-panel" title={title} icon={Icon}>
       {clean(value) ? (
-        <p className="cd-prose">{value}</p>
+        <RichTextContent className="cd-prose" value={value} />
       ) : (
         <p className="cd-empty">Thông tin đang được cập nhật.</p>
       )}
@@ -445,7 +447,10 @@ export default function CraftDetail({
               <FolderTree size={16} />
               {directoryName}
             </Link>
-            <h1>{craft.name}</h1>
+            <div className="favorite-detail-heading">
+              <h1>{craft.name}</h1>
+              <FavoriteButton type="CRAFT" id={craft._id} />
+            </div>
             {locations.length > 0 && (
               <div className="cd-meta">
                 <MapPin size={17} />

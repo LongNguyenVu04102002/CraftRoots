@@ -1,3 +1,4 @@
+const { cleanRichText } = require('../utils/richText');
 const mongoose = require('mongoose');
 const Contribution = require('../models/Contribution');
 const Craft = require('../models/Craft');
@@ -16,6 +17,10 @@ function text(value, max, label, required = false) {
     if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) throw problem(400, `${label} không hợp lệ (tối đa ${max} ký tự).`);
     return value.trim();
 }
+function rich(value, label, required = false) {
+    try { return cleanRichText(value, label, required); }
+    catch (error) { throw problem(400, error.message); }
+}
 function strings(value, count, max, label) {
     if (value === undefined) return [];
     if (!Array.isArray(value) || value.length > count) throw problem(400, `${label}: tối đa ${count} mục.`);
@@ -29,7 +34,7 @@ function readPayload(type, body) {
     const name = text(body.name, 150, 'Tên', true);
     const slug = slugify(text(body.slug, 200, 'Slug') || name);
     if (!slug) throw problem(400, 'Không tạo được slug hợp lệ.');
-    const data = { name, slug, description: text(body.description, 20000, 'Mô tả'), materials: strings(body.materials, 50, 200, 'Nguyên liệu'), images: strings(body.images, 8, 2048, 'Ảnh'), sourceReferences: strings(body.sourceReferences, 30, 2048, 'Nguồn tư liệu') };
+    const data = { name, slug, description: rich(body.description, 'Mô tả'), materials: strings(body.materials, 50, 200, 'Nguyên liệu'), images: strings(body.images, 8, 2048, 'Ảnh'), sourceReferences: strings(body.sourceReferences, 30, 2048, 'Nguồn tư liệu') };
     if (data.images.some(x => !imagePath(x))) throw problem(400, 'Đường dẫn ảnh không hợp lệ.');
     if (type === 'VILLAGE') {
         if (!idValid(body.regionId)) throw problem(400, 'Vui lòng chọn vùng miền.');
@@ -40,9 +45,9 @@ function readPayload(type, body) {
             province: text(body.province, 120, 'Tỉnh/thành phố', true),
             commune: text(body.commune, 120, 'Xã/phường'),
             address: text(body.address, 500, 'Địa chỉ'),
-            history: text(body.history, 20000, 'Lịch sử'),
+            history: rich(body.history, 'Lịch sử'),
             mainImage,
-            description: text(body.description, 20000, 'Mô tả', true),
+            description: rich(body.description, 'Mô tả', true),
         });
         delete data.materials;
         delete data.images;
@@ -53,7 +58,7 @@ function readPayload(type, body) {
         if (!Array.isArray(villageIds) || villageIds.length > 100 || villageIds.some(x => !idValid(x))) throw problem(400, 'Danh sách làng nghề không hợp lệ.');
         const steps = body.processSteps ?? [];
         if (!Array.isArray(steps) || steps.length > 30) throw problem(400, 'Tối đa 30 bước chế tác.');
-        Object.assign(data, { directoryId: body.directoryId, villageIds: [...new Set(villageIds)], history: text(body.history, 20000, 'Lịch sử'), tools: strings(body.tools, 50, 200, 'Công cụ'), processSteps: steps.map((step, i) => {
+        Object.assign(data, { directoryId: body.directoryId, villageIds: [...new Set(villageIds)], history: rich(body.history, 'Lịch sử'), tools: strings(body.tools, 50, 200, 'Công cụ'), processSteps: steps.map((step, i) => {
                 if (!step || typeof step !== 'object' || Array.isArray(step)) throw problem(400, 'Bước chế tác không hợp lệ.');
                 const imageUrl = text(step.imageUrl, 2048, 'Ảnh bước');
                 if (imageUrl && !imagePath(imageUrl)) throw problem(400, 'Ảnh bước chế tác không hợp lệ.');
@@ -64,7 +69,7 @@ function readPayload(type, body) {
         if (body.villageId != null && body.villageId !== '' && !idValid(body.villageId)) throw problem(400, 'Làng nghề không hợp lệ.');
         Object.assign(data, { craftId: body.craftId, villageId: body.villageId || null });
         for (const key of ['artisanName', 'period', 'dimensions']) data[key] = text(body[key], 150, key);
-        for (const key of ['culturalMeaning', 'technique']) data[key] = text(body[key], 20000, key);
+        for (const key of ['culturalMeaning', 'technique']) data[key] = rich(body[key], key);
     }
     return data; // isPublished, isDeleted, submittedBy, status... không bao giờ được sao chép từ client.
 }

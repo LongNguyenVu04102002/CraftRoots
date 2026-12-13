@@ -1,3 +1,4 @@
+const { sanitizeRichFields } = require("../utils/richText");
 const express = require("express");
 const router = express.Router();
 
@@ -25,10 +26,10 @@ router.get("/admin/villages", villageController.getAllVillages);
 router.get("/admin/villages/:id", villageController.getVillageById);
 
 // Thêm Village
-router.post("/admin/villages", villageController.createVillage);
+router.post("/admin/villages", sanitizeRichFields(["description", "history"], ["description"]), villageController.createVillage);
 
 // Cập nhật Village
-router.put("/admin/villages/:id", villageController.updateVillage);
+router.put("/admin/villages/:id", sanitizeRichFields(["description", "history"], ["description"]), villageController.updateVillage);
 
 // Ẩn / hiện Village
 router.patch(

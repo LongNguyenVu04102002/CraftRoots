@@ -1,0 +1,62 @@
+/* ============================================================
+   CRAFTROOTS THEME — component dùng chung & trường hợp đặc biệt.
+   Chỉnh bảng màu tại theme-tokens.css, không chỉnh từng trang.
+   ============================================================ */
+.cr-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--cr-surface-soft);
+  color: var(--primary);
+  cursor: pointer;
+  font: inherit;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.cr-theme-toggle:hover { background: var(--cr-surface-hover); color: var(--primary-dark); }
+.cr-theme-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.cr-theme-toggle-labeled { width: 100%; gap: 10px; justify-content: flex-start; }
+.cr-theme-toggle-labeled small { margin-left: auto; color: var(--text-muted); }
+.cr-drawer-links > .cr-theme-toggle-labeled { border: 1px solid var(--border); margin-bottom: 8px; background: var(--cr-surface-soft); color: var(--text-dark); }
+.cr-drawer-links > .cr-theme-toggle-labeled:hover { background: var(--cr-surface-hover); }
+.admin-sidebar .cr-theme-toggle { width: 36px; height: 36px; background: #493123; border-color: #ffffff36; color: var(--gold); }
+.admin-sidebar .cr-theme-toggle:hover { background: #65442e; }
+.auth-layout .auth-topbar { align-items: center; justify-content: space-between; gap: 12px; }
+.auth-layout .auth-topbar .cr-theme-toggle { width: 44px; height: 44px; }
+
+/* Native controls phải kế thừa màu chữ, kể cả khi nằm trên ảnh hero. */
+:root[data-theme="dark"] :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { color: var(--text-dark); }
+:root[data-theme="dark"] select option { background-color: var(--cr-input); color: var(--text-dark); }
+:root[data-theme="dark"] :is(input, textarea)::placeholder { color: var(--text-muted); }
+:root[data-theme="dark"] .hero-search-bar input { background: transparent; color: var(--text-dark); }
+:root[data-theme="dark"] .btn-icon { color: var(--text-dark); }
+
+/* Màu phủ cho artwork nền trang xác thực, không tác động panel chuyển động. */
+:root[data-theme="dark"] .auth-layout {
+  background-image: linear-gradient(#211a15e6, #211a15e6), url("/media/auth/heritage-page.svg");
+  background-position: center;
+  background-size: cover;
+}
+:root[data-theme="dark"] .hero-search-bar { color: var(--text-dark); }
+:root[data-theme="dark"] .heritage-shell .heritage-list-hero :is(.cr-search, .ar-search, .heritage-village-search) { background: var(--cr-input); color: var(--text-dark); border-color: var(--border); }
+:root[data-theme="dark"] .heritage-shell .heritage-content .heritage-card { border-color: var(--cr-heritage-line); box-shadow: 0 5px 16px #0003; }
+:root[data-theme="dark"] .heritage-shell .heritage-content .heritage-card:hover { box-shadow: 0 12px 28px #0005; }
+:root[data-theme="dark"] .richtext-editor .tiptap { color: var(--text-dark); }
+:root[data-theme="dark"] .favorites-guest-note a { color: var(--primary); }
+:root[data-theme="dark"] .favorites-guest-note a:hover { color: var(--primary-dark); background: var(--cr-surface-hover); }
+
+/* Chỉ chuyển màu trên các surface tĩnh khi đổi theme. Giữ animation hiện tại. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme-changing="true"] body,
+  :root[data-theme-changing="true"] :is(.site-header, .main-content, .heritage-shell > .main-content, .admin-main, .auth-content, .auth-shell, .heritage-card, .form-card, .favorites-card, .admin-stat-card, .admin-table-wrapper, .admin-filter-card, .richtext-editor, .richtext-toolbar, .ar-panel, .cd-panel) {
+    transition-property: background-color, color, border-color;
+    transition-duration: var(--cr-theme-duration);
+    transition-timing-function: ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .cr-theme-toggle { transition: none; } }

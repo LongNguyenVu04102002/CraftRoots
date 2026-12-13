@@ -103,13 +103,13 @@
 }
 
 .manage-contacts-badge.pending {
-  background: #fff3d6;
-  color: #92600b;
+  background: var(--cr-warning-bg);
+  color: var(--cr-warning-92600b);
 }
 
 .manage-contacts-badge.resolved {
-  background: #e5f3e9;
-  color: #28754e;
+  background: var(--cr-success-bg-e5f3e9);
+  color: var(--cr-success-28754e);
 }
 
 .manage-contacts-view {
@@ -121,9 +121,9 @@
   min-height: 34px;
   padding: 7px 12px;
 
-  border: 1px solid #e7d5c9;
+  border: 1px solid var(--border-e7d5c9);
   border-radius: 8px;
-  background: #fff;
+  background: var(--card-bg);
   color: var(--mc-primary);
 
   font: inherit;
@@ -134,7 +134,7 @@
 }
 
 .manage-contacts-view:hover:not(:disabled) {
-  background: #f4e7df;
+  background: var(--cr-surface-hover);
   border-color: var(--mc-primary);
 }
 
@@ -152,7 +152,7 @@
 
   border: 1px solid var(--mc-border);
   border-radius: 16px;
-  background: #fff;
+  background: var(--card-bg);
   color: var(--mc-text);
 
   box-shadow: 0 20px 60px rgba(38, 24, 16, 0.2);
@@ -178,7 +178,7 @@
 
   padding: 22px 26px;
 
-  background: #fff;
+  background: var(--card-bg);
   border-bottom: 1px solid var(--mc-border);
 }
 
@@ -207,13 +207,13 @@
 
   border: none;
   border-radius: 8px;
-  background: #f6f1ec;
+  background: var(--cr-surface-soft-f6f1ec);
   color: var(--mc-muted);
   cursor: pointer;
 }
 
 .manage-contacts-dialog-close:hover:not(:disabled) {
-  background: #f0e2d7;
+  background: var(--cr-surface-hover-f0e2d7);
   color: var(--mc-primary);
 }
 
@@ -252,7 +252,7 @@
 
   padding: 20px;
 
-  background: #faf7f3;
+  background: var(--card-bg-faf7f3);
   border: 1px solid var(--mc-border);
   border-radius: 10px;
 }
@@ -278,7 +278,7 @@
 
 .manage-contacts-message {
   padding: 17px 18px;
-  background: #faf7f3;
+  background: var(--card-bg-faf7f3);
   border: 1px solid var(--mc-border);
   border-radius: 10px;
 
@@ -293,24 +293,24 @@
 /* Phần thông tin đã phản hồi */
 .manage-contacts-resolved {
   padding: 20px;
-  background: #f5faf6;
-  border: 1px solid #d5e5d8;
+  background: var(--cr-success-bg-f5faf6);
+  border: 1px solid var(--cr-success-border-d5e5d8);
   border-radius: 12px;
 }
 
 .manage-contacts-resolved h3 {
-  color: #28754e;
+  color: var(--cr-success-28754e);
 }
 
 .manage-contacts-resolved .manage-contacts-detail-grid {
-  background: #fff;
-  border-color: #d5e5d8;
+  background: var(--card-bg);
+  border-color: var(--cr-success-border-d5e5d8);
 }
 
 .manage-contacts-resolved .manage-contacts-message {
   margin-top: 14px;
-  background: #edf5ef;
-  border-color: #d5e5d8;
+  background: var(--cr-success-bg-edf5ef);
+  border-color: var(--cr-success-border-d5e5d8);
 }
 
 /* ================= 8. FORM PHẢN HỒI ================= */
@@ -335,11 +335,11 @@
 
   padding: 12px 14px;
 
-  background: #fff7e9;
-  border: 1px solid #f1dfbb;
+  background: var(--cr-surface-soft-fff7e9);
+  border: 1px solid var(--cr-warning-border-f1dfbb);
   border-radius: 8px;
 
-  color: #92600b;
+  color: var(--cr-warning-92600b);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -360,9 +360,9 @@
   min-height: 150px;
   padding: 13px 15px;
 
-  border: 1px solid #dfd5cb;
+  border: 1px solid var(--border-dfd5cb);
   border-radius: 9px;
-  background: #fff;
+  background: var(--cr-input);
   color: var(--mc-text);
 
   font: inherit;
@@ -382,7 +382,7 @@
 }
 
 .manage-contacts-reply-form textarea:disabled {
-  background: #f7f5f2;
+  background: var(--cr-input-f7f5f2);
   cursor: not-allowed;
 }
 
@@ -396,7 +396,7 @@
 }
 
 .manage-contacts-field-error {
-  color: #b42318;
+  color: var(--cr-danger-b42318);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -419,11 +419,11 @@
   margin-bottom: 18px;
   padding: 12px 16px;
 
-  background: #fef2f2;
-  border: 1px solid #f2cccc;
+  background: var(--cr-danger-bg-fef2f2);
+  border: 1px solid var(--cr-danger-border-f2cccc);
   border-radius: 8px;
 
-  color: #b42318;
+  color: var(--cr-danger-b42318);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -436,10 +436,10 @@
   padding: 8px 12px;
   flex-shrink: 0;
 
-  border: 1px solid #e8c1c1;
+  border: 1px solid var(--cr-danger-border-e8c1c1);
   border-radius: 6px;
-  background: #fff;
-  color: #b42318;
+  background: var(--card-bg);
+  color: var(--cr-danger-b42318);
 
   font: inherit;
   font-weight: 600;
@@ -510,8 +510,8 @@
 }
 
 /* Chỉ giữ kích thước cột, tone và cuộn ngang đặc thù. */
-.admin-page.manage-contacts-page .manage-contacts-stat.pending { --stat-color: #a46a17; --stat-bg: #fff3d6; }
-.admin-page.manage-contacts-page .manage-contacts-stat.resolved { --stat-color: #28754e; --stat-bg: #e5f3e9; }
+.admin-page.manage-contacts-page .manage-contacts-stat.pending { --stat-color: var(--primary-a46a17); --stat-bg: var(--cr-warning-bg); }
+.admin-page.manage-contacts-page .manage-contacts-stat.resolved { --stat-color: var(--cr-success-28754e); --stat-bg: var(--cr-success-bg-e5f3e9); }
 .manage-contacts-page .manage-contacts-table-wrapper { overflow-x: auto; border-radius: var(--admin-radius) var(--admin-radius) 0 0; }
 .manage-contacts-page .manage-contacts-table { min-width: 850px; }
 .manage-contacts-page .manage-contacts-table td { overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+const { sanitizeRichFields } = require("../utils/richText");
 const express = require("express");
 
 const {
@@ -28,8 +29,8 @@ adminRouter.use(authenticate, authorize("ADMIN"));
 
 adminRouter.get("/", getAdminArtifacts);
 adminRouter.get("/:id", getAdminArtifact);
-adminRouter.post("/", createArtifact);
-adminRouter.put("/:id", updateArtifact);
+adminRouter.post("/", sanitizeRichFields(["description", "culturalMeaning", "technique"]), createArtifact);
+adminRouter.put("/:id", sanitizeRichFields(["description", "culturalMeaning", "technique"]), updateArtifact);
 adminRouter.delete("/:id", deleteArtifact);
 
 module.exports = {

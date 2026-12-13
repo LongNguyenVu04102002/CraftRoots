@@ -48,7 +48,7 @@ const toolbarButtonStyle = {
 };
 const muted = { color: "var(--text-muted, #64748b)", fontSize: 13 };
 const border = "1px solid var(--border, #e2e8f0)";
-const danger = { color: "#b91c1c", borderColor: "#fecaca" };
+const danger = { color: "var(--cr-danger-b91c1c)", borderColor: "var(--cr-danger-border-fecaca)" };
 const actionStyle = { padding: "7px 10px", fontSize: 13, whiteSpace: "nowrap" };
 const sorted = (items) => [...items].sort((a, b) =>
     (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name, "vi"));
@@ -327,7 +327,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
         const open = searching || expanded.has(id);
         return (
             <div key={id} style={{ ...row, justifyContent: "space-between", padding: "12px 14px",
-                background: isRoot ? "#f5f7f3" : "transparent", borderBottom: border }}>
+                background: isRoot ? "var(--cr-surface-soft)" : "transparent", borderBottom: border }}>
                 <div style={{ ...row, flex: "1 1 240px", minWidth: 0 }}>
                     {isRoot ? (
                         <button type="button" className="btn-icon" onClick={() => toggle(id)}
@@ -342,7 +342,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                         {item.description && <div style={{ ...muted, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{item.description}</div>}
                     </div>
                     <span style={{ fontSize: 12, padding: "4px 9px", borderRadius: 20,
-                        background: item.isActive ? "#dcfce7" : "#f1f5f9", color: item.isActive ? "#166534" : "#475569" }}>
+                        background: item.isActive ? "var(--cr-success-bg)" : "var(--cr-neutral-bg)", color: item.isActive ? "var(--cr-success)" : "var(--cr-neutral)" }}>
                         {item.isActive ? "Đang hiển thị" : "Đã ẩn"}
                     </span>
                 </div>
@@ -381,7 +381,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
         padding: 11px 14px;
         border: 1px solid var(--border, #e7dcd1);
         border-radius: 10px;
-        background: #ffffff;
+        background: var(--cr-input);
         color: var(--text-dark, #261810);
         font: inherit;
         font-size: 14px;
@@ -407,14 +407,14 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     /* Màu chữ gợi ý */
     .craft-directory-form input::placeholder,
     .craft-directory-form textarea::placeholder {
-        color: #a3978d;
+        color: var(--text-muted-a3978d);
         opacity: 1;
     }
 
     /* Hiệu ứng khi di chuột vào ô nhập */
     .craft-directory-form input:not([type="radio"]):not([type="checkbox"]):hover,
     .craft-directory-form textarea:hover {
-        border-color: #c5ad99;
+        border-color: var(--border-c5ad99);
     }
 
     /* Hiệu ứng khi người dùng nhập dữ liệu */
@@ -430,7 +430,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     .craft-directory-form input:disabled,
     .craft-directory-form textarea:disabled,
     .craft-directory-form select:disabled {
-        background: #f8f5f1;
+        background: var(--cr-input-f8f5f1);
         cursor: not-allowed;
     }
 
@@ -455,7 +455,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     padding: 26px;
     border: 1px solid var(--border, #e5e7eb);
     border-radius: 18px;
-    background: #ffffff;
+    background: var(--card-bg);
     color: var(--text-dark, #261810);
     box-shadow: 0 20px 60px rgba(0, 0, 0, .22);
     box-sizing: border-box;
@@ -645,7 +645,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                                     const disabled = value === "sub" && (hasChildren || (!parentOptions.length && !checked));
                                     return <label key={value} style={{ display: "flex", alignItems: "flex-start", gap: 10,
                                         border: checked ? "2px solid #386344" : border,
-                                        borderRadius: 10, padding: 14, background: checked ? "#f0f7f1" : "transparent",
+                                        borderRadius: 10, padding: 14, background: checked ? "var(--cr-success-bg)" : "transparent",
                                         color: "var(--text, #1f2937)", cursor: disabled ? "not-allowed" : "pointer",
                                         opacity: disabled ? 0.55 : 1, boxSizing: "border-box" }}>
                                         <input type="radio" name="directory-position" value={value} checked={checked}
@@ -840,7 +840,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                         </div>;
                     })}
                     {misplaced.filter(matches).length > 0 && <div style={{ border, borderRadius: 10, overflow: "hidden" }}>
-                        <p style={{ padding: 12, margin: 0, background: "#fff7ed", color: "#9a3412" }}>Nhóm cần sắp xếp lại (dữ liệu phân cấp cũ).</p>
+                        <p style={{ padding: 12, margin: 0, background: "var(--cr-surface-soft-fff7ed)", color: "var(--primary-9a3412)" }}>Nhóm cần sắp xếp lại (dữ liệu phân cấp cũ).</p>
                         {misplaced.filter(matches).map(item => renderItem(item))}
                     </div>}
                     {!visibleRoots.length && !misplaced.filter(matches).length && <p style={{ ...muted, textAlign: "center", padding: 18 }}>Không tìm thấy nhóm nghề phù hợp.</p>}

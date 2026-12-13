@@ -65,8 +65,8 @@
   border-radius: 50%;
   padding: 0;
 
-  background: #f2ddd1;
-  color: #a84b2b;
+  background: var(--cr-surface-hover-f2ddd1);
+  color: var(--primary);
 
   display: flex;
   align-items: center;
@@ -92,8 +92,8 @@
   align-items: center;
   justify-content: center;
 
-  background: rgba(255, 255, 255, 0.48);
-  color: #8f3e24;
+  background: var(--cr-surface-soft);
+  color: var(--primary-8f3e24);
 
   opacity: 0;
   transition: opacity 0.2s ease;
@@ -147,7 +147,7 @@
 }
 
 .profile-card .ant-card-head {
-  background: #fffaf6;
+  background: var(--card-bg-fffaf6);
   border-bottom: 1px solid var(--border, #e8ddd3);
 }
 
@@ -196,8 +196,8 @@
 /* Trạng thái ACTIVE */
 .profile-status {
   width: fit-content;
-  background: #e7f5ec;
-  color: #237444;
+  background: var(--cr-success-bg-e7f5ec);
+  color: var(--cr-success-237444);
   padding: 5px 10px;
   border-radius: 999px;
   font-size: 12px;

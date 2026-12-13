@@ -30,10 +30,10 @@ dialog[data-cr-modal-exit="true"][open]::backdrop {
   width: 46px;
   height: 46px;
   padding: 0;
-  border: 1px solid #fff6ec;
+  border: 1px solid var(--border-fff6ec);
   border-radius: 50%;
   color: #fff;
-  background: var(--primary, #a84b2b);
+  background: var(--action);
   box-shadow: 0 5px 16px rgba(63,36,20,.2);
   cursor: pointer;
   opacity: 0;
@@ -53,7 +53,7 @@ dialog[data-cr-modal-exit="true"][open]::backdrop {
 }
 .cr-back-to-top:focus-visible { outline: 3px solid var(--primary-dark, #86381d); outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) {
-  .cr-back-to-top.is-visible:hover { background: var(--primary-dark, #86381d); translate: 0 -3px; }
+  .cr-back-to-top.is-visible:hover { background: var(--action-hover); translate: 0 -3px; }
 }
 .cr-back-to-top.is-visible:active { translate: 0 1px; }
 @media (max-width: 600px) {

@@ -1,3 +1,5 @@
+import RichTextEditor from "../../components/richtext/RichTextEditor";
+import { richTextError, plainRichText } from "../../components/richtext/richText";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { Eye, EyeOff, Search } from "lucide-react";
 import { useToast } from "../../contexts/ToastContext";
@@ -101,6 +103,8 @@ export default function ManageRegions() {
   const saveRegion = async (event) => {
     event.preventDefault();
     setError('');
+    const validation = richTextError(form, ['description']);
+    if (validation) { setError(validation); return; }
     try {
       if (editingId) await regionService.update(editingId, form);
       else await regionService.create(form);
@@ -164,7 +168,7 @@ export default function ManageRegions() {
           <input required maxLength={120} placeholder="Tên vùng miền *" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
           <input maxLength={160} placeholder="Slug (tự tạo nếu để trống)" value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value })} />
         </div>
-        <textarea rows="3" placeholder="Mô tả vùng miền" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
+        <div style={{ marginTop: 12 }}>Mô tả vùng miền<RichTextEditor label="Mô tả vùng miền" value={form.description} onChange={html => setForm(prev => ({ ...prev, description: html }))} /></div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}><button type="button" className="btn-outline" onClick={closeForm}>Hủy</button><button type="submit" className="btn-primary">{editingId ? 'Lưu cập nhật' : 'Tạo vùng miền'}</button></div>
       </form>}
 
@@ -172,9 +176,9 @@ export default function ManageRegions() {
         <table role="table" data-responsive-table="true" className="admin-table">
           <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Vùng miền</th><th role="columnheader" scope="col">Slug</th><th role="columnheader" scope="col">Trạng thái</th><th role="columnheader" scope="col">Thao tác</th></tr></thead>
           <tbody role="rowgroup">{visibleRegions.map((region) => <tr role="row" key={region._id} >
-            <td role="cell" data-label="Vùng miền"><strong>{region.name}</strong><div style={{ color: 'var(--text-muted)', fontSize: '.88rem', marginTop: 4 }}>{region.description || 'Chưa có mô tả'}</div></td>
+            <td role="cell" data-label="Vùng miền"><strong>{region.name}</strong><div style={{ color: 'var(--text-muted)', fontSize: '.88rem', marginTop: 4 }}>{plainRichText(region.description) || 'Chưa có mô tả'}</div></td>
             <td role="cell" data-label="Slug">{region.slug}</td><td role="cell" data-label="Trạng thái"><span className={`admin-publication-badge ${region.isPublished ? "is-published" : ""}` }>{region.isPublished ? 'Đang công khai' : 'Đang ẩn'}</span></td>
-            <td role="cell" data-label="Thao tác" data-mobile-wide="true"><div style={{ display: 'flex', gap: 8 }}><button type="button" className="btn-outline" onClick={() => editRegion(region)}><Pencil size={14} /> Sửa</button><button type="button" className="btn-outline" onClick={() => togglePublished(region)}>{region.isPublished ? 'Ẩn' : 'Công khai'}</button><button type="button" className="btn-outline" style={{ color: '#c62828', borderColor: '#f5c2c7' }} onClick={() => deleteRegion(region)}><Trash2 size={14} /> Xóa</button></div></td>
+            <td role="cell" data-label="Thao tác" data-mobile-wide="true"><div style={{ display: 'flex', gap: 8 }}><button type="button" className="btn-outline" onClick={() => editRegion(region)}><Pencil size={14} /> Sửa</button><button type="button" className="btn-outline" onClick={() => togglePublished(region)}>{region.isPublished ? 'Ẩn' : 'Công khai'}</button><button type="button" className="btn-outline" style={{ color: 'var(--cr-danger-c62828)', borderColor: 'var(--cr-danger-border-f5c2c7)' }} onClick={() => deleteRegion(region)}><Trash2 size={14} /> Xóa</button></div></td>
           </tr>)}</tbody>
         </table>
         {!loading && filteredRegions.length === 0 && <p style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>Không tìm thấy vùng miền.</p>}
@@ -184,9 +188,9 @@ export default function ManageRegions() {
           <span style={{ color: 'var(--text-muted)', fontSize: '.9rem' }}>
             Hiển thị <strong style={{ color: 'var(--text-dark)' }}>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredRegions.length)}</strong> / {filteredRegions.length} vùng
           </span>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '5px 8px 5px 13px', border: '1px solid var(--border)', borderRadius: 11, background: '#faf7f3', color: 'var(--text-muted)', fontSize: '.88rem' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '5px 8px 5px 13px', border: '1px solid var(--border)', borderRadius: 11, background: 'var(--card-bg-faf7f3)', color: 'var(--text-muted)', fontSize: '.88rem' }}>
             Số mục mỗi trang
-            <input type="number" min="1" step="1" value={pageSizeInput} onChange={(event) => handlePageSizeChange(event.target.value)} onBlur={normalizePageSizeInput} aria-label="Số vùng mỗi trang" style={{ width: 68, height: 34, padding: '0 8px', border: '1px solid #dccabb', borderRadius: 8, background: '#fff', textAlign: 'center', fontWeight: 600, color: 'var(--text-dark)' }} />
+            <input type="number" min="1" step="1" value={pageSizeInput} onChange={(event) => handlePageSizeChange(event.target.value)} onBlur={normalizePageSizeInput} aria-label="Số vùng mỗi trang" style={{ width: 68, height: 34, padding: '0 8px', border: '1px solid var(--border-dccabb)', borderRadius: 8, background: 'var(--card-bg)', textAlign: 'center', fontWeight: 600, color: 'var(--text-dark)' }} />
           </label>
           <div className="admin-pagination-buttons">
             <button type="button" className="btn-outline" disabled={currentPage <= 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} style={{ minWidth: 74, height: 34, justifyContent: 'center', padding: '0 10px', borderRadius: 8, opacity: currentPage <= 1 ? .5 : 1 }}>Trước</button>

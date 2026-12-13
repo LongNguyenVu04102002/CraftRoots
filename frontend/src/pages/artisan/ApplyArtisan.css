@@ -10,10 +10,10 @@
 
 /* 1. BỐ CỤC & BREADCRUMB */
 .apply-artisan-page {
-  --artisan-surface: #fff;
-  --artisan-soft: #f2ddd1;
+  --artisan-surface: var(--card-bg);
+  --artisan-soft: var(--cr-surface-hover-f2ddd1);
   --artisan-shadow: 0 5px 24px rgba(70, 40, 20, 0.04);
-  --artisan-error: #c43737;
+  --artisan-error: var(--cr-danger-c43737);
   background: var(--bg-warm);
   color: var(--text-dark);
 }
@@ -219,7 +219,7 @@
   padding: 11px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--cr-input);
   color: var(--text-dark);
   font: inherit;
   font-size: 14px;
@@ -234,7 +234,7 @@
 }
 .apply-artisan-field input::placeholder,
 .apply-artisan-field textarea::placeholder {
-  color: #97877b;
+  color: var(--text-muted-97877b);
 }
 .apply-artisan-field input:focus,
 .apply-artisan-field textarea:focus {
@@ -295,7 +295,7 @@
 .apply-artisan-add {
   align-self: flex-start;
   color: var(--primary);
-  background: #fff;
+  background: var(--card-bg);
   border-color: var(--border);
 }
 .apply-artisan-add:not(:disabled):hover {
@@ -306,16 +306,16 @@
   flex-shrink: 0;
   width: 44px;
   padding: 0;
-  background: #fff5f5;
+  background: var(--cr-danger-bg-fff5f5);
   color: var(--artisan-error);
-  border-color: #efd5d5;
+  border-color: var(--cr-danger-border-efd5d5);
 }
 .apply-artisan-remove:not(:disabled):hover {
-  background: #fce8e5;
+  background: var(--cr-danger-bg);
 }
 .apply-artisan-submit,
 .apply-artisan-refresh {
-  background: var(--primary);
+  background: var(--action);
   color: #fff;
   border-color: var(--primary);
 }
@@ -324,7 +324,7 @@
 }
 .apply-artisan-submit:not(:disabled):hover,
 .apply-artisan-refresh:not(:disabled):hover {
-  background: var(--primary-dark);
+  background: var(--action-hover);
   border-color: var(--primary-dark);
 }
 .apply-artisan-add:disabled,
@@ -365,10 +365,10 @@
 .apply-artisan-submit-error {
   margin: 14px 0 0;
   padding: 12px 14px;
-  border: 1px solid #efd5d5;
+  border: 1px solid var(--cr-danger-border-efd5d5);
   border-radius: 8px;
-  background: #fff5f5;
-  color: #b42318;
+  background: var(--cr-danger-bg-fff5f5);
+  color: var(--cr-danger-b42318);
   font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -398,20 +398,20 @@
 .apply-artisan-status-badge.supplemented,
 .apply-artisan-status-badge.changes_requested,
 .application-timeline-icon.pending {
-  background: #fff3d8;
-  color: #9c660e;
+  background: var(--cr-warning-bg-fff3d8);
+  color: var(--cr-warning-9c660e);
 }
 .apply-artisan-status-icon.approved,
 .apply-artisan-status-badge.approved,
 .application-timeline-icon.completed {
-  background: #e8f3e8;
-  color: #2e753c;
+  background: var(--cr-success-bg);
+  color: var(--cr-success-2e753c);
 }
 .apply-artisan-status-icon.rejected,
 .apply-artisan-status-badge.rejected,
 .application-timeline-icon.rejected {
-  background: #fce8e5;
-  color: #b63d32;
+  background: var(--cr-danger-bg);
+  color: var(--cr-danger-b63d32);
 }
 .apply-artisan-status h2.apply-artisan-status-title {
   margin: 0;
@@ -493,14 +493,14 @@
   overflow-wrap: anywhere;
 }
 .apply-artisan-review-note.approved {
-  background: #f0f7ef;
-  border-color: #d2e6d1;
-  color: #2e753c;
+  background: var(--cr-success-bg-f0f7ef);
+  border-color: var(--cr-success-border-d2e6d1);
+  color: var(--cr-success-2e753c);
 }
 .apply-artisan-review-note.rejected {
-  background: #fff3f0;
-  border-color: #f0d1c9;
-  color: #b63d32;
+  background: var(--cr-danger-bg-fff3f0);
+  border-color: var(--cr-danger-border-f0d1c9);
+  color: var(--cr-danger-b63d32);
 }
 
 /* 5. TIMELINE & HỒ SƠ CHI TIẾT */
@@ -547,8 +547,8 @@
   flex-shrink: 0;
 }
 .application-timeline-icon.waiting {
-  background: #f0ece7;
-  color: #80756d;
+  background: var(--cr-surface-soft-f0ece7);
+  color: var(--text-muted-80756d);
 }
 .application-timeline-line {
   flex: 1 1 0;
@@ -558,7 +558,7 @@
   background: var(--border);
 }
 .application-timeline-line.completed {
-  background: var(--primary);
+  background: var(--action);
 }
 
 .application-details {
@@ -763,9 +763,9 @@
 
 /* Thông báo quyền nghệ nhân đã bị thu hồi */
 .apply-artisan-review-note.revoked {
-  background: #fff7e6;
-  border-color: #efdfb5;
-  color: #916310;
+  background: var(--cr-surface-soft-fff7e6);
+  border-color: var(--cr-warning-border-efdfb5);
+  color: var(--cr-warning-916310);
   margin-bottom: 20px;
 }
 

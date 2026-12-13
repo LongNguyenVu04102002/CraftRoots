@@ -9,6 +9,7 @@ import {
 
 import { Sprout, House } from "lucide-react";
 import "../pages/auth/Auth.css";
+import ThemeToggle from "../components/ThemeToggle";
 
 // =====================================================
 // I. COMPONENT QUẢN LÝ ANIMATION CHO FORM
@@ -124,6 +125,7 @@ const AuthLayout = () => {
             <House size={22} aria-hidden="true" />
             Trang chủ
           </Link>
+          <ThemeToggle />
         </div>
         <div className="auth-shell">
           {/* Lớp nền chuyển động độc lập với nội dung */}

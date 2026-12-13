@@ -1,3 +1,4 @@
+const { sanitizeRichFields } = require("../utils/richText");
 const express = require("express");
 const router = express.Router();
 
@@ -25,10 +26,10 @@ router.get("/admin/regions", regionController.getAllRegions);
 router.get("/admin/regions/:id", regionController.getRegionById);
 
 // Thêm Region
-router.post("/admin/regions", regionController.createRegion);
+router.post("/admin/regions", sanitizeRichFields(["description"]), regionController.createRegion);
 
 // Cập nhật Region
-router.put("/admin/regions/:id", regionController.updateRegion);
+router.put("/admin/regions/:id", sanitizeRichFields(["description"]), regionController.updateRegion);
 
 // Ẩn / hiện Region
 router.patch("/admin/regions/:id/status", regionController.changeRegionStatus);
