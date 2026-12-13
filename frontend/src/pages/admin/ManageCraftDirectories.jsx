@@ -98,11 +98,21 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     useEffect(() => {
         if (form) editorRef.current?.scrollIntoView({ block: "nearest" });
     }, [editingId, Boolean(form)]);
+// Mở hộp thoại xác nhận giữa màn hình
     useEffect(() => {
-        if (pending) {
-            confirmRef.current?.scrollIntoView({ block: "nearest" });
-            confirmRef.current?.querySelector("button")?.focus();
+        const dialog = confirmRef.current;
+
+        if (!pending || !dialog) return;
+
+        if (!dialog.open) {
+            dialog.showModal();
         }
+
+        return () => {
+            if (dialog.open) {
+                dialog.close();
+            }
+        };
     }, [pending]);
 
     const clearMessages = () => { setError(""); };
@@ -116,8 +126,89 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     const requestClose = () => { if (!busyRef.current) exitModal(() => onClose?.()); };
     const byId = new Map(directories.map(item => [getId(item._id), item]));
     const roots = sorted(directories.filter(item => !getId(item.parentId)));
-    const childrenOf = (id) => sorted(directories.filter(item => getId(item.parentId) === getId(id)));
-    const activeCount = directories.filter(item => item.isActive).length;
+    const childrenOf = (id) => sorted(directories.filter(item => getId(item.parentId) === getId(id)));// Phân loại nhóm nghề chính và nhóm nghề con
+    const mainDirectories = directories.filter(
+        item => !getId(item.parentId)
+    );
+
+    const subDirectories = directories.filter(
+        item => getId(item.parentId)
+    );
+
+// Tổng số nhóm
+    const mainCount = mainDirectories.length;
+    const subCount = subDirectories.length;
+
+// Số nhóm đang hiển thị
+    const activeMainCount = mainDirectories.filter(
+        item => item.isActive
+    ).length;
+
+    const activeSubCount = subDirectories.filter(
+        item => item.isActive
+    ).length;
+
+    const activeCount = activeMainCount + activeSubCount;
+
+// Số nhóm đã ẩn
+    const hiddenMainCount = mainCount - activeMainCount;
+    const hiddenSubCount = subCount - activeSubCount;
+
+    const hiddenCount = hiddenMainCount + hiddenSubCount;
+
+    const renderStatValue = (total, main, sub) => {
+        if (loading) return "…";
+
+        return (
+            <>
+                <span>{total}</span>
+
+                <span
+                    style={{
+                        display: "grid",
+                        gap: 6,
+                        marginTop: 12,
+                        paddingTop: 10,
+                        borderTop: "1px solid var(--border, #e5e7eb)",
+                        fontSize: 13,
+                        fontWeight: 400,
+                        lineHeight: 1.5,
+                        color: "var(--text-muted, #786557)",
+                    }}
+                >
+                <span
+                    style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: 8,
+                    }}
+                >
+                    <span>Nhóm chính</span>
+
+                    <span style={{ fontWeight: 600 }}>
+                        {main}
+                    </span>
+                </span>
+
+                <span
+                    style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: 8,
+                    }}
+                >
+                    <span>Nhóm con</span>
+
+                    <span style={{ fontWeight: 600 }}>
+                        {sub}
+                    </span>
+                </span>
+            </span>
+            </>
+        );
+    };
+
+
     const searching = Boolean(search.trim()) || status !== "all";
     const matches = (item) => {
         const parentName = byId.get(getId(item.parentId))?.name || "";
@@ -355,6 +446,72 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     .craft-directory-form select:focus-visible {
         outline: none;
     }
+    /* Hộp thoại xác nhận thao tác nhóm nghề */
+.craft-directory-confirm {
+    width: min(420px, calc(100% - 32px));
+    max-width: none;
+    max-height: 85vh;
+    margin: auto;
+    padding: 26px;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 18px;
+    background: #ffffff;
+    color: var(--text-dark, #261810);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .22);
+    box-sizing: border-box;
+    overflow-y: auto;
+    text-align: center;
+}
+
+.craft-directory-confirm::backdrop {
+    background: rgba(15, 23, 42, .42);
+}
+
+.craft-directory-confirm h3 {
+    margin: 14px 0 12px;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.craft-directory-confirm p {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.craft-directory-confirm-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.craft-directory-confirm-actions button {
+    min-height: 42px;
+    white-space: normal;
+    justify-content: center;
+}
+
+.craft-directory-confirm[open] {
+    animation: directoryConfirmIn .18s ease-out;
+}
+
+@keyframes directoryConfirmIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .craft-directory-confirm[open] {
+        animation: none;
+    }
+}
 `}</style>
             <header style={{ ...row, justifyContent: "space-between", padding: "18px 22px", borderBottom: border,
                 position: "sticky", top: 0, background: "var(--card-bg, #fff)", zIndex: 2 }}>
@@ -367,9 +524,48 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             </header>
             <div style={{ padding: "18px 22px" }}>
                 <div className="admin-stat-grid">
-                  <AdminStatCard label="Tổng nhóm nghề" value={loading ? "…" : directories.length} icon={FolderTree} selected={status === "all"} onClick={() => { setStatus("all");  }} />
-                  <AdminStatCard label="Đang hiển thị" value={loading ? "…" : activeCount} icon={Eye} tone="success" selected={status === "active"} onClick={() => { setStatus("active");  }} />
-                  <AdminStatCard label="Đã ẩn" value={loading ? "…" : directories.length - activeCount} icon={EyeOff} tone="neutral" selected={status === "inactive"} onClick={() => { setStatus("inactive");  }} />
+
+                    {/* TỔNG DANH MỤC NGHỀ */}
+                    <AdminStatCard
+                        label="Tổng danh mục nghề"
+                        value={renderStatValue(
+                            directories.length,
+                            mainCount,
+                            subCount
+                        )}
+                        icon={FolderTree}
+                        selected={status === "all"}
+                        onClick={() => setStatus("all")}
+                    />
+
+                    {/* NHÓM NGHỀ ĐANG HIỂN THỊ */}
+                    <AdminStatCard
+                        label="Đang hiển thị"
+                        value={renderStatValue(
+                            activeCount,
+                            activeMainCount,
+                            activeSubCount
+                        )}
+                        icon={Eye}
+                        tone="success"
+                        selected={status === "active"}
+                        onClick={() => setStatus("active")}
+                    />
+
+                    {/* NHÓM NGHỀ ĐÃ ẨN */}
+                    <AdminStatCard
+                        label="Đã ẩn"
+                        value={renderStatValue(
+                            hiddenCount,
+                            hiddenMainCount,
+                            hiddenSubCount
+                        )}
+                        icon={EyeOff}
+                        tone="neutral"
+                        selected={status === "inactive"}
+                        onClick={() => setStatus("inactive")}
+                    />
+
                 </div>
                 {/* Thanh tìm kiếm và bộ lọc đồng bộ, tự xuống dòng khi hẹp. */}
                 <div className="admin-directory-toolbar" style={{ ...row, marginBottom: 16, alignItems: "center" }}>
@@ -493,16 +689,145 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                         <button type="submit" className="btn-primary" disabled={busy || loading || !!pending || (form.position === "sub" && (!form.parentId || !parentOptions.some(item => getId(item._id) === form.parentId)))}>{busy ? "Đang lưu..." : "Lưu nhóm nghề"}</button>
                     </div>
                 </form>}
-                {pending && <section ref={confirmRef} aria-labelledby="confirm-directory-action" style={{ border: "1px solid #e2e8f0", borderRadius: 12, background: "#f8fafc", padding: 18, marginBottom: 18 }}>
-                    <div style={row}><AlertTriangle size={23} color={pending.action === "restore" ? "#166534" : "#b45309"} /><h3 id="confirm-directory-action" style={{ margin: 0 }}>{pending.action === "delete" ? "Xóa vĩnh viễn nhóm nghề?" : pending.action === "hide" ? "Ẩn nhóm nghề?" : "Khôi phục nhóm nghề?"}</h3></div>
-                    <p>Nhóm nghề: <strong style={{ overflowWrap: "anywhere" }}>{pending.item.name}</strong></p>
-                    <p style={muted}>{pending.action === "delete" ? "Dữ liệu sẽ bị xóa khỏi hệ thống và không thể khôi phục. Chỉ xóa được nhóm không còn nghề hoặc nhóm trực thuộc liên quan." : pending.action === "hide" ? "Nhóm nghề sẽ không còn xuất hiện trong danh sách nhóm công khai. Dữ liệu vẫn được giữ lại." : "Nhóm nghề sẽ xuất hiện lại trong danh sách nhóm công khai."}</p>
-                    {dialogError && <div className="alert-error" role="alert" style={{ marginBottom: 10 }}>{dialogError}</div>}
-                    <div style={{ ...row, justifyContent: "flex-end" }}>
-                        <button type="button" className="btn-outline" disabled={busy} onClick={() => setPending(null)}>Hủy</button>
-                        <button type="button" className="btn-primary" disabled={busy} style={pending.action === "delete" ? { background: "#dc2626", color: "#fff" } : {}} onClick={confirmAction}>{busy ? "Đang xử lý..." : pending.action === "delete" ? "Xác nhận xóa" : pending.action === "hide" ? "Xác nhận ẩn" : "Khôi phục"}</button>
-                    </div>
-                </section>}
+                {/* HỘP THOẠI XÁC NHẬN THAO TÁC */}
+                {pending && (
+                    <dialog
+                        ref={confirmRef}
+                        className="craft-directory-confirm"
+                        aria-labelledby="confirm-directory-action"
+                        aria-describedby="confirm-directory-description"
+                        onCancel={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+
+                            if (!busyRef.current) {
+                                setPending(null);
+                            }
+                        }}
+                    >
+                        {/* Biểu tượng thao tác */}
+                        <div
+                            style={{
+                                width: 64,
+                                height: 64,
+                                margin: "0 auto",
+                                borderRadius: "50%",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                background:
+                                    pending.action === "delete"
+                                        ? "#fee2e2"
+                                        : pending.action === "restore"
+                                            ? "#dcfce7"
+                                            : "#f7e9dc",
+                                color:
+                                    pending.action === "delete"
+                                        ? "#b91c1c"
+                                        : pending.action === "restore"
+                                            ? "#166534"
+                                            : "#a64b2a",
+                            }}
+                        >
+                            {pending.action === "delete" ? (
+                                <Trash2 size={29} />
+                            ) : pending.action === "restore" ? (
+                                <Eye size={29} />
+                            ) : (
+                                <EyeOff size={29} />
+                            )}
+                        </div>
+
+                        {/* Tiêu đề */}
+                        <h3 id="confirm-directory-action">
+                            {pending.action === "delete"
+                                ? "Xóa nhóm nghề?"
+                                : pending.action === "hide"
+                                    ? "Ẩn nhóm nghề?"
+                                    : "Khôi phục nhóm nghề?"}
+                        </h3>
+
+                        {/* Tên nhóm nghề */}
+                        <p style={{ margin: "0 0 10px", fontSize: 15 }}>
+                            Bạn có chắc chắn muốn{" "}
+                            {pending.action === "delete"
+                                ? "xóa"
+                                : pending.action === "hide"
+                                    ? "ẩn"
+                                    : "khôi phục"}{" "}
+                            nhóm nghề{" "}
+                            <strong>{pending.item.name}</strong> không?
+                        </p>
+
+                        {/* Giải thích thao tác */}
+                        <p
+                            id="confirm-directory-description"
+                            style={{
+                                ...muted,
+                                margin: 0,
+                                lineHeight: 1.7,
+                            }}
+                        >
+                            {pending.action === "delete"
+                                ? "Dữ liệu sẽ bị xóa vĩnh viễn và không thể khôi phục. Chỉ xóa được nhóm không còn nghề hoặc nhóm trực thuộc liên quan."
+                                : pending.action === "hide"
+                                    ? "Nhóm nghề sẽ không còn xuất hiện trong danh sách công khai. Dữ liệu vẫn được giữ nguyên."
+                                    : "Nhóm nghề sẽ xuất hiện trở lại trong danh sách công khai."}
+                        </p>
+
+                        {/* Hiển thị lỗi từ Backend */}
+                        {dialogError && (
+                            <div
+                                className="alert-error"
+                                role="alert"
+                                style={{
+                                    marginTop: 15,
+                                    fontSize: 13,
+                                    textAlign: "left",
+                                }}
+                            >
+                                {dialogError}
+                            </div>
+                        )}
+
+                        {/* Nút thao tác */}
+                        <div className="craft-directory-confirm-actions">
+                            <button
+                                autoFocus
+                                type="button"
+                                className="btn-outline"
+                                disabled={busy}
+                                onClick={() => setPending(null)}
+                            >
+                                Hủy
+                            </button>
+
+                            <button
+                                type="button"
+                                className="btn-primary"
+                                disabled={busy}
+                                style={
+                                    pending.action === "delete"
+                                        ? {
+                                            background: "#b91c1c",
+                                            borderColor: "#b91c1c",
+                                            color: "#ffffff",
+                                        }
+                                        : {}
+                                }
+                                onClick={confirmAction}
+                            >
+                                {busy
+                                    ? "Đang xử lý..."
+                                    : pending.action === "delete"
+                                        ? "Xác nhận xóa"
+                                        : pending.action === "hide"
+                                            ? "Xác nhận ẩn"
+                                            : "Khôi phục"}
+                            </button>
+                        </div>
+                    </dialog>
+                )}
                 <div style={{ ...muted, marginBottom: 10 }}>Nhấn mũi tên để mở hoặc thu gọn nhóm nghề. Mỗi nhóm chính có thể chứa các nhóm nhỏ.</div>
                 {loading ? <Loading /> : <div style={{ display: "grid", gap: 10 }}>
                     {visibleRoots.map(root => {
