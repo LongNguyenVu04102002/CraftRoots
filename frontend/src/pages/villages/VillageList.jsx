@@ -1,3 +1,5 @@
+import { useLocalizedHeritage } from "../../i18n/heritageData";
+import { useTranslation } from "react-i18next";
 import FavoriteButton from "../../components/FavoriteButton";
 import { plainRichText } from "../../components/richtext/richText";
 import ResponsiveFilter from "../../components/responsive/ResponsiveFilter";
@@ -15,9 +17,13 @@ import PublicListPagination, {
 } from "../../components/PublicListPagination";
 import useDebounce from "../../hooks/useDebounce";
 export default function VillageList({ artisanMode = false, villagePath }) {
+  const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
+
   const [searchParams, setSearchParams] = useSearchParams();
-  const [villages, setVillages] = useState([]);
-  const [regions, setRegions] = useState([]);
+  const [rawVillages, setVillages] = useState([]);
+  const villages = useLocalizedHeritage(rawVillages);
+  const [rawRegions, setRegions] = useState([]);
+  const regions = useLocalizedHeritage(rawRegions);
   const [provinces, setProvinces] = useState([]);
   const [wards, setWards] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -157,22 +163,22 @@ export default function VillageList({ artisanMode = false, villagePath }) {
       <div className="heritage-list-hero">
         <div className="container heritage-list-hero-inner">
           <div className="page-header heritage-village-heading">
-            <span className="heritage-eyebrow">Hành trình về cội nguồn</span>
+            <span className="heritage-eyebrow">{tUI("public:villageList.aJourneyBackToOurRoots")}</span>
             <h1>
               {artisanMode ? (
-                "Làng nghề truyền thống"
+                tUI("public:villageList.traditionalCraftVillages")
               ) : (
                 <>
-                  Bản đồ{" "}
-                  <span className="heritage-title-accent">làng nghề</span>{" "}
-                  truyền thống Việt Nam
+                  {tUI("public:villageList.mapOf")}{" "}
+                  <span className="heritage-title-accent">{tUI("common:items.village")}</span>{" "}
+                  {tUI("public:villageList.acrossVietnam")}
                 </>
               )}
             </h1>
             <p style={{ color: "var(--text-muted)" }}>
               {artisanMode
-                ? "Tra cứu hồ sơ, địa chỉ và lịch sử các làng nghề truyền thống."
-                : "Khám phá lịch sử hình thành, địa danh văn hóa và nét đặc trưng của các làng nghề lâu đời trên khắp ba miền."}
+                ? tUI("public:villageList.exploreProfilesLocationsAndHistoriesOfTraditionalCraftVillages")
+                : tUI("public:villageList.discoverTheOriginsCulturalLandmarksAndDistinctiveTraditionsOfHistoric")}
             </p>
           </div>
 
@@ -194,7 +200,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
             />
             <input
               type="text"
-              placeholder="Tìm tên làng nghề, tỉnh/thành phố (VD: Bát Tràng, Hà Nội, Hội An...)"
+              placeholder={tUI("public:villageList.searchVillageOrProvinceCityEGBatTrangHanoi")}
               value={q}
               onChange={(e) => updateParams({ q: e.target.value })}
               style={{ width: "100%", paddingLeft: "40px" }}
@@ -210,7 +216,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
           style={{ flexWrap: "wrap" }}
         >
           <select
-            aria-label="Lọc theo vùng"
+            aria-label={tUI("public:villageList.filterByRegion")}
             value={regionId}
             onChange={(e) =>
               updateParams({
@@ -220,7 +226,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
               })
             }
           >
-            <option value="">Tất cả vùng</option>
+            <option value="">{tUI("public:villageList.allRegions")}</option>
             {regions.map((region) => (
               <option key={region._id} value={region._id}>
                 {region.name}
@@ -229,7 +235,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
           </select>
 
           <select
-            aria-label="Lọc theo tỉnh thành"
+            aria-label={tUI("public:villageList.filterByProvinceCity")}
             value={province}
             disabled={loadingProvinces}
             onChange={(e) =>
@@ -237,7 +243,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
             }
           >
             <option value="">
-              {loadingProvinces ? "Đang tải tỉnh/TP..." : "Tất cả tỉnh/thành"}
+              {loadingProvinces ? tUI("public:villageList.loadingProvincesCities") : tUI("public:villageList.allProvincesCities")}
             </option>
             {provinces.map((p) => (
               <option key={p.code ?? p.name} value={p.name}>
@@ -247,17 +253,17 @@ export default function VillageList({ artisanMode = false, villagePath }) {
           </select>
 
           <select
-            aria-label="Lọc theo xã phường"
+            aria-label={tUI("public:villageList.filterByCommuneWard")}
             value={commune}
             disabled={!province || loadingWards}
             onChange={(e) => updateParams({ commune: e.target.value })}
           >
             <option value="">
               {!province
-                ? "Chọn tỉnh trước"
+                ? tUI("public:villageList.selectAProvinceFirst")
                 : loadingWards
-                  ? "Đang tải xã/phường..."
-                  : "Tất cả xã/phường"}
+                  ? tUI("public:villageList.loadingCommunesWards")
+                  : tUI("public:villageList.allCommunesWards")}
             </option>
             {wards.map((w) => (
               <option key={w.code ?? w.name} value={w.name}>
@@ -272,7 +278,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
               className="btn-outline"
               onClick={() => setSearchParams({})}
             >
-              <RotateCcw size={15} /> Xóa lọc
+              <RotateCcw size={15} />{" "}{tUI("public:villageList.clearFilters")}
             </button>
           )}
         </div>
@@ -290,10 +296,10 @@ export default function VillageList({ artisanMode = false, villagePath }) {
           >
             <p style={{ color: "var(--text-muted)", margin: 0 }}>
               {q.trim()
-                ? `Không tìm thấy làng nghề phù hợp với từ khóa "${q.trim()}"${regionId || province || commune ? " và bộ lọc đã chọn" : ""}.`
+                ? tUI("public:villageList.noCraftVillagesMatchTheKeywordV1V2", { v1: q.trim(), v2: regionId || province || commune ? tUI("public:villageList.andSelectedFilters") : "" })
                 : regionId || province || commune
-                  ? "Không tìm thấy làng nghề phù hợp với bộ lọc địa phương đã chọn."
-                  : "Chưa có làng nghề nào được công khai."}
+                  ? tUI("public:villageList.noVillagesMatchTheSelectedLocationFilters")
+                  : tUI("public:villageList.noCraftVillagesHaveBeenPublishedYet")}
             </p>
           </div>
         ) : (

@@ -1,3 +1,4 @@
+import StableText from "./StableText";
 import { useTranslation } from "react-i18next";
 // FOOTER DÙNG CHUNG
 // Hiển thị thông tin cuối trang, liên hệ và các liên kết cần thiết.
@@ -21,33 +22,33 @@ export default function Footer() {
             <BrandLogo variant="footer" />
           </Link>
           <p className="footer-desc">
-            {t("description")}
+            <StableText t={t} id="description" />
           </p>
         </div>
 
         <div className="footer-col">
-          <h4 className="footer-heading">{t("explore")}</h4>
+          <h4 className="footer-heading"><StableText t={t} id="explore" /></h4>
           <ul className="footer-links">
-            <li><Link state={FOOTER_SCROLL_STATE} to="/crafts">{t("crafts")}</Link></li>
-            <li><Link state={FOOTER_SCROLL_STATE} to={villagePath}>{t("villages")}</Link></li>
-            <li><Link state={FOOTER_SCROLL_STATE} to="/artifacts">{t("artifacts")}</Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to="/crafts"><StableText t={t} id="crafts" /></Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to={villagePath}><StableText t={t} id="villages" /></Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to="/artifacts"><StableText t={t} id="artifacts" /></Link></li>
           </ul>
         </div>
 
         <div className="footer-col">
-          <h4 className="footer-heading">{t("connect")}</h4>
+          <h4 className="footer-heading"><StableText t={t} id="connect" /></h4>
           <ul className="footer-links">
             {!checkingAuth && !authError && accountLinks.map(({ key, to }) => (
-              <li key={key}><Link state={FOOTER_SCROLL_STATE} to={to}>{t(`common:accountLinks.${key}`)}</Link></li>
+              <li key={key}><Link state={FOOTER_SCROLL_STATE} to={to}><StableText t={t} id={`common:accountLinks.${key}`} /></Link></li>
             ))}
-            <li><Link state={FOOTER_SCROLL_STATE} to="/contact">{t("contact")}</Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to="/contact"><StableText t={t} id="contact" /></Link></li>
           </ul>
         </div>
       </div>
 
       <div className="footer-bottom">
         <div className="container">
-          <p>{t("copyright")}</p>
+          <p><StableText t={t} id="copyright" /></p>
         </div>
       </div>
     </footer>

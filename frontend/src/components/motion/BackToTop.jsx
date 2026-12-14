@@ -2,21 +2,10 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import "../../styles/navigation-motion.css";
+import { getContentElement, getContentScroller, scrollToPageTop } from "./NavigationScroll";
 
 const SHOW_AFTER = 480;
 
-// Chỉ kiểm tra vùng nội dung chính, không cuộn sidebar, bảng hay modal.
-function getContentElement(admin) {
-  return document.querySelector(admin ? ".admin-main" : ".main-content");
-}
-function getContentScroller(element) {
-  if (!element || element.scrollHeight <= element.clientHeight) return null;
-  return /^(auto|scroll|overlay)$/.test(
-    window.getComputedStyle(element).overflowY,
-  )
-    ? element
-    : null;
-}
 export default function BackToTop({ admin = false }) {
   const { t } = useTranslation("common");
   const [visible, setVisible] = useState(false);
@@ -49,16 +38,7 @@ export default function BackToTop({ admin = false }) {
     };
   }, [admin]);
   function goTop() {
-    const reduced = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    )?.matches;
-
-    const behavior = reduced ? "instant" : "smooth";
-
-    const content = getContentScroller(getContentElement(admin));
-
-    content?.scrollTo({ top: 0, behavior });
-    window.scrollTo({ top: 0, behavior });
+    scrollToPageTop("smooth", admin);
   }
   return (
     <button

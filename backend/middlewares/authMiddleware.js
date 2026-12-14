@@ -19,7 +19,7 @@ const authenticate = async (req, res, next) => {
       return res.status(401).json({
         success: false,
         // lúc sau đổi message thành "Vui lòng đăng nhập để tiếp tục"
-        message: "Token không hợp lệ or không được cung cấp",
+        code: "TOKEN_MISSING_OR_INVALID", message: "Token không hợp lệ or không được cung cấp",
       });
     }
     //Tách token khỏi header
@@ -27,7 +27,7 @@ const authenticate = async (req, res, next) => {
     if (!token) {
       return res.status(401).json({
         success: false,
-        message: "Token không hợp lệ",
+        code: "TOKEN_INVALID", message: "Token không hợp lệ",
       });
     }
     //Viết xong đoạn này mới kiểm tra xem request có token hay ko, và có gửi theo đúng định dạng Bearer hay ko
@@ -49,7 +49,7 @@ const authenticate = async (req, res, next) => {
     if (!decoded.userId || !mongoose.Types.ObjectId.isValid(decoded.userId)) {
       return res.status(401).json({
         success: false,
-        message: "Token không hợp lệ",
+        code: "TOKEN_INVALID", message: "Token không hợp lệ",
       });
     }
     //4. Tìm user trong database dựa vào userId từ decoded
@@ -57,7 +57,7 @@ const authenticate = async (req, res, next) => {
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: "Tài khoản không tồn tại",
+        code: "ACCOUNT_MISSING", message: "Tài khoản không tồn tại",
       });
     }
     //5. Kiểm tra accountStatus của user xem có phải là ACTIVE ko
@@ -120,13 +120,13 @@ const authenticate = async (req, res, next) => {
     if (error.name === "JsonWebTokenError") {
       return res.status(401).json({
         success: false,
-        message: "Token không hợp lệ",
+        code: "TOKEN_INVALID", message: "Token không hợp lệ",
       });
     }
     console.error("Authentication error:", error);
     return res.status(500).json({
       success: false,
-      message: "Lỗi server, vui lòng thử lại sau",
+      code: "SERVER_ERROR", message: "Lỗi server, vui lòng thử lại sau",
     });
   }
 };
@@ -138,7 +138,7 @@ const authorize = (...roles) => {
     if (!req.user) {
       return res.status(401).json({
         success: false,
-        message: "Vui lòng đăng nhập để tiếp tục",
+        code: "LOGIN_REQUIRED", message: "Vui lòng đăng nhập để tiếp tục",
       });
     }
     //Kiểm tra role của user có nằm trong roles được phép truy cập ko
@@ -147,7 +147,7 @@ const authorize = (...roles) => {
       return res.status(403).json({
         // 403-forbidden
         success: false,
-        message: "Bạn không có quyền truy cập",
+        code: "ACCESS_DENIED", message: "Bạn không có quyền truy cập",
       });
     }
     //Đủ quyền thì cho đi tiếp

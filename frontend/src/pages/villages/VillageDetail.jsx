@@ -1,3 +1,5 @@
+import { useLocalizedHeritage } from "../../i18n/heritageData";
+import { useTranslation } from "react-i18next";
 import FavoriteButton from "../../components/FavoriteButton";
 import RichTextContent from "../../components/richtext/RichTextContent";
 // TRANG CHI TIẾT LÀNG NGHỀ
@@ -12,9 +14,12 @@ import ScrollProgress from "../../components/motion/ScrollProgress";
 import MotionAccordion from "../../components/motion/MotionAccordion";
 
 export default function VillageDetail({ backPath = "/user/villages" }) {
+  const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
+
   const { slug } = useParams();
   const pageRef = useRef(null);
-  const [village, setVillage] = useState(null);
+  const [rawVillage, setVillage] = useState(null);
+  const village = useLocalizedHeritage(rawVillage);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -28,9 +33,9 @@ export default function VillageDetail({ backPath = "/user/villages" }) {
   if (error) {
     return (
       <div className="container page-wrap" style={{ textAlign: "center" }}>
-        <h2>Không tìm thấy thông tin làng nghề</h2>
+        <h2>{tUI("public:villageDetail.craftVillageNotFound")}</h2>
         <Link to={backPath} className="btn-primary">
-          Quay lại danh sách làng nghề
+          {tUI("public:villageDetail.backToTheVillageList")}
         </Link>
       </div>
     );
@@ -52,7 +57,7 @@ export default function VillageDetail({ backPath = "/user/villages" }) {
           textDecoration: "none",
         }}
       >
-        <ArrowLeft size={16} /> Quay lại danh sách làng nghề
+        <ArrowLeft size={16} />{" "}{tUI("public:villageDetail.backToTheVillageList")}
       </Link>
 
       {/* Khối thông tin tổng quan 2 cột */}
@@ -83,7 +88,7 @@ export default function VillageDetail({ backPath = "/user/villages" }) {
             >
               <MapPin size={16} color="var(--primary)" />
               <span>
-                <strong>Tỉnh / Thành phố:</strong> {village.province}
+                <strong>{tUI("public:villageDetail.provinceCity")}</strong> {village.province}
                 {village.commune ? ` — ${village.commune}` : ""}
               </span>
             </p>
@@ -98,7 +103,7 @@ export default function VillageDetail({ backPath = "/user/villages" }) {
               >
                 <Landmark size={16} color="var(--primary)" />
                 <span>
-                  <strong>Địa chỉ cụ thể:</strong> {village.address}
+                  <strong>{tUI("public:villageDetail.streetAddress")}</strong> {village.address}
                 </span>
               </p>
             )}
@@ -107,7 +112,7 @@ export default function VillageDetail({ backPath = "/user/villages" }) {
           {village.description && (
             <div style={{ marginTop: "18px" }}>
               <h3 style={{ margin: "0 0 8px", fontSize: "1.1rem" }}>
-                Giới thiệu không gian làng nghề
+                {tUI("public:villageDetail.aboutTheCraftVillage")}
               </h3>
               <RichTextContent
                 value={village.description}
@@ -129,7 +134,7 @@ export default function VillageDetail({ backPath = "/user/villages" }) {
           className="form-card"
           style={{ marginTop: "28px", padding: "24px 28px" }}
         >
-          <MotionAccordion title="Lịch sử hình thành & Giá trị di sản">
+          <MotionAccordion title={tUI("public:villageDetail.originsHeritageSignificance")}>
             <RichTextContent
               value={village.history}
               style={{ margin: 0, lineHeight: 1.75, color: "var(--text-dark)" }}

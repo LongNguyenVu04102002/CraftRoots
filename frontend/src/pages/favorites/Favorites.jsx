@@ -1,3 +1,7 @@
+import { useLocalizedHeritage } from "../../i18n/heritageData";
+import { apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation, Trans } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { Heart } from "lucide-react";
@@ -9,12 +13,12 @@ import { getPortalNavigation } from "../../utils/portalNavigation";
 import FavoriteButton from "../../components/FavoriteButton";
 import api from "../../services/api";
 
-const TYPES = {
-  ALL: "Tất cả",
-  VILLAGE: "Làng nghề",
-  CRAFT: "Nghề thủ công",
-  ARTIFACT: "Hiện vật",
-};
+const TYPES = () => ({
+  ALL: uiI18n.t("favorites:favorites.all"),
+  VILLAGE: uiI18n.t("navbar:villages"),
+  CRAFT: uiI18n.t("navbar:crafts"),
+  ARTIFACT: uiI18n.t("navbar:artifacts"),
+});
 
 const getKey = (item) => `${item.targetType}:${item.targetId}`;
 
@@ -35,15 +39,17 @@ const getImageUrl = (value) => {
 };
 
 export default function Favorites() {
+  const { t: tUI } = useTranslation(["favorites", "common", "auth", "navbar"]);
+
   const { user, checkingAuth } = useAuth();
 
   const { favorites, ready, error, retry } = useFavorites();
 
   const [resolved, setResolved] = useState({ source: null, items: [] });
-  const items = resolved.source === favorites ? resolved.items : [];
+  const items = useLocalizedHeritage(resolved.source === favorites ? resolved.items : []);
   const [type, setType] = useState("ALL");
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useApiErrorState("");
   const [reload, setReload] = useState(0);
 
   const { homePath, villagePath } = getPortalNavigation(user?.role);
@@ -68,9 +74,7 @@ export default function Favorites() {
       .catch((error) => {
         if (active)
           setLoadError(
-            error.response?.data?.message ||
-              error.message ||
-              "Không thể tải nội dung yêu thích",
+            apiErrorInfo(error, "", "favorites:favorites.unableToLoadFavorites"),
           );
       })
       .finally(() => {
@@ -114,7 +118,7 @@ export default function Favorites() {
   };
 
   if (checkingAuth) {
-    return <p>Đang kiểm tra tài khoản...</p>;
+    return <p>{tUI("favorites:favorites.checkingAccount")}</p>;
   }
 
   if (user?.role === "ADMIN") {
@@ -131,20 +135,19 @@ export default function Favorites() {
         <Heart size={30} />
 
         <div>
-          <h1>Danh sách yêu thích</h1>
-          <p>Lưu giữ những giá trị di sản bạn quan tâm.</p>
+          <h1>{tUI("common:accountLinks.favorites")}</h1>
+          <p>{tUI("favorites:favorites.saveTheHeritageYouCareAbout")}</p>
         </div>
       </div>
 
       {!user && (
         <p className="favorites-guest-note">
-          Danh sách được lưu trên trình duyệt này.{" "}
-          <Link to="/login">Đăng nhập</Link> để đồng bộ trên nhiều thiết bị.
+          <Trans ns="favorites" i18nKey="guestNotice" components={{ login: <Link to="/login" /> }} />
         </p>
       )}
 
       <div className="favorites-filters">
-        {Object.entries(TYPES).map(([key, label]) => {
+        {Object.entries(TYPES()).map(([key, label]) => {
           const count =
             key === "ALL"
               ? favorites.length
@@ -175,19 +178,19 @@ export default function Favorites() {
               else setReload((prev) => prev + 1);
             }}
           >
-            Thử lại
+            {tUI("common:retry")}
           </button>
         </div>
       ) : !ready || loading || resolved.source !== favorites ? (
-        <p>Đang tải danh sách yêu thích...</p>
+        <p>{tUI("favorites:favorites.loadingFavorites")}</p>
       ) : filtered.length === 0 ? (
         <div className="favorites-empty">
           <Heart size={48} />
-          <h3>Chưa có nội dung yêu thích</h3>
-          <p>Khám phá và lưu lại nội dung bạn quan tâm.</p>
+          <h3>{tUI("favorites:favorites.noFavoritesYet")}</h3>
+          <p>{tUI("favorites:favorites.discoverAndSaveTheContentThatInterestsYou")}</p>
 
           <Link to="/crafts" className="btn-primary">
-            Khám phá ngay
+            {tUI("favorites:favorites.exploreNow")}
           </Link>
         </div>
       ) : (
@@ -203,11 +206,11 @@ export default function Favorites() {
               )}
 
               <div className="favorites-card-body">
-                <span>{TYPES[item.targetType]}</span>
+                <span>{TYPES()[item.targetType]}</span>
 
-                <h3>{item.name || "Nội dung không còn công khai"}</h3>
+                <h3>{item.name || uiI18n.t("favorites:favorites.contentIsNoLongerPublic")}</h3>
 
-                {item.slug && <Link to={getPath(item)}>Xem chi tiết →</Link>}
+                {item.slug && <Link to={getPath(item)}>{uiI18n.t("favorites:favorites.viewDetails")}</Link>}
               </div>
 
               <FavoriteButton type={item.targetType} id={item.targetId} />

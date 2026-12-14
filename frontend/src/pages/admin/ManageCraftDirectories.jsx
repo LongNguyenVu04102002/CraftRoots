@@ -1,3 +1,8 @@
+import TranslationFields from "../../components/heritage/TranslationFields";
+import { translationFormData, prepareTranslationForm, heritageSearchText } from "../../i18n/heritageData";
+import { translateApiError, apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import useModalExit from "../../components/motion/useModalExit";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { useToast } from "../../contexts/ToastContext";
@@ -45,7 +50,7 @@ const makeSlug = (value) =>
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-const getError = (err, fallback) => err.response?.data?.message || fallback;
+const getError = (err, fallback) => translateApiError(err, fallback, "");
 const sorted = (items) =>
   [...items].sort(
     (a, b) =>
@@ -56,6 +61,8 @@ const sorted = (items) =>
 // Component độc lập. Cha render khi mở và bỏ render khi đóng.
 // onClose: đóng Modal; onChanged (tùy chọn): thông báo đã thay đổi dữ liệu.
 export default function ManageCraftDirectories({ onClose, onChanged }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const { showToast } = useToast();
   const dialogRef = useRef(null);
   const exitModal = useModalExit(dialogRef);
@@ -68,11 +75,11 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
   const [form, setForm] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [pending, setPending] = useState(null);
-  const [dialogError, setDialogError] = useState("");
+  const [dialogError, setDialogError] = useApiErrorState("");
 
   // Sử dụng dialog gốc của trình duyệt để khóa tương tác với nền.
   useEffect(() => {
@@ -87,11 +94,11 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     setLoading(true);
     try {
       const data = await craftDirectoryService.getAll();
-      if (!Array.isArray(data)) throw new Error("Dữ liệu không hợp lệ");
+      if (!Array.isArray(data)) throw new Error(uiI18n.t("admin:manageCraftDirectories.invalidData"));
       setDirectories(data);
     } catch (err) {
       setError(
-        getError(err, "Không tải được danh sách nhóm nghề. Hãy thử tải lại."),
+        apiErrorInfo(err, "", "admin:manageCraftDirectories.unableToLoadCraftGroupsTryReloading"),
       );
     } finally {
       setLoading(false);
@@ -174,13 +181,13 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
 
         <span className="cdm-stat-breakdown">
           <span className="cdm-stat-line">
-            <span>Nhóm chính</span>
+            <span>{uiI18n.t("admin:manageCraftDirectories.mainGroup")}</span>
 
             <span className="cdm-stat-number">{main}</span>
           </span>
 
           <span className="cdm-stat-line">
-            <span>Nhóm con</span>
+            <span>{uiI18n.t("admin:manageCraftDirectories.subgroup")}</span>
 
             <span className="cdm-stat-number">{sub}</span>
           </span>
@@ -193,7 +200,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
   const matches = (item) => {
     const parentName = byId.get(getId(item.parentId))?.name || "";
     return (
-      normalize(`${item.name} ${item.slug} ${parentName}`).includes(
+      normalize(`${heritageSearchText(item)} ${item.slug} ${parentName}`).includes(
         normalize(search.trim()),
       ) &&
       (status === "all" ||
@@ -245,6 +252,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     setPending(null);
     setEditingId(getId(item._id));
     setForm({
+      ...translationFormData("CraftDirectory", item),
       name: item.name || "",
       slug: item.slug || "",
       description: item.description || "",
@@ -279,7 +287,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     const slug = editingId ? form.slug || makeSlug(name) : makeSlug(name);
     const sortOrder = Number(form.sortOrder);
     if (!name || !slug || !Number.isInteger(sortOrder) || sortOrder < 0) {
-      setError("Hãy nhập tên hợp lệ và thứ tự hiển thị là số nguyên không âm.");
+      setError(uiI18n.t("admin:manageCraftDirectories.enterAValidNameAndANonNegativeIntegerDisplay"));
       return;
     }
     if (
@@ -288,13 +296,15 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
         !parentOptions.some((item) => getId(item._id) === form.parentId))
     ) {
       setError(
-        "Hãy chọn một nhóm nghề chính hợp lệ, hoặc chuyển thành nhóm nghề chính.",
+        uiI18n.t("admin:manageCraftDirectories.selectAValidMainGroupOrMakeThisAMain"),
       );
       return;
     }
-    if (!begin()) return;
+    const translated = prepareTranslationForm("CraftDirectory", form, tUI);
+    if (!translated || !begin()) return;
     try {
       const payload = {
+        translations: translated.translations,
         name,
         slug,
         description: form.description.trim(),
@@ -309,8 +319,8 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
       showToast(
         {
           title: editingId
-            ? "Đã lưu thay đổi nhóm nghề."
-            : "Đã thêm nhóm nghề mới.",
+            ? uiI18n.t("admin:manageCraftDirectories.craftGroupChangesSaved")
+            : uiI18n.t("admin:manageCraftDirectories.newCraftGroupAdded"),
         },
         dialogRef.current,
       );
@@ -319,7 +329,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
       // Callback báo cho component cha biết dữ liệu đã thay đổi.
       onChanged?.();
     } catch (err) {
-      setError(getError(err, "Không thể lưu nhóm nghề."));
+      setError(apiErrorInfo(err, "", "admin:manageCraftDirectories.unableToSaveCraftGroup"));
     } finally {
       finish();
     }
@@ -341,9 +351,9 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
       else if (action === "hide") await craftDirectoryService.remove(id);
       else await craftDirectoryService.toggleActive(id, true);
       const messages = {
-        delete: "Đã xóa vĩnh viễn nhóm nghề.",
-        hide: "Đã ẩn nhóm nghề.",
-        restore: "Đã khôi phục nhóm nghề.",
+        delete: uiI18n.t("admin:manageCraftDirectories.craftGroupPermanentlyDeleted"),
+        hide: uiI18n.t("admin:manageCraftDirectories.craftGroupHidden"),
+        restore: uiI18n.t("admin:manageCraftDirectories.craftGroupRestored"),
       };
       showToast({ title: messages[action] }, dialogRef.current);
       setPending(null);
@@ -352,7 +362,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
       onChanged?.();
     } catch (err) {
       // Backend là nơi kiểm tra liên kết thực tế, kể cả nghề đã ẩn.
-      setDialogError(getError(err, "Không thể thực hiện thao tác này."));
+      setDialogError(apiErrorInfo(err, "", "admin:manageCraftDirectories.unableToPerformThisAction"));
     } finally {
       finish();
     }
@@ -372,28 +382,28 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
               onClick={() => toggle(id)}
               disabled={searching || !children.length}
               aria-expanded={open}
-              aria-label={`${open ? "Thu gọn" : "Mở rộng"} ${item.name}`}
+              aria-label={`${open ? uiI18n.t("admin:manageCraftDirectories.showLess") : uiI18n.t("admin:manageCraftDirectories.expand")} ${item.name}`}
             >
               {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
             </button>
           ) : (
-            <CornerDownRight size={17} color="#94a3b8" />
+            <CornerDownRight size={17} color="var(--text-muted)" />
           )}
-          <Folder size={isRoot ? 21 : 18} color="#b7791f" />
+          <Folder size={isRoot ? 21 : 18} color="var(--cr-warning)" />
           <div className="cdm-item-text">
             <strong>{item.name}</strong>
             <div className="cdm-muted">
               {isRoot
-                ? `${children.length} nhóm trực thuộc`
-                : "Nhóm trực thuộc"}{" "}
-              · Thứ tự: {item.sortOrder ?? 0}
+                ? uiI18n.t("admin:manageCraftDirectories.v1Subgroups", { v1: children.length })
+                : uiI18n.t("admin:manageCraftDirectories.subgroups")}{" "}
+              {uiI18n.t("admin:manageCraftDirectories.order")}{" "}{item.sortOrder ?? 0}
             </div>
             {item.description && (
               <div className="cdm-item-description">{item.description}</div>
             )}
           </div>
           <span className={`cdm-status${item.isActive ? " is-active" : ""}`}>
-            {item.isActive ? "Đang hiển thị" : "Đã ẩn"}
+            {item.isActive ? uiI18n.t("admin:manageCraftDirectories.visible") : uiI18n.t("admin:manageArtifacts.hidden")}
           </span>
         </div>
         <div className="cdm-item-actions">
@@ -404,7 +414,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
               disabled={busy || loading || !!pending}
               onClick={() => openCreate(id)}
             >
-              <Plus size={15} /> Thêm nhóm nhỏ
+              <Plus size={15} />{" "}{uiI18n.t("admin:manageCraftDirectories.addSubgroup")}
             </button>
           )}
           <button
@@ -413,7 +423,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             disabled={busy || loading || !!pending}
             onClick={() => openEdit(item)}
           >
-            <Pencil size={15} /> Sửa
+            <Pencil size={15} />{" "}{uiI18n.t("admin:manageArtifacts.edit")}
           </button>
           <button
             type="button"
@@ -424,7 +434,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             }
           >
             {item.isActive ? <EyeOff size={15} /> : <RotateCcw size={15} />}
-            {item.isActive ? "Ẩn" : "Khôi phục"}
+            {item.isActive ? uiI18n.t("admin:manageArtifacts.hide") : uiI18n.t("admin:manageCraftDirectories.restore")}
           </button>
           <button
             type="button"
@@ -432,7 +442,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             disabled={busy || loading || !!pending}
             onClick={() => openConfirm(item, "delete")}
           >
-            <Trash2 size={15} /> Xóa
+            <Trash2 size={15} />{" "}{uiI18n.t("common:delete")}
           </button>
         </div>
       </div>
@@ -454,13 +464,13 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
     >
       <header className="cdm-header">
         <div className="cdm-header-main">
-          <FolderTree size={26} color="#386344" />
+          <FolderTree size={26} color="var(--cr-success)" />
           <div>
             <h2 id="craft-directory-title" className="cdm-title">
-              Quản lý danh mục nghề
+              {tUI("admin:manageCraftDirectories.manageCraftCategories")}
             </h2>
             <p className="cdm-subtitle">
-              Sắp xếp nhóm nghề để dễ dàng tra cứu và quản lý.
+              {tUI("admin:manageCraftDirectories.organizeCraftGroupsForEasierBrowsingAndManagement")}
             </p>
           </div>
         </div>
@@ -469,16 +479,16 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
           className="btn-outline"
           onClick={requestClose}
           disabled={busy}
-          aria-label="Đóng quản lý danh mục"
+          aria-label={tUI("admin:manageCraftDirectories.closeCategoryManagement")}
         >
-          <X size={18} /> Đóng
+          <X size={18} />{" "}{tUI("admin:manageArtisanApplications.close")}
         </button>
       </header>
       <div className="cdm-body">
         <div className="admin-stat-grid">
           {/* TỔNG DANH MỤC NGHỀ */}
           <AdminStatCard
-            label="Tổng danh mục nghề"
+            label={tUI("admin:manageCraftDirectories.totalCraftCategories")}
             value={renderStatValue(directories.length, mainCount, subCount)}
             icon={FolderTree}
             selected={status === "all"}
@@ -487,7 +497,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
 
           {/* NHÓM NGHỀ ĐANG HIỂN THỊ */}
           <AdminStatCard
-            label="Đang hiển thị"
+            label={tUI("admin:manageCraftDirectories.visible")}
             value={renderStatValue(
               activeCount,
               activeMainCount,
@@ -501,7 +511,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
 
           {/* NHÓM NGHỀ ĐÃ ẨN */}
           <AdminStatCard
-            label="Đã ẩn"
+            label={tUI("admin:manageArtifacts.hidden")}
             value={renderStatValue(
               hiddenCount,
               hiddenMainCount,
@@ -516,10 +526,10 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
         {/* Thanh tìm kiếm và bộ lọc đồng bộ, tự xuống dòng khi hẹp. */}
         <div className="admin-directory-toolbar cdm-toolbar">
           <label className="cdm-search">
-            <Search size={17} color="#64748b" className="cdm-no-shrink" />
+            <Search size={17} color="var(--text-muted)" className="cdm-no-shrink" />
             <input
-              aria-label="Tìm nhóm nghề"
-              placeholder="Tìm kiếm nhóm nghề..."
+              aria-label={tUI("admin:manageCraftDirectories.findCraftGroups")}
+              placeholder={tUI("admin:manageCraftDirectories.searchCraftGroups")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="cdm-search-input"
@@ -527,14 +537,14 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
           </label>
           <div className="cdm-status-filter">
             <select
-              aria-label="Lọc trạng thái"
+              aria-label={tUI("admin:manageCraftDirectories.filterStatus")}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               className="cdm-select"
             >
-              <option value="all">Tất cả trạng thái</option>
-              <option value="active">Đang hiển thị</option>
-              <option value="inactive">Đã ẩn</option>
+              <option value="all">{tUI("admin:manageArtifacts.allStatuses")}</option>
+              <option value="active">{tUI("admin:manageCraftDirectories.visible")}</option>
+              <option value="inactive">{tUI("admin:manageArtifacts.hidden")}</option>
             </select>
           </div>
           <button
@@ -546,7 +556,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
               loadDirectories();
             }}
           >
-            <RotateCcw size={15} /> Tải lại
+            <RotateCcw size={15} />{" "}{tUI("admin:manageArtifacts.reload")}
           </button>
           <button
             type="button"
@@ -554,7 +564,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             disabled={busy || loading || !!pending}
             onClick={() => openCreate()}
           >
-            <Plus size={17} /> Thêm nhóm nghề
+            <Plus size={17} />{" "}{tUI("admin:manageCraftDirectories.addCraftGroup")}
           </button>
         </div>
         {error && (
@@ -570,14 +580,14 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
           >
             <div className="cdm-form-header">
               <h3 className="cdm-form-title">
-                {editingId ? "Chỉnh sửa nhóm nghề" : "Thêm nhóm nghề mới"}
+                {editingId ? tUI("admin:manageCraftDirectories.editCraftGroup") : tUI("admin:manageCraftDirectories.addNewCraftGroup")}
               </h3>
               <button
                 type="button"
                 className="btn-icon"
                 onClick={closeEditor}
                 disabled={busy}
-                aria-label="Đóng biểu mẫu"
+                aria-label={tUI("admin:manageCraftDirectories.closeForm")}
               >
                 <X size={18} />
               </button>
@@ -585,16 +595,16 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             <fieldset disabled={busy || !!pending} className="cdm-fieldset">
               <div className="cdm-field-grid">
                 <label className="cdm-field">
-                  Tên nhóm nghề *
+                  {tUI("admin:manageCraftDirectories.craftGroupName")}
                   <input
                     required
                     value={form.name}
                     onChange={(e) => change("name", e.target.value)}
-                    placeholder="Ví dụ: Gốm mỹ nghệ"
+                    placeholder={tUI("admin:manageCraftDirectories.eGDecorativeCeramics")}
                   />
                 </label>
                 <label className="cdm-field">
-                  Thứ tự hiển thị
+                  {tUI("admin:manageCraftDirectories.displayOrder")}
                   <input
                     required
                     type="number"
@@ -604,31 +614,31 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                     onChange={(e) => change("sortOrder", e.target.value)}
                   />
                   <small className="cdm-muted">
-                    Số nhỏ hiển thị trước. Mặc định là 0.
+                    {tUI("admin:manageCraftDirectories.lowerNumbersAppearFirstDefaultIs0")}
                   </small>
                 </label>
               </div>
               {/* Chọn cách phân loại bằng ngôn ngữ thân thiện. */}
               <fieldset className="cdm-position-fieldset">
                 <legend className="cdm-position-legend">
-                  Bạn muốn sắp xếp nhóm nghề như thế nào?
+                  {tUI("admin:manageCraftDirectories.howWouldYouLikeToOrganizeThisCraftGroup")}
                 </legend>
                 <div className="cdm-position-grid">
                   {[
                     {
                       value: "main",
-                      title: "Tạo nhóm nghề chính",
-                      editTitle: "Đặt làm nhóm nghề chính",
+                      title: tUI("admin:manageCraftDirectories.createMainGroup"),
+                      editTitle: tUI("admin:manageCraftDirectories.makeAMainGroup"),
                       description:
-                        "Một nhóm độc lập, ví dụ Gốm sứ hoặc Dệt may.",
+                        tUI("admin:manageCraftDirectories.anIndependentGroupEGCeramicsOrTextiles"),
                       Icon: Folder,
                     },
                     {
                       value: "sub",
-                      title: "Thêm vào nhóm nghề có sẵn",
-                      editTitle: "Đặt trong một nhóm nghề có sẵn",
+                      title: tUI("admin:manageCraftDirectories.addToAnExistingGroup"),
+                      editTitle: tUI("admin:manageCraftDirectories.placeWithinAnExistingGroup"),
                       description:
-                        "Một nhóm nhỏ, ví dụ Gốm mỹ nghệ thuộc Gốm sứ.",
+                        tUI("admin:manageCraftDirectories.aSubgroupEGDecorativeCeramicsWithinCeramics"),
                       Icon: FolderTree,
                     },
                   ].map(({ value, title, editTitle, description, Icon }) => {
@@ -658,7 +668,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                         </div>
                         <Icon
                           size={21}
-                          color="#b7791f"
+                          color="var(--cr-warning)"
                           className="cdm-no-shrink"
                         />
                       </label>
@@ -667,90 +677,87 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                 </div>
                 {hasChildren && (
                   <p className="cdm-position-note">
-                    Nhóm này đang chứa nhóm nhỏ nên không thể chuyển vào một
-                    nhóm khác.
+                    {tUI("admin:manageCraftDirectories.thisGroupContainsSubgroupsAndCannotBeMovedIntoAnother")}
                   </p>
                 )}
                 {!hasChildren && !parentOptions.length && (
                   <p className="cdm-position-note">
-                    Chưa có nhóm chính phù hợp. Hãy tạo hoặc khôi phục một nhóm
-                    chính trước.
+                    {tUI("admin:manageCraftDirectories.noSuitableMainGroupCreateOrRestoreAMainGroup")}
                   </p>
                 )}
                 {form.position === "sub" && (
                   <div className="cdm-parent-field">
                     <label className="cdm-field">
-                      Thuộc nhóm nghề *
+                      {tUI("admin:manageCraftDirectories.parentCraftGroup")}
                       <select
                         required
                         value={form.parentId}
                         onChange={(e) => change("parentId", e.target.value)}
                         className="cdm-select"
                       >
-                        <option value="">-- Chọn nhóm nghề --</option>
+                        <option value="">{tUI("admin:manageCraftDirectories.selectCraftGroup")}</option>
                         {form.parentId &&
                           !parentOptions.some(
                             (item) => getId(item._id) === form.parentId,
                           ) && (
                             <option value={form.parentId} disabled>
-                              {byId.get(form.parentId)?.name || "Nhóm cũ"} — cần
-                              chọn lại
+                              {byId.get(form.parentId)?.name || tUI("admin:manageCraftDirectories.previousGroup")}{" "}{tUI("admin:manageCraftDirectories.selectAgain")}
                             </option>
                           )}
                         {parentOptions.map((item) => (
                           <option key={getId(item._id)} value={getId(item._id)}>
                             {item.name}
-                            {item.isActive ? "" : " (đã ẩn, giữ liên kết cũ)"}
+                            {item.isActive ? "" : uiI18n.t("admin:manageCraftDirectories.hiddenRetainingExistingLink")}
                           </option>
                         ))}
                       </select>
                       <small className="cdm-muted">
-                        Danh sách được cập nhật từ các nhóm nghề chính trong hệ
-                        thống.
+                        {tUI("admin:manageCraftDirectories.theListIsPopulatedFromTheMainCraftGroupsIn")}
                       </small>
                     </label>
                   </div>
                 )}
                 <div className="cdm-preview">
                   <div className="cdm-preview-title">
-                    Xem trước cách sắp xếp
+                    {tUI("admin:manageCraftDirectories.previewHierarchy")}
                   </div>
                   {form.position === "main" ? (
                     <div className="cdm-preview-row">
-                      <Folder size={20} color="#b7791f" />
-                      <strong>{form.name.trim() || "Nhóm nghề mới"}</strong>
+                      <Folder size={20} color="var(--cr-warning)" />
+                      <strong>{form.name.trim() || tUI("admin:manageCraftDirectories.newCraftGroup")}</strong>
                     </div>
                   ) : (
                     <>
                       <div className="cdm-preview-row">
-                        <Folder size={20} color="#b7791f" />
+                        <Folder size={20} color="var(--cr-warning)" />
                         <strong>
                           {byId.get(form.parentId)?.name ||
-                            "Chưa chọn nhóm nghề"}
+                            tUI("admin:manageCraftDirectories.noCraftGroupSelected")}
                         </strong>
                       </div>
                       <div className="cdm-preview-child">
-                        <CornerDownRight size={17} color="#94a3b8" />
-                        <Folder size={18} color="#b7791f" />
-                        {form.name.trim() || "Nhóm nghề mới"}
+                        <CornerDownRight size={17} color="var(--text-muted)" />
+                        <Folder size={18} color="var(--cr-warning)" />
+                        {form.name.trim() || tUI("admin:manageCraftDirectories.newCraftGroup")}
                       </div>
                     </>
                   )}
                 </div>
               </fieldset>
               <label className="cdm-description-field">
-                Mô tả
+                {tUI("admin:manageContributions.description")}
                 <textarea
                   rows={3}
                   value={form.description}
                   onChange={(e) => change("description", e.target.value)}
-                  placeholder="Giới thiệu nhóm nghề..."
+                  placeholder={tUI("admin:manageCraftDirectories.describeTheCraftGroup")}
                 />
               </label>
               <small className="cdm-slug-note">
-                Hệ thống tự xử lý đường dẫn nhóm nghề, bạn không cần nhập.
+                {tUI("admin:manageCraftDirectories.theSystemGeneratesTheCraftGroupSlugAutomatically")}
               </small>
             </fieldset>
+      <TranslationFields kind="CraftDirectory" form={form} setForm={setForm} disabled={busy}/>
             <div className="cdm-form-actions">
               <button
                 type="button"
@@ -758,7 +765,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                 disabled={busy}
                 onClick={closeEditor}
               >
-                Hủy
+                {tUI("common:cancel")}
               </button>
               <button
                 type="submit"
@@ -774,7 +781,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                       )))
                 }
               >
-                {busy ? "Đang lưu..." : "Lưu nhóm nghề"}
+                {busy ? tUI("admin:manageCraftDirectories.saving") : tUI("admin:manageCraftDirectories.saveCraftGroup")}
               </button>
             </div>
           </form>
@@ -811,21 +818,21 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             {/* Tiêu đề */}
             <h3 id="confirm-directory-action">
               {pending.action === "delete"
-                ? "Xóa nhóm nghề?"
+                ? tUI("admin:manageCraftDirectories.deleteCraftGroup")
                 : pending.action === "hide"
-                  ? "Ẩn nhóm nghề?"
-                  : "Khôi phục nhóm nghề?"}
+                  ? tUI("admin:manageCraftDirectories.hideCraftGroup")
+                  : tUI("admin:manageCraftDirectories.restoreCraftGroup")}
             </h3>
 
             {/* Tên nhóm nghề */}
             <p className="cdm-confirm-question">
-              Bạn có chắc chắn muốn{" "}
+              {tUI("admin:manageCraftDirectories.areYouSureYouWantTo")}{" "}
               {pending.action === "delete"
-                ? "xóa"
+                ? tUI("admin:manageCraftDirectories.delete")
                 : pending.action === "hide"
-                  ? "ẩn"
-                  : "khôi phục"}{" "}
-              nhóm nghề <strong>{pending.item.name}</strong> không?
+                  ? tUI("admin:manageCraftDirectories.hide")
+                  : tUI("admin:manageCraftDirectories.restore_aec4c")}{" "}
+              {tUI("admin:manageCraftDirectories.craftGroup")}{" "}<strong>{pending.item.name}</strong>{" "}{tUI("admin:manageCraftDirectories.label")}
             </p>
 
             {/* Giải thích thao tác */}
@@ -834,10 +841,10 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
               className="cdm-confirm-description"
             >
               {pending.action === "delete"
-                ? "Dữ liệu sẽ bị xóa vĩnh viễn và không thể khôi phục. Chỉ xóa được nhóm không còn nghề hoặc nhóm trực thuộc liên quan."
+                ? tUI("admin:manageCraftDirectories.dataWillBePermanentlyDeletedAndCannotBeRecoveredOnly")
                 : pending.action === "hide"
-                  ? "Nhóm nghề sẽ không còn xuất hiện trong danh sách công khai. Dữ liệu vẫn được giữ nguyên."
-                  : "Nhóm nghề sẽ xuất hiện trở lại trong danh sách công khai."}
+                  ? tUI("admin:manageCraftDirectories.theGroupWillNoLongerAppearInThePublicList")
+                  : tUI("admin:manageCraftDirectories.theGroupWillAppearInThePublicListAgain")}
             </p>
 
             {/* Hiển thị lỗi từ Backend */}
@@ -856,7 +863,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                 disabled={busy}
                 onClick={() => setPending(null)}
               >
-                Hủy
+                {tUI("common:cancel")}
               </button>
 
               <button
@@ -866,19 +873,18 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
                 onClick={confirmAction}
               >
                 {busy
-                  ? "Đang xử lý..."
+                  ? tUI("admin:manageArtisanApplications.processing")
                   : pending.action === "delete"
-                    ? "Xác nhận xóa"
+                    ? tUI("admin:manageArtifacts.confirmDeletion")
                     : pending.action === "hide"
-                      ? "Xác nhận ẩn"
-                      : "Khôi phục"}
+                      ? tUI("admin:manageCraftDirectories.confirmHide")
+                      : tUI("admin:manageCraftDirectories.restore")}
               </button>
             </div>
           </dialog>
         )}
         <div className="cdm-list-note">
-          Nhấn mũi tên để mở hoặc thu gọn nhóm nghề. Mỗi nhóm chính có thể chứa
-          các nhóm nhỏ.
+          {tUI("admin:manageCraftDirectories.useTheArrowToExpandOrCollapseAGroupEach")}
         </div>
         {loading ? (
           <Loading />
@@ -905,13 +911,13 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
             {misplaced.filter(matches).length > 0 && (
               <div className="cdm-group">
                 <p className="cdm-misplaced-warning">
-                  Nhóm cần sắp xếp lại (dữ liệu phân cấp cũ).
+                  {tUI("admin:manageCraftDirectories.groupsRequiringReorganizationLegacyHierarchy")}
                 </p>
                 {misplaced.filter(matches).map((item) => renderItem(item))}
               </div>
             )}
             {!visibleRoots.length && !misplaced.filter(matches).length && (
-              <p className="cdm-empty">Không tìm thấy nhóm nghề phù hợp.</p>
+              <p className="cdm-empty">{tUI("admin:manageCraftDirectories.noMatchingCraftGroups")}</p>
             )}
           </div>
         )}
@@ -923,7 +929,7 @@ export default function ManageCraftDirectories({ onClose, onChanged }) {
           disabled={busy}
           onClick={requestClose}
         >
-          Quay lại quản lý nghề
+          {tUI("admin:manageCraftDirectories.backToCraftManagement")}
         </button>
       </footer>
     </dialog>,

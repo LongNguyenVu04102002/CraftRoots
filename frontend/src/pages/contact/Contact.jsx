@@ -1,3 +1,6 @@
+import { apiErrorInfo, translateApiError, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 // LIÊN HỆ
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
@@ -15,28 +18,28 @@ const validateContact = (values) => {
 
   // 1. Kiểm tra họ và tên
   if (!values.fullName) {
-    errors.fullName = "Vui lòng nhập họ và tên";
+    errors.fullName = "public:contact.pleaseEnterYourFullName";
   } else if (values.fullName.length < 2 || values.fullName.length > 50) {
-    errors.fullName = "Họ tên phải từ 2 đến 50 ký tự";
+    errors.fullName = "public:contact.fullNameMustBeBetween2And50Characters";
   }
 
   // 2. Kiểm tra email
   if (!values.email) {
-    errors.email = "Vui lòng nhập email";
+    errors.email = "public:contact.pleaseEnterYourEmail";
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-    errors.email = "Email không hợp lệ";
+    errors.email = "public:contact.invalidEmailAddress";
   }
 
   // 3. Kiểm tra tiêu đề
   if (values.subject.length > 120) {
-    errors.subject = "Tiêu đề không được vượt quá 120 ký tự";
+    errors.subject = "public:contact.subjectMustNotExceed120Characters";
   }
 
   // 4. Kiểm tra nội dung
   if (!values.message) {
-    errors.message = "Vui lòng nhập nội dung liên hệ";
+    errors.message = "public:contact.pleaseEnterYourMessage";
   } else if (values.message.length < 10 || values.message.length > 2000) {
-    errors.message = "Nội dung phải từ 10 đến 2000 ký tự";
+    errors.message = "public:contact.messageMustBeBetween10And2000Characters";
   }
 
   return errors;
@@ -44,6 +47,8 @@ const validateContact = (values) => {
 
 // II. COMPONENT
 const Contact = () => {
+  const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
+
   // 1. Lấy thông tin tài khoản
   const { user, checkingAuth } = useAuth();
 
@@ -59,7 +64,7 @@ const Contact = () => {
   });
 
   const [errors, setErrors] = useState({});
-  const [submitError, setSubmitError] = useState("");
+  const [submitError, setSubmitError] = useApiErrorState("");
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
 
@@ -152,14 +157,13 @@ const Contact = () => {
       });
     } catch (error) {
       // Lấy lỗi validation từ Backend
-      const backendErrors = error.response?.data?.errors;
+      const backendErrors = error.response?.data?.errorDetails ?? error.response?.data?.errors;
 
       if (backendErrors && Object.keys(backendErrors).length > 0) {
-        setErrors(backendErrors);
+        setErrors(Object.fromEntries(Object.entries(backendErrors).map(([field, detail]) => [field, typeof detail === "object" && detail ? apiErrorInfo(detail) : detail])));
       } else {
         setSubmitError(
-          error.response?.data?.message ||
-            "Không thể gửi liên hệ. Vui lòng thử lại.",
+          apiErrorInfo(error, "", "public:contact.unableToSendYourMessagePleaseTryAgain"),
         );
       }
     } finally {
@@ -175,11 +179,11 @@ const Contact = () => {
         <nav className="contact-breadcrumb" aria-label="Breadcrumb">
           <Link to={homePath}>
             <House size={16} />
-            Trang chủ
+            {tUI("navbar:home")}
           </Link>
 
           <span>/</span>
-          <span aria-current="page">Liên hệ</span>
+          <span aria-current="page">{tUI("navbar:contact")}</span>
         </nav>
 
         <div className="contact-heading">
@@ -188,11 +192,10 @@ const Contact = () => {
           </div>
 
           <div>
-            <h1>Liên hệ với chúng tôi</h1>
+            <h1>{tUI("public:contact.contactUs")}</h1>
 
             <p>
-              CraftRoots luôn sẵn sàng lắng nghe những ý kiến, thắc mắc và đóng
-              góp của bạn.
+              {tUI("public:contact.craftrootsWelcomesYourFeedbackQuestionsAndContributions")}
             </p>
           </div>
         </div>
@@ -204,16 +207,15 @@ const Contact = () => {
           {/* Hình ảnh giới thiệu */}
           <img
             src={ASSETS_IMAGES.defaultCraft}
-            alt="Hình ảnh minh họa nghề thủ công"
+            alt={tUI("public:contact.illustrationOfTraditionalCrafts")}
             className="contact-image"
           />
 
           <div className="contact-info-body">
-            <h2>Kết nối cùng CraftRoots</h2>
+            <h2>{tUI("public:contact.connectWithCraftroots")}</h2>
 
             <p>
-              Cùng gìn giữ và lan tỏa những giá trị di sản thủ công truyền thống
-              Việt Nam.
+              {tUI("public:contact.helpPreserveAndShareVietnamSTraditionalCraftHeritage")}
             </p>
 
             <div className="contact-info-list">
@@ -224,8 +226,8 @@ const Contact = () => {
                 </div>
 
                 <div>
-                  <h3>Giải đáp thắc mắc</h3>
-                  <p>Hỗ trợ bạn trong quá trình sử dụng CraftRoots.</p>
+                  <h3>{tUI("public:contact.answeringYourQuestions")}</h3>
+                  <p>{tUI("public:contact.getHelpUsingCraftroots")}</p>
                 </div>
               </div>
 
@@ -236,8 +238,8 @@ const Contact = () => {
                 </div>
 
                 <div>
-                  <h3>Tiếp nhận đóng góp</h3>
-                  <p>Lắng nghe những ý kiến từ cộng đồng.</p>
+                  <h3>{tUI("public:contact.communityContributions")}</h3>
+                  <p>{tUI("public:contact.weWelcomeFeedbackFromTheCommunity")}</p>
                 </div>
               </div>
 
@@ -248,14 +250,14 @@ const Contact = () => {
                 </div>
 
                 <div>
-                  <h3>Phản hồi qua email</h3>
-                  <p>Gửi phản hồi đến địa chỉ email của bạn.</p>
+                  <h3>{tUI("public:contact.emailResponses")}</h3>
+                  <p>{tUI("public:contact.weReplyToYourEmailAddress")}</p>
                 </div>
               </div>
             </div>
 
             <div className="contact-slogan">
-              Gìn giữ cội nguồn. Lan tỏa giá trị.
+              {tUI("public:contact.preserveOurRootsShareOurHeritage")}
             </div>
           </div>
         </div>
@@ -267,9 +269,9 @@ const Contact = () => {
           noValidate
         >
           <div className="contact-form-heading">
-            <h2>Gửi lời nhắn</h2>
+            <h2>{tUI("public:contact.sendAMessage")}</h2>
             <p>
-              Các trường có dấu <span>*</span> là bắt buộc.
+              {tUI("public:contact.fieldsMarkedWith")}{" "}<span>*</span>{" "}{tUI("public:contact.areRequired")}
             </p>
           </div>
 
@@ -277,23 +279,23 @@ const Contact = () => {
           {[
             {
               name: "fullName",
-              label: "Họ và tên",
+              label: tUI("public:contact.fullName"),
               type: "text",
-              placeholder: "Nhập họ và tên",
+              placeholder: tUI("public:contact.enterYourFullName"),
               required: true,
             },
             {
               name: "email",
               label: "Email",
               type: "email",
-              placeholder: "Nhập email",
+              placeholder: tUI("public:contact.enterYourEmail"),
               required: true,
             },
             {
               name: "subject",
-              label: "Tiêu đề",
+              label: tUI("public:contact.subject"),
               type: "text",
-              placeholder: "Nhập tiêu đề liên hệ",
+              placeholder: tUI("public:contact.enterASubject"),
               required: false,
             },
           ].map((field) => (
@@ -324,7 +326,9 @@ const Contact = () => {
                   id={`${field.name}-error`}
                   className="contact-field-error"
                 >
-                  {errors[field.name]}
+                  {typeof errors[field.name] === "string" && errors[field.name].startsWith("public:contact.")
+                    ? tUI(errors[field.name])
+                    : translateApiError(errors[field.name])}
                 </small>
               )}
             </div>
@@ -333,7 +337,7 @@ const Contact = () => {
           {/* Nội dung liên hệ */}
           <div className="contact-field">
             <label htmlFor="message">
-              Nội dung liên hệ <span>*</span>
+              {tUI("public:contact.message")}{" "}<span>*</span>
             </label>
 
             <textarea
@@ -342,7 +346,7 @@ const Contact = () => {
               rows={6}
               value={form.message}
               onChange={handleChange}
-              placeholder="Nhập nội dung bạn muốn gửi..."
+              placeholder={tUI("public:contact.enterYourMessage")}
               disabled={loading || checkingAuth}
               required
               aria-invalid={Boolean(errors.message)}
@@ -352,7 +356,7 @@ const Contact = () => {
 
             {errors.message && (
               <small id="message-error" className="contact-field-error">
-                {errors.message}
+                {typeof errors.message === "string" && errors.message.startsWith("public:contact.") ? tUI(errors.message) : translateApiError(errors.message)}
               </small>
             )}
           </div>
@@ -371,7 +375,7 @@ const Contact = () => {
             disabled={loading || checkingAuth}
           >
             <Send size={18} />
-            {loading ? "Đang gửi liên hệ..." : "Gửi liên hệ"}
+            {loading ? tUI("public:contact.sendingMessage") : tUI("public:contact.sendMessage")}
           </button>
         </form>
       </div>
@@ -381,8 +385,8 @@ const Contact = () => {
         <NotificationToast
           type="success"
           durationMs={4000}
-          title="Gửi liên hệ thành công"
-          description="CraftRoots sẽ phản hồi bạn qua email."
+          title={tUI("public:contact.messageSentSuccessfully")}
+          description={tUI("public:contact.craftrootsWillRespondToYouByEmail")}
           onClose={() => setShowSuccess(false)}
         />
       )}

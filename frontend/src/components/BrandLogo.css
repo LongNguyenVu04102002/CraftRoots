@@ -37,13 +37,13 @@
   border-radius: 4px;
 }
 
-@media (min-width: 1024px) and (max-width: 1199px) {
+@media (min-width: 1120px) and (max-width: 1199px) {
   .site-header .brand > :is(.brand-logo, .navbar-logo) {
     width: 166px;
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1119px) {
   .site-header .brand > :is(.brand-logo, .navbar-logo) {
     width: min(100%, 175px);
     max-height: 56px;

@@ -26,6 +26,7 @@ const seedImages = require("./helpers/seedImages");
 
 const seedBusinessData = require("./seedBusinessData");
 const { enrich, refreshHeritage } = require("./helpers/enrichHeritage");
+const { withSeedTranslations } = require("./helpers/seedTranslations");
 //6. Thực hiện Seed
 const seed = async () => {
   try {
@@ -43,9 +44,9 @@ const seed = async () => {
 
     //Tạo dữ liệu theo thứ tự
     //1. Tạo data seed khu vực
-    await seedBySlug(Region, regions);
+    await seedBySlug(Region, regions.map(item => withSeedTranslations("regions", item)));
     //2. Tạo data danh mục thủ công
-    await seedBySlug(CraftDirectory, craftDirectories);
+    await seedBySlug(CraftDirectory, craftDirectories.map(item => withSeedTranslations("craftDirectories", item)));
 
     // SEED LÀNG NGHỀ
     // Lấy Map các vùng miền chưa bị xóa
@@ -54,7 +55,7 @@ const seed = async () => {
     });
 
     // Chuẩn bị dữ liệu làng nghề
-    const villageData = villages.map((item) => enrich("villages", item)).map(({ regionSlug, ...item }) => {
+    const villageData = villages.map((item) => withSeedTranslations("villages", enrich("villages", item))).map(({ regionSlug, ...item }) => {
       return {
         ...item,
         regionId: getRequiredId(regionMap, regionSlug, "Region"),
@@ -80,7 +81,7 @@ const seed = async () => {
     ]);
 
     // Chuyển slug thành ObjectId
-    const craftData = crafts.map((item) => enrich("crafts", item)).map(({ directorySlug, villageSlugs, ...item }) => {
+    const craftData = crafts.map((item) => withSeedTranslations("crafts", enrich("crafts", item))).map(({ directorySlug, villageSlugs, ...item }) => {
       return {
         ...item,
 
@@ -108,7 +109,7 @@ const seed = async () => {
       },
     });
     // Chuyển slug thành ObjectId
-    const artifactData = artifacts.map((item) => enrich("artifacts", item)).map(
+    const artifactData = artifacts.map((item) => withSeedTranslations("artifacts", enrich("artifacts", item))).map(
       ({ craftSlug, villageSlug, ...item }) => {
         return {
           ...item,

@@ -1,6 +1,7 @@
 // CẤU HÌNH AXIOS DÙNG CHUNG
 // Khai báo baseURL Backend cho các API của dự án.
 import axios from "axios";
+import { normalizeApiError } from "./apiError";
 import { refreshAccessToken } from "./authService";
 
 const api = axios.create({
@@ -93,7 +94,7 @@ api.interceptors.response.use(
         window.dispatchEvent(new Event("craftroots:account-inactive"));
       }
 
-      return Promise.reject(error);
+      return Promise.reject(normalizeApiError(error));
     }
 
     //4. Chỉ refresh khi Access Token hết hạn
@@ -130,11 +131,7 @@ api.interceptors.response.use(
       notifySessionInvalidated(code || "SESSION_INVALIDATED");
     }
     //6. Chuẩn hóa lỗi để React xử lý
-    error.status = status ?? error.status;
-    error.code = code ?? error.code;
-    error.message = error.response?.data?.message || error.message;
-
-    return Promise.reject(error);
+    return Promise.reject(normalizeApiError(error));
   },
 );
 export default api;

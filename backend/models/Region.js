@@ -1,7 +1,9 @@
+const { schemaFields } = require("../utils/heritageTranslations");
 const mongoose = require("mongoose");
 
 const regionSchema = new mongoose.Schema(
     {
+    translations: { en: schemaFields("Region") },
         name: {
             type: String,
             required: true,

@@ -1,3 +1,5 @@
+import i18n from "../i18n/index";
+import { apiErrorInfo, useApiErrorState } from "../i18n/apiErrors";
 import {
   createContext,
   useContext,
@@ -20,7 +22,7 @@ export const AuthProvider = ({ children }) => {
   // ==============================
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [authError, setAuthError] = useState("");
+  const [authError, setAuthError] = useApiErrorState("");
 
   const authVersion = useRef(0);
   // Lưu Role của lần render trước
@@ -56,14 +58,14 @@ export const AuthProvider = ({ children }) => {
       if (reason === "locked") {
         setAuthNotice({
           type: "warning",
-          title: "Tài khoản của bạn đã bị khóa",
-          description: "Bạn đã được chuyển về trang chủ với tư cách khách.",
+          titleKey: "errors:AUTH_LOCKED_TITLE",
+          descriptionKey: "errors:AUTH_LOCKED_DESCRIPTION",
         });
       } else {
         setAuthNotice({
           type: "warning",
-          title: "Phiên đăng nhập đã kết thúc",
-          description: "Bạn vẫn có thể xem nội dung công khai.",
+          titleKey: "errors:SESSION_REVOKED",
+          descriptionKey: "errors:AUTH_SESSION_DESCRIPTION",
         });
       }
 
@@ -157,7 +159,7 @@ export const AuthProvider = ({ children }) => {
             setAuthError("");
           }
         } else {
-          setAuthError(error.message || "Không thể xác thực");
+          setAuthError(apiErrorInfo(error));
         }
       } finally {
         // Dọn dẹp request sau khi hoàn thành
@@ -226,7 +228,7 @@ export const AuthProvider = ({ children }) => {
 
     // Bỏ qua kết quả logout cũ nếu vừa chuyển phiên
     if (version !== authVersion.current) {
-      throw new Error("Phiên đăng nhập đã thay đổi");
+      throw Object.assign(new Error("Phiên đăng nhập đã thay đổi"), { code: "AUTH_CHANGED", status: 409 });
     }
 
     authVersion.current += 1;
@@ -241,7 +243,7 @@ export const AuthProvider = ({ children }) => {
       type: "AUTH_CHANGED",
     });
 
-    showAuthSuccess("Đăng xuất thành công!");
+    setAuthNotice({ type: "success", titleKey: "errors:AUTH_LOGOUT_SUCCESS" });
   };
 
   // ==============================
@@ -421,9 +423,8 @@ export const AuthProvider = ({ children }) => {
     if (previous.role === "USER" && currentRole === "ARTISAN") {
       setAuthNotice({
         type: "success",
-        title: "Bạn đã được cấp quyền nghệ nhân",
-        description:
-          "Tài khoản của bạn hiện có thể sử dụng các chức năng dành cho nghệ nhân.",
+        titleKey: "errors:AUTH_ARTISAN_GRANTED_TITLE",
+        descriptionKey: "errors:AUTH_ARTISAN_GRANTED_DESCRIPTION",
       });
     }
 
@@ -431,9 +432,8 @@ export const AuthProvider = ({ children }) => {
     else if (previous.role === "ARTISAN" && currentRole === "USER") {
       setAuthNotice({
         type: "warning",
-        title: "Quyền nghệ nhân đã bị thu hồi",
-        description:
-          "Bạn hiện sử dụng CraftRoots với vai trò người dùng thông thường.",
+        titleKey: "errors:AUTH_ARTISAN_REVOKED_TITLE",
+        descriptionKey: "errors:AUTH_ARTISAN_REVOKED_DESCRIPTION",
       });
     }
   }, [userId, checkingAuth, currentRole]);
@@ -459,8 +459,8 @@ export const AuthProvider = ({ children }) => {
           noticeKey={authNotice}
           durationMs={5000}
           type={authNotice.type}
-          title={authNotice.title}
-          description={authNotice.description}
+          title={authNotice.titleKey ? i18n.t(authNotice.titleKey) : authNotice.title}
+          description={authNotice.descriptionKey ? i18n.t(authNotice.descriptionKey) : authNotice.description}
           onClose={() => setAuthNotice(null)}
         />
       )}

@@ -1,3 +1,4 @@
+import StableText from "./StableText";
 import { useTranslation } from "react-i18next";
 // PHÂN TRANG
 // Hiển thị điều hướng giữa các trang dữ liệu khi danh sách có nhiều bản ghi.
@@ -32,7 +33,7 @@ const Pagination = ({
           disabled={loading || page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
-          {t("pagination.previous")}
+          <StableText t={t} id="pagination.previous" />
         </button>
 
         {totalPages > 0 && (
@@ -44,7 +45,7 @@ const Pagination = ({
           disabled={loading || page >= totalPages}
           onClick={() => onPageChange(page + 1)}
         >
-          {t("pagination.next")}
+          <StableText t={t} id="pagination.next" />
         </button>
       </div>
     </div>

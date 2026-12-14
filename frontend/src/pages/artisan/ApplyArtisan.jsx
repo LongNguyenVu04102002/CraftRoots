@@ -1,3 +1,7 @@
+import { apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
+import { getLocale } from "../../i18n/locale.js";
 // ĐĂNG KÝ NGHỆ NHÂN
 
 import { useState, useEffect } from "react";
@@ -24,7 +28,7 @@ import {
   applyForArtisan,
 } from "../../services/artisanApplicationService";
 import { useAuth } from "../../contexts/AuthContext";
-import { ARTISAN_APPLICATION_LABEL, getPortalNavigation } from "../../utils/portalNavigation";
+import { getPortalNavigation } from "../../utils/portalNavigation";
 import { IMMEDIATE_SCROLL_STATE } from "../../components/motion/NavigationScroll";
 import "./ApplyArtisan.css";
 import NotificationToast from "../../components/NotificationToast";
@@ -32,6 +36,8 @@ import ApplicationTimeline from "../../components/artisanApplication/Application
 
 import ApplicationDetails from "../../components/artisanApplication/ApplicationDetails";
 const ApplyArtisan = () => {
+  const { t: tUI } = useTranslation(["artisan", "common", "auth", "navbar"]);
+
   //1. State quản lý dữ liệu form
   const [introduction, setIntroduction] = useState("");
   const [experienceYears, setExperienceYears] = useState("");
@@ -55,13 +61,13 @@ const ApplyArtisan = () => {
   const revokedAt = applicationInfo?.artisanRevokedAt;
   const revokedDate = revokedAt ? new Date(revokedAt) : null;
   const revokedDateLabel = revokedDate && !Number.isNaN(revokedDate.getTime())
-    ? revokedDate.toLocaleDateString("vi-VN")
-    : "Chưa ghi nhận";
+    ? revokedDate.toLocaleDateString(getLocale())
+    : tUI("artisan:applyArtisan.notRecorded");
   const isArtisanRevoked = applicationInfo?.isArtisanRevoked === true;
 
   //c. State quản lý quá trình gọi API
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
   //d. State dùng để gọi lại API
   const [reloadKey, setReloadKey] = useState(0);
   //e. State quản lý quá trình gửi đơn
@@ -71,7 +77,7 @@ const ApplyArtisan = () => {
   // Chỉ hiện lỗi nhập liệu sau lần bấm gửi đầu tiên
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   // Lỗi trả về từ API, hiển thị trong thẻ đăng ký
-  const [submitError, setSubmitError] = useState("");
+  const [submitError, setSubmitError] = useApiErrorState("");
   // Quản lý chế độ chỉnh sửa đơn bị từ chối
   const [isEditingRejected, setIsEditingRejected] = useState(false);
   //Lấy thông tin đơn đăng ký khi mở trang
@@ -92,7 +98,7 @@ const ApplyArtisan = () => {
           !["USER", "ARTISAN"].includes(data.role)
         ) {
           throw new Error(
-            "Dữ liệu hồ sơ không hợp lệ. Vui lòng kiểm tra API lấy thông tin đơn đăng ký.",
+            uiI18n.t("artisan:applyArtisan.invalidProfileDataCheckTheApplicationInformationApi"),
           );
         }
         setApplicationInfo(data);
@@ -117,7 +123,7 @@ const ApplyArtisan = () => {
       } catch (error) {
         if (!active) return;
 
-        setError(error.message || "Không thể lấy thông tin đơn đăng ký");
+        setError(apiErrorInfo(error, "", "artisan:applyArtisan.unableToLoadApplicationInformation"));
       } finally {
         if (active) {
           setLoading(false);
@@ -198,25 +204,25 @@ const ApplyArtisan = () => {
     const trimmedIntroduction = introduction.trim();
 
     if (!trimmedIntroduction) {
-      errors.introduction = "Vui lòng nhập giới thiệu bản thân";
+      errors.introduction = uiI18n.t("artisan:applyArtisan.enterAnIntroduction");
     } else if (
       trimmedIntroduction.length < 20 ||
       trimmedIntroduction.length > 1000
     ) {
-      errors.introduction = "Phần giới thiệu phải có từ 20 đến 1000 ký tự";
+      errors.introduction = uiI18n.t("artisan:applyArtisan.introductionMustBeBetween20And1000Characters");
     }
 
     const years = Number(experienceYears);
     if (experienceYears.trim() === "") {
-      errors.experienceYears = "Vui lòng nhập số năm kinh nghiệm";
+      errors.experienceYears = uiI18n.t("artisan:applyArtisan.enterYearsOfExperience");
     } else if (!Number.isInteger(years) || years < 0 || years > 80) {
       errors.experienceYears =
-        "Số năm kinh nghiệm phải là số nguyên từ 0 đến 80";
+        uiI18n.t("artisan:applyArtisan.yearsOfExperienceMustBeAnIntegerFrom0To");
     }
 
     const urls = evidenceUrls.map((url) => url.trim()).filter(Boolean);
     if (urls.length > 5) {
-      errors.evidenceUrls = "Chỉ được cung cấp tối đa 5 đường dẫn minh chứng";
+      errors.evidenceUrls = uiI18n.t("artisan:applyArtisan.provideNoMoreThan5EvidenceLinks");
     }
 
     // Giữ index gốc để hiện lỗi đúng dưới ô nhập bị sai
@@ -226,17 +232,17 @@ const ApplyArtisan = () => {
       if (!url) return; // Minh chứng không bắt buộc
 
       if (url.length > 500) {
-        errors[key] = "Đường dẫn minh chứng không được vượt quá 500 ký tự";
+        errors[key] = uiI18n.t("artisan:applyArtisan.evidenceLinksMustNotExceed500Characters");
         return;
       }
 
       try {
         const parsedUrl = new URL(url);
         if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-          errors[key] = "Đường dẫn minh chứng phải sử dụng HTTP hoặc HTTPS";
+          errors[key] = uiI18n.t("artisan:applyArtisan.evidenceLinksMustUseHttpOrHttps");
         }
       } catch {
-        errors[key] = "Đường dẫn minh chứng không đúng định dạng URL";
+        errors[key] = uiI18n.t("artisan:applyArtisan.invalidEvidenceUrl");
       }
     });
 
@@ -286,8 +292,8 @@ const ApplyArtisan = () => {
       setIsEditingRejected(false);
       setNotice({
         type: "success",
-      title: data.status === "SUPPLEMENTED" ? "Đã gửi thông tin bổ sung" : "Gửi đơn đăng ký thành công",
-      description: "Thông tin của bạn đã được gửi đến quản trị viên để tiếp tục xét duyệt.",
+      title: data.status === "SUPPLEMENTED" ? uiI18n.t("artisan:applyArtisan.additionalInformationSubmitted") : uiI18n.t("artisan:applyArtisan.applicationSubmittedSuccessfully"),
+      description: uiI18n.t("artisan:applyArtisan.yourInformationHasBeenSentToTheAdministratorForFurther"),
       });
     } catch (error) {
       // ACCOUNT_INACTIVE đã được api.js và AuthContext xử lý tập trung
@@ -296,9 +302,7 @@ const ApplyArtisan = () => {
       // Backend hiện chỉ trả message, chưa trả tên trường lỗi.
       // Hiển thị lỗi chung trong thẻ đăng ký, không dùng Toast.
       setSubmitError(
-        error.response?.data?.message ||
-          error.message ||
-          "Đã xảy ra lỗi. Vui lòng thử lại.",
+        apiErrorInfo(error, "", "artisan:applyArtisan.anErrorOccurredPleaseTryAgain"),
       );
 
       const httpStatus = error.response?.status ?? error.status;
@@ -339,12 +343,12 @@ const ApplyArtisan = () => {
     (status === "NOT_REQUESTED" || (canEditRejected && isEditingRejected));
   //5. Tên trạng thái hiển thị trên giao diện
   const statusLabels = {
-    NOT_REQUESTED: "Chưa đăng ký",
-    PENDING: "Đang chờ xét duyệt",
-    CHANGES_REQUESTED: "Yêu cầu bổ sung",
-    SUPPLEMENTED: "Đã bổ sung, chờ xét duyệt",
-    APPROVED: "Đã được phê duyệt",
-    REJECTED: "Đơn đăng ký bị từ chối",
+    NOT_REQUESTED: tUI("artisan:applyArtisan.notApplied"),
+    PENDING: tUI("artisan:applyArtisan.pendingReview"),
+    CHANGES_REQUESTED: tUI("artisan:applicationDetails.requestAdditionalInformation"),
+    SUPPLEMENTED: tUI("artisan:applicationDetails.resubmittedPendingReview"),
+    APPROVED: tUI("artisan:applyArtisan.approved"),
+    REJECTED: tUI("artisan:applyArtisan.applicationRejected"),
   };
   return (
     <div className="apply-artisan-page">
@@ -354,12 +358,12 @@ const ApplyArtisan = () => {
         <nav className="apply-artisan-breadcrumb" aria-label="Breadcrumb">
           <Link to={homePath}>
             <House size={16} />
-            Trang chủ
+            {tUI("navbar:home")}
           </Link>
 
           <span>/</span>
 
-          <span aria-current="page">{ARTISAN_APPLICATION_LABEL}</span>
+          <span aria-current="page">{tUI("common:accountLinks.artisan-application")}</span>
         </nav>
 
         {/* Tiêu đề trang */}
@@ -371,12 +375,12 @@ const ApplyArtisan = () => {
 
           {/* Nội dung */}
           <div>
-            <h1>{ARTISAN_APPLICATION_LABEL}</h1>
+            <h1>{tUI("common:accountLinks.artisan-application")}</h1>
 
             <p>
               {isArtisanRevoked
-                ? "Theo dõi trạng thái quyền nghệ nhân và liên hệ quản trị viên để được hỗ trợ."
-                : "Đăng ký, theo dõi kết quả xét duyệt và quản lý thông tin cấp quyền nghệ nhân."}
+                ? tUI("artisan:applyArtisan.trackYourArtisanAccessStatusAndContactAnAdministratorFor")
+                : tUI("artisan:applyArtisan.applyForArtisanAccessTrackReviewResultsAndManageYour")}
             </p>
           </div>
         </div>
@@ -388,50 +392,49 @@ const ApplyArtisan = () => {
         <div className="apply-artisan-info">
           <img
             src={ASSETS_IMAGES.defaultArtisan}
-            alt="Nghệ nhân thủ công"
+            alt={tUI("artisan:applyArtisan.traditionalArtisan")}
             className="apply-artisan-image"
           />
 
           <div className="apply-artisan-info-body">
-            <h2>Cộng đồng nghệ nhân CraftRoots</h2>
+            <h2>{tUI("artisan:applyArtisan.craftrootsArtisanCommunity")}</h2>
 
             <p>
-              Nơi kết nối, tôn vinh và lan tỏa những giá trị nghề thủ công
-              truyền thống Việt Nam.
+              {tUI("artisan:applyArtisan.aPlaceToConnectCelebrateAndShareTheValuesOf")}
             </p>
 
             <hr />
 
             {isArtisanRevoked ? (
               <>
-                <h3>Hỗ trợ quyền nghệ nhân</h3>
+                <h3>{tUI("artisan:applyArtisan.artisanAccessSupport")}</h3>
                 <div className="apply-artisan-step">
                   <span>1</span>
-                  <div><strong>Liên hệ quản trị viên</strong><p>Gửi phản hồi về tình trạng quyền nghệ nhân của bạn.</p></div>
+                  <div><strong>{tUI("artisan:applyArtisan.contactAdministrator")}</strong><p>{tUI("artisan:applyArtisan.sendFeedbackAboutYourArtisanAccessStatus")}</p></div>
                 </div>
                 <div className="apply-artisan-step">
                   <span>2</span>
-                  <div><strong>Chờ quản trị viên xem xét</strong><p>Quyền chỉ được cấp lại khi quản trị viên quyết định.</p></div>
+                  <div><strong>{tUI("artisan:applyArtisan.awaitingAdministratorReview")}</strong><p>{tUI("artisan:applyArtisan.accessCanOnlyBeRestoredByAnAdministrator")}</p></div>
                 </div>
               </>
             ) : (
               <>
-                <h3>Quy trình xét duyệt</h3>
+                <h3>{tUI("artisan:applyArtisan.reviewProcess")}</h3>
 
                 <div className="apply-artisan-step">
                   <span>1</span>
                   <div>
-                    <strong>Gửi đơn đăng ký</strong>
-                    <p>Cung cấp thông tin và minh chứng về kinh nghiệm làm nghề.</p>
+                    <strong>{tUI("artisan:applyArtisan.submitApplication")}</strong>
+                    <p>{tUI("artisan:applyArtisan.provideInformationAndEvidenceOfYourCraftExperience")}</p>
                   </div>
                 </div>
 
                 <div className="apply-artisan-step">
                   <span>2</span>
                   <div>
-                    <strong>Quản trị viên xét duyệt</strong>
+                    <strong>{tUI("artisan:applyArtisan.administratorReview")}</strong>
                     <p>
-                      Quản trị viên kiểm tra và đánh giá thông tin hồ sơ của bạn.
+                      {tUI("artisan:applyArtisan.anAdministratorChecksAndEvaluatesYourApplication")}
                     </p>
                   </div>
                 </div>
@@ -439,8 +442,8 @@ const ApplyArtisan = () => {
                 <div className="apply-artisan-step">
                   <span>3</span>
                   <div>
-                    <strong>Nhận kết quả</strong>
-                    <p>Được cấp quyền nghệ nhân nếu hồ sơ được phê duyệt.</p>
+                    <strong>{tUI("artisan:applyArtisan.receiveResult")}</strong>
+                    <p>{tUI("artisan:applyArtisan.receiveArtisanAccessIfYourApplicationIsApproved")}</p>
                   </div>
                 </div>
               </>
@@ -452,11 +455,11 @@ const ApplyArtisan = () => {
         <div className="apply-artisan-card">
           {/* TRƯỜNG HỢP 1: Đang tải dữ liệu */}
           {loading ? (
-            <p>Đang tải thông tin đơn đăng ký...</p>
+            <p>{tUI("artisan:applyArtisan.loadingApplicationInformation")}</p>
           ) : error ? (
             /* TRƯỜNG HỢP 2: Gọi API thất bại */
             <div>
-              <h2>Không thể tải thông tin</h2>
+              <h2>{tUI("artisan:applyArtisan.unableToLoadInformation")}</h2>
 
               <p>{error}</p>
 
@@ -465,7 +468,7 @@ const ApplyArtisan = () => {
                 className="apply-artisan-add"
                 onClick={() => setReloadKey((prev) => prev + 1)}
               >
-                Thử lại
+                {tUI("common:retry")}
               </button>
             </div>
           ) : isArtisanRevoked ? (
@@ -474,46 +477,44 @@ const ApplyArtisan = () => {
               <div className="apply-artisan-status-icon pending" aria-hidden="true">
                 <ShieldAlert size={38} />
               </div>
-              <h2 className="apply-artisan-status-title">Quyền nghệ nhân đã bị thu hồi</h2>
+              <h2 className="apply-artisan-status-title">{tUI("artisan:applyArtisan.artisanAccessHasBeenRevoked")}</h2>
               <p className="apply-artisan-status-description">
-                Bạn hiện sử dụng CraftRoots với vai trò người dùng thông thường.
-                Bạn không thể gửi lại đơn đăng ký. Vui lòng liên hệ quản trị viên để được xem xét cấp lại quyền.
+                {tUI("artisan:applyArtisan.youAreCurrentlyUsingCraftrootsAsARegularUserYou")}
               </p>
               <div className="apply-artisan-summary">
-                <div className="apply-artisan-summary-row"><span>Vai trò hiện tại</span><strong>USER</strong></div>
-                <div className="apply-artisan-summary-row"><span>Quyền nghệ nhân</span><span className="apply-artisan-status-badge pending">Đã thu hồi</span></div>
-                <div className="apply-artisan-summary-row"><span>Ngày thu hồi</span><strong>{revokedDateLabel}</strong></div>
-                <div className="apply-artisan-summary-row"><span>Đăng ký lại</span><strong>Không khả dụng</strong></div>
+                <div className="apply-artisan-summary-row"><span>{tUI("artisan:applyArtisan.currentRole")}</span><strong>USER</strong></div>
+                <div className="apply-artisan-summary-row"><span>{tUI("artisan:applyArtisan.artisanAccess")}</span><span className="apply-artisan-status-badge pending">{tUI("artisan:applyArtisan.revoked")}</span></div>
+                <div className="apply-artisan-summary-row"><span>{tUI("artisan:applyArtisan.revocationDate")}</span><strong>{revokedDateLabel}</strong></div>
+                <div className="apply-artisan-summary-row"><span>{tUI("artisan:applyArtisan.reapply")}</span><strong>{tUI("artisan:applyArtisan.unavailable")}</strong></div>
               </div>
               {status && status !== "NOT_REQUESTED" && (
                 <div className="apply-artisan-revoked-history">
-                  <h3>Lịch sử hồ sơ đăng ký</h3>
-                  <p>Kết quả xét duyệt trước đây không đồng nghĩa với quyền nghệ nhân hiện tại.</p>
+                  <h3>{tUI("artisan:applyArtisan.applicationHistory")}</h3>
+                  <p>{tUI("artisan:applyArtisan.previousReviewResultsDoNotIndicateCurrentArtisanAccess")}</p>
                   <ApplicationTimeline status={status} />
                   <ApplicationDetails application={application} />
                   {application?.reviewNote && (
                     <div className="apply-artisan-review-note revoked">
-                      <h3>Phản hồi xét duyệt trước đây</h3>
+                      <h3>{tUI("artisan:applyArtisan.previousReviewFeedback")}</h3>
                       <p>{application.reviewNote}</p>
                     </div>
                   )}
                 </div>
               )}
               <div className="apply-artisan-revoked-actions">
-                <Link to="/contact" state={IMMEDIATE_SCROLL_STATE} className="apply-artisan-refresh"><Mail size={18} /> Liên hệ quản trị viên</Link>
+                <Link to="/contact" state={IMMEDIATE_SCROLL_STATE} className="apply-artisan-refresh"><Mail size={18} />{" "}{tUI("artisan:applyArtisan.contactAdministrator")}</Link>
                 <button type="button" className="apply-artisan-add" onClick={() => setReloadKey((prev) => prev + 1)}>
-                  <RefreshCw size={18} /> Kiểm tra trạng thái
+                  <RefreshCw size={18} />{" "}{tUI("artisan:applyArtisan.checkStatus")}
                 </button>
               </div>
             </div>
           ) : showApplicationForm ? (
             /* TRƯỜNG HỢP 3: Chưa đăng ký */
             <>
-              <h2>Hồ sơ đăng ký nghệ nhân</h2>
+              <h2>{tUI("common:accountLinks.artisan-application")}</h2>
 
               <p className="apply-artisan-description">
-                Vui lòng cung cấp thông tin chính xác để quá trình xét duyệt
-                được thuận lợi.
+                {tUI("artisan:applyArtisan.provideAccurateInformationToFacilitateReview")}
               </p>
 
               <form
@@ -524,7 +525,7 @@ const ApplyArtisan = () => {
                 {/* Giới thiệu bản thân */}
                 <div className="apply-artisan-field">
                   <label htmlFor="introduction">
-                    Giới thiệu bản thân <b>*</b>
+                    {tUI("artisan:applicationDetails.aboutYourself")}{" "}<b>*</b>
                   </label>
 
                   <textarea
@@ -535,7 +536,7 @@ const ApplyArtisan = () => {
                     }
                     value={introduction}
                     onChange={(e) => setIntroduction(e.target.value)}
-                    placeholder="Chia sẻ về bản thân, quá trình làm nghề và kinh nghiệm của bạn..."
+                    placeholder={tUI("artisan:applyArtisan.tellUsAboutYourselfYourCraftJourneyAndExperience")}
                     minLength={20}
                     maxLength={1000}
                     rows={6}
@@ -552,14 +553,14 @@ const ApplyArtisan = () => {
                   )}
 
                   <div className="apply-artisan-counter">
-                    {introduction.length}/1000 ký tự
+                    {introduction.length}{tUI("common:limits.chars", { max: 1000 })}
                   </div>
                 </div>
 
                 {/* Số năm kinh nghiệm */}
                 <div className="apply-artisan-field">
                   <label htmlFor="experienceYears">
-                    Số năm kinh nghiệm <b>*</b>
+                    {tUI("artisan:profileParts.yearsOfExperience_7ee8f")}{" "}<b>*</b>
                   </label>
 
                   <input
@@ -576,7 +577,7 @@ const ApplyArtisan = () => {
                     step={1}
                     value={experienceYears}
                     onChange={(e) => setExperienceYears(e.target.value)}
-                    placeholder="Ví dụ: 5"
+                    placeholder={tUI("artisan:applyArtisan.eG5")}
                     required
                   />
                   {formErrors.experienceYears && (
@@ -591,11 +592,10 @@ const ApplyArtisan = () => {
 
                 {/* Đường dẫn minh chứng */}
                 <div className="apply-artisan-field">
-                  <label>Đường dẫn minh chứng</label>
+                  <label>{tUI("artisan:profileParts.evidenceLinks")}</label>
 
                   <p className="apply-artisan-hint">
-                    Hình ảnh, video hoặc tư liệu liên quan đến quá trình làm
-                    nghề của bạn.
+                    {tUI("artisan:applyArtisan.imagesVideosOrDocumentsRelatedToYourCraftExperience")}
                   </p>
 
                   {evidenceUrls.map((url, index) => (
@@ -603,7 +603,7 @@ const ApplyArtisan = () => {
                       <div className="apply-artisan-evidence-row">
                         <input
                           type="url"
-                          aria-label={`Minh chứng ${index + 1}`}
+                          aria-label={uiI18n.t("artisan:profileParts.evidenceV1", { v1: index + 1 })}
                           aria-invalid={Boolean(
                             formErrors[`evidenceUrl${index}`],
                           )}
@@ -623,7 +623,7 @@ const ApplyArtisan = () => {
                           type="button"
                           className="apply-artisan-remove"
                           onClick={() => handleRemoveEvidence(index)}
-                          aria-label="Xóa minh chứng"
+                          aria-label={uiI18n.t("artisan:applyArtisan.removeEvidence")}
                         >
                           <Trash2 size={17} />
                         </button>
@@ -651,12 +651,12 @@ const ApplyArtisan = () => {
                       onClick={handleAddEvidence}
                     >
                       <Plus size={17} />
-                      Thêm minh chứng
+                      {tUI("artisan:profileParts.addEvidence")}
                     </button>
                   )}
 
                   <small className="apply-artisan-hint">
-                    Tối đa 5 đường dẫn minh chứng.
+                    {tUI("artisan:applyArtisan.upTo5EvidenceLinks")}
                   </small>
                 </div>
 
@@ -668,12 +668,12 @@ const ApplyArtisan = () => {
                 >
                   <Send size={18} />
                   {submitting
-                    ? "Đang gửi đơn..."
+                    ? tUI("artisan:applyArtisan.submittingApplication")
                     : isEditingRejected
                       ? isChangesRequested
-                        ? "Gửi bổ sung để xét duyệt"
-                        : "Gửi lại đơn đăng ký"
-                      : "Gửi đơn đăng ký"}
+                        ? tUI("artisan:applyArtisan.submitAdditionalInformationForReview")
+                        : tUI("artisan:applyArtisan.resubmitApplication")
+                      : tUI("artisan:applyArtisan.submitApplication")}
                 </button>
                 {/* Nút hủy chỉ xuất hiện khi chỉnh sửa */}
                 {isEditingRejected && (
@@ -683,7 +683,7 @@ const ApplyArtisan = () => {
                     onClick={handleCancelEdit}
                     disabled={submitting}
                   >
-                    Hủy chỉnh sửa
+                    {tUI("artisan:applyArtisan.cancelEditing")}
                   </button>
                 )}
               </form>
@@ -696,38 +696,38 @@ const ApplyArtisan = () => {
               </div>
 
               <h2 className="apply-artisan-status-title">
-                Bạn đã được cấp quyền nghệ nhân
+                {tUI("artisan:applyArtisan.youHaveBeenGrantedArtisanAccess")}
               </h2>
 
               <p className="apply-artisan-status-description">
                 {isDirectGrant
-                  ? "Tài khoản của bạn đã được quản trị viên CraftRoots cấp quyền trực tiếp."
-                  : "Tài khoản của bạn hiện có quyền sử dụng các chức năng dành cho nghệ nhân."}
+                  ? tUI("artisan:applyArtisan.yourAccountWasGrantedAccessDirectlyByACraftrootsAdministrator")
+                  : tUI("artisan:applyArtisan.yourAccountNowHasAccessToArtisanFeatures")}
               </p>
 
               <div className="apply-artisan-summary">
                 <div className="apply-artisan-summary-row">
-                  <span>Vai trò hiện tại</span>
+                  <span>{tUI("artisan:applyArtisan.currentRole")}</span>
                   <span className="apply-artisan-status-badge approved">
                     ARTISAN
                   </span>
                 </div>
 
                 <div className="apply-artisan-summary-row">
-                  <span>Hình thức cấp quyền</span>
+                  <span>{tUI("artisan:applyArtisan.accessGrantedBy")}</span>
                   <strong>
-                    {isDirectGrant ? "ADMIN cấp trực tiếp" : "Chưa ghi nhận"}
+                    {isDirectGrant ? tUI("artisan:applyArtisan.directAdministratorGrant") : tUI("artisan:applyArtisan.notRecorded")}
                   </strong>
                 </div>
 
                 <div className="apply-artisan-summary-row">
-                  <span>Ngày cấp quyền</span>
+                  <span>{tUI("artisan:applyArtisan.accessGrantDate")}</span>
                   <strong>
                     {artisanAccess?.grantedAt
                       ? new Date(artisanAccess.grantedAt).toLocaleDateString(
-                          "vi-VN",
+                          getLocale(),
                         )
-                      : "Chưa cập nhật"}
+                      : tUI("artisan:applicationDetails.notUpdated")}
                   </strong>
                 </div>
               </div>
@@ -738,7 +738,7 @@ const ApplyArtisan = () => {
                 onClick={() => setReloadKey((prev) => prev + 1)}
               >
                 <RefreshCw size={18} />
-                Kiểm tra trạng thái
+                {tUI("artisan:applyArtisan.checkStatus")}
               </button>
             </div>
           ) : ["PENDING", "SUPPLEMENTED"].includes(status) ? (
@@ -751,12 +751,11 @@ const ApplyArtisan = () => {
 
               {/* Tiêu đề và mô tả */}
               <h2 className="apply-artisan-status-title">
-                {status === "SUPPLEMENTED" ? "Đã bổ sung, đang chờ xét duyệt" : "Đơn đăng ký đang được xét duyệt"}
+                {status === "SUPPLEMENTED" ? tUI("artisan:applyArtisan.resubmittedPendingReview") : tUI("artisan:applyArtisan.yourApplicationIsUnderReview")}
               </h2>
 
               <p className="apply-artisan-status-description">
-                Hồ sơ của bạn đã được gửi đến quản trị viên. Vui lòng theo dõi
-                kết quả xét duyệt tại đây.
+                {tUI("artisan:applyArtisan.yourApplicationHasBeenSentToTheAdministratorTrackThe")}
               </p>
 
               {/* Thông tin đơn đăng ký */}
@@ -773,7 +772,7 @@ const ApplyArtisan = () => {
                 onClick={() => setReloadKey((prev) => prev + 1)}
               >
                 <RefreshCw size={18} />
-                Kiểm tra trạng thái
+                {tUI("artisan:applyArtisan.checkStatus")}
               </button>
             </div>
           ) : isApproved || isRejected || isChangesRequested ? (
@@ -801,24 +800,24 @@ const ApplyArtisan = () => {
               {/* 2. Tiêu đề */}
               <h2 className="apply-artisan-status-title">
                 {isApproved
-                  ? "Đơn đăng ký đã được phê duyệt"
+                  ? tUI("artisan:applyArtisan.applicationApproved")
                   : isChangesRequested
-                    ? "Đơn đăng ký cần bổ sung thông tin"
-                    : "Đơn đăng ký chưa được chấp thuận"}
+                    ? tUI("artisan:applyArtisan.applicationRequiresAdditionalInformation")
+                    : tUI("artisan:applyArtisan.applicationNotApproved")}
               </h2>
 
               {/* 3. Mô tả */}
               <p className="apply-artisan-status-description">
                 {isApproved
-                  ? "Chúc mừng! Hồ sơ đăng ký nghệ nhân của bạn đã được quản trị viên chấp thuận."
+                  ? tUI("artisan:applyArtisan.congratulationsYourArtisanApplicationHasBeenApprovedByTheAdministrator")
                   : isChangesRequested
-                    ? "Admin yêu cầu bổ sung thông tin. Bạn có 2 ngày kể từ lúc nhận yêu cầu để gửi lại đơn."
-                    : "Bạn có thể bổ sung thông tin theo phản hồi của quản trị viên và gửi lại đơn."}
+                    ? tUI("artisan:applyArtisan.theAdministratorHasRequestedAdditionalInformationYouHave2Days")
+                    : tUI("artisan:applyArtisan.youCanUpdateYourInformationBasedOnTheAdministratorS")}
               </p>
 
               {isChangesRequested && application?.correctionDeadline && (
                 <p className="apply-artisan-status-description">
-                  Hạn bổ sung: <strong>{new Date(application.correctionDeadline).toLocaleString("vi-VN")}</strong>
+                  {tUI("artisan:applyArtisan.supplementDeadline")}{" "}<strong>{new Date(application.correctionDeadline).toLocaleString(getLocale())}</strong>
                 </p>
               )}
 
@@ -838,10 +837,10 @@ const ApplyArtisan = () => {
                   }`}
                 >
                   <h3>
-                    {isApproved ? "Phản hồi của quản trị viên" : isChangesRequested ? "Nội dung cần bổ sung" : "Lý do từ chối"}
+                    {isApproved ? tUI("artisan:applyArtisan.administratorFeedback") : isChangesRequested ? tUI("artisan:applyArtisan.additionalInformationRequired") : tUI("artisan:applyArtisan.reasonForRejection")}
                   </h3>
 
-                  <p>{application?.reviewNote || "Không có ghi chú"}</p>
+                  <p>{application?.reviewNote || tUI("artisan:applyArtisan.noNotes")}</p>
                 </div>
               )}
 
@@ -853,7 +852,7 @@ const ApplyArtisan = () => {
                   onClick={handleEditRejected}
                 >
                   <Pencil size={18} />
-                  {isChangesRequested ? "Bổ sung và gửi lại" : "Chỉnh sửa và gửi lại"}
+                  {isChangesRequested ? tUI("artisan:applyArtisan.supplementAndResubmit") : tUI("artisan:applyArtisan.editAndResubmit")}
                 </button>
               ) : (
                 <button
@@ -862,7 +861,7 @@ const ApplyArtisan = () => {
                   onClick={() => setReloadKey((prev) => prev + 1)}
                 >
                   <RefreshCw size={18} />
-                  Kiểm tra trạng thái
+                  {tUI("artisan:applyArtisan.checkStatus")}
                 </button>
               )}
             </div>
@@ -870,7 +869,7 @@ const ApplyArtisan = () => {
             /* TRƯỜNG HỢP 7: Trạng thái khác */
             <div>
               <h2>
-                {statusLabels[status] || "Không xác định được trạng thái đơn"}
+                {statusLabels[status] || tUI("artisan:applyArtisan.unknownApplicationStatus")}
               </h2>
 
               <button
@@ -878,7 +877,7 @@ const ApplyArtisan = () => {
                 className="apply-artisan-add"
                 onClick={() => setReloadKey((prev) => prev + 1)}
               >
-                Kiểm tra trạng thái
+                {tUI("artisan:applyArtisan.checkStatus")}
               </button>
             </div>
           )}

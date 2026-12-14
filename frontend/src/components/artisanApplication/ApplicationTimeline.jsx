@@ -1,6 +1,9 @@
+import { useTranslation } from "react-i18next";
 import { CircleCheck, Clock, Circle, CircleX } from "lucide-react";
 
 const ApplicationTimeline = ({ status }) => {
+  const { t: tUI } = useTranslation(["artisan", "common", "auth", "navbar"]);
+
   // 1. Xác định trạng thái đơn
   const isPending = ["PENDING", "SUPPLEMENTED"].includes(status);
   const isChangesRequested = status === "CHANGES_REQUESTED";
@@ -14,7 +17,7 @@ const ApplicationTimeline = ({ status }) => {
 
   return (
     <div className="application-timeline">
-      <h3>Tiến trình xét duyệt</h3>
+      <h3>{tUI("artisan:applicationTimeline.reviewProgress")}</h3>
 
       <div className="application-timeline-steps">
         {/* Bước 1: Gửi đơn */}
@@ -23,8 +26,8 @@ const ApplicationTimeline = ({ status }) => {
             <CircleCheck size={23} />
           </div>
 
-          <strong>Gửi đơn</strong>
-          <small>Đã gửi</small>
+          <strong>{tUI("artisan:applicationTimeline.submitApplication")}</strong>
+          <small>{tUI("artisan:applicationTimeline.submitted")}</small>
         </div>
 
         {/* Đường nối thứ nhất */}
@@ -40,9 +43,9 @@ const ApplicationTimeline = ({ status }) => {
             {isPending || isChangesRequested ? <Clock size={23} /> : <CircleCheck size={23} />}
           </div>
 
-          <strong>Xét duyệt</strong>
+          <strong>{tUI("artisan:applicationTimeline.review")}</strong>
 
-          <small>{isChangesRequested ? "Cần bổ sung" : isPending ? "Đang chờ" : "Hoàn tất"}</small>
+          <small>{isChangesRequested ? tUI("artisan:applicationTimeline.moreInformationNeeded") : isPending ? tUI("artisan:applicationTimeline.pending") : tUI("artisan:applicationTimeline.completed")}</small>
         </div>
 
         {/* Đường nối thứ hai */}
@@ -68,10 +71,10 @@ const ApplicationTimeline = ({ status }) => {
             )}
           </div>
 
-          <strong>Kết quả</strong>
+          <strong>{tUI("artisan:applicationTimeline.result")}</strong>
 
           <small>
-            {isApproved ? "Đã duyệt" : isRejected ? "Từ chối" : isChangesRequested ? "Chờ bổ sung" : "Chưa có"}
+            {isApproved ? tUI("artisan:applicationTimeline.approved") : isRejected ? tUI("artisan:applicationTimeline.reject") : isChangesRequested ? tUI("artisan:applicationTimeline.awaitingAdditionalInformation") : tUI("artisan:applicationTimeline.notAvailable")}
           </small>
         </div>
       </div>

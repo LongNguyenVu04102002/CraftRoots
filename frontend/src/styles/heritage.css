@@ -153,7 +153,7 @@
   text-shadow: 0 2px 8px #24140d;
   color: #fff9ef;
 }
-.heritage-theme-home .hero-main-title span,
+.heritage-theme-home .hero-main-title .hero-title-accent,
 .heritage-shell .heritage-list-hero .heritage-title-accent {
   color: var(--heritage-title-accent);
 }

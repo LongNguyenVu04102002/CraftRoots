@@ -1,3 +1,7 @@
+import { apiErrorInfo, translateApiError, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
+import { getLocale } from "../../i18n/locale.js";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import useModalExit from "../../components/motion/useModalExit";
 // QUẢN LÝ ĐƠN ĐĂNG KÝ NGHỆ NHÂN
@@ -28,6 +32,8 @@ import Pagination from "../../components/Pagination";
 import { useToast } from "../../contexts/ToastContext";
 
 export default function ManageArtisanApplications() {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   //1. Danh sách đơn đăng ký
   const [applications, setApplications] = useState([]);
   const [statistics, setStatistics] = useState(null);
@@ -50,7 +56,7 @@ export default function ManageArtisanApplications() {
   const [loading, setLoading] = useState(true);
 
   //4. Lỗi khi gọi API
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
 
   //5. Yêu cầu tải lại danh sách
   const [refreshKey, setRefreshKey] = useState(0);
@@ -63,7 +69,7 @@ export default function ManageArtisanApplications() {
 
   //8. Trạng thái xử lý xét duyệt
   const [reviewing, setReviewing] = useState(false);
-  const [reviewError, setReviewError] = useState("");
+  const [reviewError, setReviewError] = useApiErrorState("");
   const [reviewAttempted, setReviewAttempted] = useState(false);
   const [reviewConflict, setReviewConflict] = useState(false);
 
@@ -102,7 +108,7 @@ export default function ManageArtisanApplications() {
       } catch (error) {
         if (controller.signal.aborted) return;
 
-        setError(error.message || "Không thể tải danh sách đơn đăng ký");
+        setError(apiErrorInfo(error, "", "admin:manageArtisanApplications.unableToLoadApplications"));
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -118,24 +124,24 @@ export default function ManageArtisanApplications() {
   }, [statusFilter, requestedPage, pagination.limit, refreshKey]);
   //7. Tên trạng thái đơn đăng ký
   const statusLabels = {
-    PENDING: "Chờ xét duyệt",
-    CHANGES_REQUESTED: "Yêu cầu bổ sung",
-    SUPPLEMENTED: "Đã bổ sung",
-    APPROVED: "Đã phê duyệt",
-    REJECTED: "Bị từ chối",
+    PENDING: tUI("admin:dashboardSections.pendingReview"),
+    CHANGES_REQUESTED: tUI("admin:manageArtisanApplications.requestAdditionalInformation"),
+    SUPPLEMENTED: tUI("admin:manageArtisanApplications.resubmitted"),
+    APPROVED: tUI("admin:manageArtisanApplications.approved"),
+    REJECTED: tUI("admin:manageArtisanApplications.rejected"),
   };
 
   //8. Định dạng ngày tháng
   const formatDate = (value) => {
-    if (!value) return "Chưa cập nhật";
+    if (!value) return uiI18n.t("admin:manageArtisanApplications.notUpdated");
 
     const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) {
-      return "Chưa cập nhật";
+      return uiI18n.t("admin:manageArtisanApplications.notUpdated");
     }
 
-    return date.toLocaleDateString("vi-VN");
+    return date.toLocaleDateString(getLocale());
   };
   //9. Thay đổi bộ lọc trạng thái
   const handleFilterChange = (newStatus) => {
@@ -226,10 +232,10 @@ export default function ManageArtisanApplications() {
   if (selectedUser && isPending) {
     if (selectedUser.accountStatus !== "ACTIVE") {
       reviewBlockReason =
-        "Tài khoản không ở trạng thái hoạt động. Vui lòng kiểm tra trạng thái tài khoản trước khi xét duyệt.";
+        tUI("admin:manageArtisanApplications.theAccountIsNotActiveCheckItsStatusBeforeReviewing");
     } else if (selectedUser.role !== "USER") {
       reviewBlockReason =
-        "Tài khoản không còn đủ điều kiện xét duyệt hồ sơ nghệ nhân.";
+        tUI("admin:manageArtisanApplications.theAccountIsNoLongerEligibleForArtisanApplicationReview");
     }
   }
   //18. Lấy danh sách minh chứng hợp lệ
@@ -253,7 +259,7 @@ export default function ManageArtisanApplications() {
   //19. Validate quyết định xét duyệt
   const validateDecision = () => {
     if (!["APPROVED", "REJECTED", "REQUEST_CHANGES"].includes(decision)) {
-      return "Vui lòng chọn kết quả xét duyệt";
+      return uiI18n.t("admin:manageArtisanApplications.selectAReviewDecision");
     }
 
     return "";
@@ -264,13 +270,13 @@ export default function ManageArtisanApplications() {
     const note = reviewNote.trim();
 
     if (note.length > 500) {
-      return "Ghi chú xét duyệt không được vượt quá 500 ký tự";
+      return uiI18n.t("admin:manageArtisanApplications.reviewNotesMustNotExceed500Characters");
     }
 
     if (["REJECTED", "REQUEST_CHANGES"].includes(decision) && !note) {
       return decision === "REJECTED"
-        ? "Vui lòng nhập lý do từ chối đơn đăng ký"
-        : "Vui lòng ghi nội dung cần bổ sung";
+        ? uiI18n.t("admin:manageArtisanApplications.enterAReasonForRejectingTheApplication")
+        : uiI18n.t("admin:manageArtisanApplications.specifyTheAdditionalInformationRequired");
     }
 
     return "";
@@ -314,17 +320,17 @@ export default function ManageArtisanApplications() {
 
         title:
           decision === "APPROVED"
-            ? "Phê duyệt hồ sơ thành công"
+            ? uiI18n.t("admin:manageArtisanApplications.applicationApprovedSuccessfully")
             : decision === "REQUEST_CHANGES"
-              ? "Đã yêu cầu bổ sung"
-              : "Từ chối hồ sơ thành công",
+              ? uiI18n.t("admin:manageArtisanApplications.additionalInformationRequested")
+              : uiI18n.t("admin:manageArtisanApplications.applicationRejectedSuccessfully"),
 
         description:
           decision === "APPROVED"
-            ? `Tài khoản ${selectedUser.fullName} đã được cấp quyền nghệ nhân.`
+            ? uiI18n.t("admin:manageArtisanApplications.accountV1HasBeenGrantedArtisanAccess", { v1: selectedUser.fullName })
             : decision === "REQUEST_CHANGES"
-              ? `Đơn của ${selectedUser.fullName} cần bổ sung trong 2 ngày.`
-              : `Hồ sơ của ${selectedUser.fullName} đã được từ chối.`,
+              ? uiI18n.t("admin:manageArtisanApplications.v1MustSupplementTheApplicationWithin2Days", { v1: selectedUser.fullName })
+              : uiI18n.t("admin:manageArtisanApplications.v1SApplicationHasBeenRejected", { v1: selectedUser.fullName }),
       });
 
       //6. Đóng Modal
@@ -342,7 +348,7 @@ export default function ManageArtisanApplications() {
         setReviewConflict(true);
 
         setReviewError(
-          `${error.message || "Hồ sơ không còn đủ điều kiện xét duyệt"}. Vui lòng đóng hộp thoại và kiểm tra lại danh sách.`,
+          uiI18n.t("admin:manageArtisanApplications.v1CloseTheDialogAndCheckTheListAgain", { v1: translateApiError(error, "", "admin:manageArtisanApplications.applicationNoLongerEligibleForReview") }),
         );
 
         setLoading(true);
@@ -350,7 +356,7 @@ export default function ManageArtisanApplications() {
         setRefreshKey((prev) => prev + 1);
       } else {
         setReviewError(
-          error.message || "Không thể xét duyệt hồ sơ. Vui lòng thử lại.",
+          apiErrorInfo(error, "", "admin:manageArtisanApplications.unableToReviewTheApplicationPleaseTryAgain"),
         );
       }
     } finally {
@@ -362,9 +368,9 @@ export default function ManageArtisanApplications() {
       {/* 1. Tiêu đề */}
       <div className="admin-page-heading manage-applications-heading">
         <div>
-          <h1>Quản lý đơn đăng ký nghệ nhân</h1>
+          <h1>{tUI("admin:manageArtisanApplications.manageArtisanApplications")}</h1>
 
-          <p>Quản lý và xét duyệt hồ sơ đăng ký trở thành nghệ nhân</p>
+          <p>{tUI("admin:manageArtisanApplications.manageAndReviewApplicationsForArtisanAccess")}</p>
         </div>
 
         <ClipboardCheck size={28} />
@@ -372,12 +378,12 @@ export default function ManageArtisanApplications() {
       {/* 2. Tổng số đơn đăng ký */}
       <div className="admin-stat-grid" aria-busy={loading}>
         {[
-          ["ALL", "Tổng số đơn", ClipboardCheck, "primary"],
-          ["PENDING", "Chờ xét duyệt", Clock3, "warning"],
-          ["CHANGES_REQUESTED", "Yêu cầu bổ sung", MessageSquare, "changes"],
-          ["SUPPLEMENTED", "Đã bổ sung", FileCheck, "info"],
-          ["APPROVED", "Đã phê duyệt", CheckCircle2, "success"],
-          ["REJECTED", "Bị từ chối", XCircle, "danger"],
+          ["ALL", tUI("admin:manageArtisanApplications.totalApplications"), ClipboardCheck, "primary"],
+          ["PENDING", tUI("admin:dashboardSections.pendingReview"), Clock3, "warning"],
+          ["CHANGES_REQUESTED", tUI("admin:manageArtisanApplications.requestAdditionalInformation"), MessageSquare, "changes"],
+          ["SUPPLEMENTED", tUI("admin:manageArtisanApplications.resubmitted"), FileCheck, "info"],
+          ["APPROVED", tUI("admin:manageArtisanApplications.approved"), CheckCircle2, "success"],
+          ["REJECTED", tUI("admin:manageArtisanApplications.rejected"), XCircle, "danger"],
         ].map(([key, label, icon, tone]) => (
           <AdminStatCard key={key} label={label} value={statistics?.[key === "ALL" ? "total" : key]} icon={icon} tone={tone}
             selected={statusFilter === key} onClick={() => handleFilterChange(key)} />
@@ -385,7 +391,7 @@ export default function ManageArtisanApplications() {
       </div>
       {/* 3. Bộ lọc đơn đăng ký */}
       <div className="admin-filter-card manage-applications-filters">
-        <label htmlFor="applicationStatusFilter">Trạng thái đơn đăng ký</label>
+        <label htmlFor="applicationStatusFilter">{tUI("admin:manageArtisanApplications.applicationStatus")}</label>
 
         <div className="admin-filter-row manage-applications-filter-row">
           <select
@@ -393,17 +399,17 @@ export default function ManageArtisanApplications() {
             value={statusFilter}
             onChange={(e) => handleFilterChange(e.target.value)}
           >
-            <option value="PENDING">Chờ xét duyệt</option>
+            <option value="PENDING">{tUI("admin:dashboardSections.pendingReview")}</option>
 
-            <option value="CHANGES_REQUESTED">Yêu cầu bổ sung</option>
+            <option value="CHANGES_REQUESTED">{tUI("admin:manageArtisanApplications.requestAdditionalInformation")}</option>
 
-            <option value="SUPPLEMENTED">Đã bổ sung</option>
+            <option value="SUPPLEMENTED">{tUI("admin:manageArtisanApplications.resubmitted")}</option>
 
-            <option value="APPROVED">Đã phê duyệt</option>
+            <option value="APPROVED">{tUI("admin:manageArtisanApplications.approved")}</option>
 
-            <option value="REJECTED">Bị từ chối</option>
+            <option value="REJECTED">{tUI("admin:manageArtisanApplications.rejected")}</option>
 
-            <option value="ALL">Tất cả đơn đăng ký</option>
+            <option value="ALL">{tUI("admin:manageArtisanApplications.allApplications")}</option>
           </select>
 
           <button
@@ -425,7 +431,7 @@ export default function ManageArtisanApplications() {
             className="manage-applications-view"
             onClick={() => setRefreshKey((prev) => prev + 1)}
           >
-            Thử lại
+            {tUI("common:retry")}
           </button>
         </div>
       )}
@@ -439,12 +445,12 @@ export default function ManageArtisanApplications() {
           <table role="table" data-responsive-table="true" className="admin-table manage-applications-table">
             <thead role="rowgroup">
               <tr role="row">
-                <th role="columnheader" scope="col">STT</th>
-                <th role="columnheader" scope="col">Người đăng ký</th>
-                <th role="columnheader" scope="col">Kinh nghiệm</th>
-                <th role="columnheader" scope="col">Ngày gửi đơn</th>
-                <th role="columnheader" scope="col">Trạng thái</th>
-                <th role="columnheader" scope="col">Thao tác</th>
+                <th role="columnheader" scope="col">{tUI("common:rowNumber")}</th>
+                <th role="columnheader" scope="col">{tUI("admin:manageArtisanApplications.applicant")}</th>
+                <th role="columnheader" scope="col">{tUI("admin:manageArtisanApplications.experience")}</th>
+                <th role="columnheader" scope="col">{tUI("admin:manageArtisanApplications.applicationDate")}</th>
+                <th role="columnheader" scope="col">{tUI("admin:manageArtifacts.status")}</th>
+                <th role="columnheader" scope="col">{tUI("admin:manageArtifacts.actions")}</th>
               </tr>
             </thead>
 
@@ -455,12 +461,12 @@ export default function ManageArtisanApplications() {
                 return (
                   <tr role="row" key={user._id}>
                     {/* 1. Số thứ tự */}
-                    <td role="cell" data-label="STT">
+                    <td role="cell" data-label={tUI("common:rowNumber")}>
                       {(pagination.page - 1) * pagination.limit + index + 1}
                     </td>
 
                     {/* 2. Thông tin người đăng ký */}
-                    <td role="cell" data-label="Người đăng ký">
+                    <td role="cell" data-label={uiI18n.t("admin:manageArtisanApplications.applicant")}>
                       <div className="manage-applications-person">
                         <div className="manage-applications-avatar">
                           {user.avatarUrl ? (
@@ -484,28 +490,28 @@ export default function ManageArtisanApplications() {
                     </td>
 
                     {/* 3. Kinh nghiệm */}
-                    <td role="cell" data-label="Kinh nghiệm">
+                    <td role="cell" data-label={uiI18n.t("admin:manageArtisanApplications.experience")}>
                       {application?.experienceYears != null
-                        ? `${application.experienceYears} năm`
-                        : "Chưa cập nhật"}
+                        ? uiI18n.t("admin:manageArtisanApplications.v1Years", { v1: application.experienceYears })
+                        : uiI18n.t("admin:manageArtisanApplications.notUpdated")}
                     </td>
 
                     {/* 4. Ngày gửi đơn */}
-                    <td role="cell" data-label="Ngày gửi đơn">{formatDate(application?.submittedAt)}</td>
+                    <td role="cell" data-label={uiI18n.t("admin:manageArtisanApplications.applicationDate")}>{formatDate(application?.submittedAt)}</td>
 
                     {/* 5. Trạng thái đơn */}
-                    <td role="cell" data-label="Trạng thái">
+                    <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.status")}>
                       <span
                         className={`manage-applications-badge ${
                           application?.status?.toLowerCase() ?? "unknown"
                         }`}
                       >
-                        {statusLabels[application?.status] || "Không xác định"}
+                        {statusLabels[application?.status] || uiI18n.t("admin:manageArtisanApplications.unknown")}
                       </span>
                     </td>
 
                     {/* 6. Xem hồ sơ */}
-                    <td role="cell" data-label="Thao tác" data-mobile-wide="true">
+                    <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.actions")} data-mobile-wide="true">
                       <button
                         type="button"
                         className="manage-applications-view"
@@ -513,7 +519,7 @@ export default function ManageArtisanApplications() {
                         onClick={() => handleOpenModal(user)}
                       >
                         <Eye size={16} />
-                        Xem hồ sơ
+                        {uiI18n.t("admin:manageArtisanApplications.viewApplication")}
                       </button>
                     </td>
                   </tr>
@@ -528,8 +534,8 @@ export default function ManageArtisanApplications() {
                     className="admin-table-empty manage-applications-empty"
                   >
                     {loading
-                      ? "Đang tải danh sách đơn đăng ký..."
-                      : "Không có đơn đăng ký nào"}
+                      ? tUI("admin:manageArtisanApplications.loadingApplications")
+                      : tUI("admin:manageArtisanApplications.noApplications")}
                   </td>
                 </tr>
               )}
@@ -565,15 +571,15 @@ export default function ManageArtisanApplications() {
             {/* A. HEADER */}
             <div className="manage-applications-modal-header">
               <div>
-                <h2 id="application-modal-title">Chi tiết hồ sơ đăng ký</h2>
+                <h2 id="application-modal-title">{tUI("admin:manageArtisanApplications.applicationDetails")}</h2>
 
-                <p>Thông tin đăng ký trở thành nghệ nhân</p>
+                <p>{tUI("admin:manageArtisanApplications.artisanApplicationInformation")}</p>
               </div>
 
               <button
                 type="button"
                 className="manage-applications-close"
-                aria-label="Đóng hồ sơ"
+                aria-label={tUI("admin:manageArtisanApplications.closeApplication")}
                 disabled={reviewing}
                 onClick={handleCloseModal}
               >
@@ -610,38 +616,38 @@ export default function ManageArtisanApplications() {
                   }`}
                 >
                   {statusLabels[selectedApplication?.status] ||
-                    "Không xác định"}
+                    tUI("admin:manageArtisanApplications.unknown")}
                 </span>
               </div>
 
               {/* 2. Thông tin tổng quan */}
               <div className="manage-applications-detail-grid">
                 <div>
-                  <span>Số điện thoại</span>
-                  <strong>{selectedUser.phone || "Chưa cập nhật"}</strong>
+                  <span>{tUI("admin:manageArtisanApplications.phoneNumber")}</span>
+                  <strong>{selectedUser.phone || tUI("admin:manageArtisanApplications.notUpdated")}</strong>
                 </div>
 
                 <div>
-                  <span>Vai trò hiện tại</span>
+                  <span>{tUI("admin:manageArtisanApplications.currentRole")}</span>
                   <strong>{selectedUser.role}</strong>
                 </div>
 
                 <div>
-                  <span>Trạng thái tài khoản</span>
+                  <span>{tUI("admin:dashboardSections.accountStatus")}</span>
                   <strong>{selectedUser.accountStatus}</strong>
                 </div>
 
                 <div>
-                  <span>Số năm kinh nghiệm</span>
+                  <span>{tUI("admin:manageArtisanApplications.yearsOfExperience")}</span>
                   <strong>
                     {selectedApplication?.experienceYears != null
-                      ? `${selectedApplication.experienceYears} năm`
-                      : "Chưa cập nhật"}
+                      ? tUI("admin:manageArtisanApplications.v1Years", { v1: selectedApplication.experienceYears })
+                      : tUI("admin:manageArtisanApplications.notUpdated")}
                   </strong>
                 </div>
 
                 <div>
-                  <span>Ngày gửi đơn</span>
+                  <span>{tUI("admin:manageArtisanApplications.applicationDate")}</span>
                   <strong>
                     {formatDate(selectedApplication?.submittedAt)}
                   </strong>
@@ -649,7 +655,7 @@ export default function ManageArtisanApplications() {
 
                 {!isPending && (
                   <div>
-                    <span>Ngày xét duyệt</span>
+                    <span>{tUI("admin:manageArtisanApplications.reviewDate")}</span>
                     <strong>
                       {formatDate(selectedApplication?.reviewedAt)}
                     </strong>
@@ -659,11 +665,11 @@ export default function ManageArtisanApplications() {
                 {selectedApplication?.status === "CHANGES_REQUESTED" &&
                   selectedApplication.correctionDeadline && (
                     <div>
-                      <span>Hạn bổ sung (2 ngày)</span>
+                      <span>{tUI("admin:manageArtisanApplications.supplementDeadline2Days")}</span>
                       <strong>
                         {new Date(
                           selectedApplication.correctionDeadline,
-                        ).toLocaleString("vi-VN")}
+                        ).toLocaleString(getLocale())}
                       </strong>
                     </div>
                   )}
@@ -671,17 +677,17 @@ export default function ManageArtisanApplications() {
 
               {/* 3. Giới thiệu bản thân */}
               <div className="manage-applications-section">
-                <h3>Giới thiệu bản thân</h3>
+                <h3>{tUI("admin:manageArtisanApplications.aboutYourself")}</h3>
 
                 <p>
                   {selectedApplication?.introduction ||
-                    "Chưa có thông tin giới thiệu."}
+                    tUI("admin:manageArtisanApplications.noIntroductionAvailable")}
                 </p>
               </div>
 
               {/* 4. Đường dẫn minh chứng */}
               <div className="manage-applications-section">
-                <h3>Đường dẫn minh chứng ({safeEvidenceUrls.length})</h3>
+                <h3>{tUI("admin:manageArtisanApplications.evidenceLinks")}{safeEvidenceUrls.length})</h3>
 
                 {safeEvidenceUrls.length > 0 ? (
                   <div className="manage-applications-evidence">
@@ -695,7 +701,7 @@ export default function ManageArtisanApplications() {
                         <LinkIcon size={18} />
 
                         <div>
-                          <strong>Minh chứng {index + 1}</strong>
+                          <strong>{uiI18n.t("admin:manageArtisanApplications.evidence")}{" "}{index + 1}</strong>
                           <span>{url}</span>
                         </div>
 
@@ -704,7 +710,7 @@ export default function ManageArtisanApplications() {
                     ))}
                   </div>
                 ) : (
-                  <p>Không có đường dẫn minh chứng hợp lệ.</p>
+                  <p>{tUI("admin:manageArtisanApplications.noValidEvidenceLinks")}</p>
                 )}
               </div>
 
@@ -718,7 +724,7 @@ export default function ManageArtisanApplications() {
               {/* 6. FORM XÉT DUYỆT */}
               {canReview && (
                 <div className="manage-applications-review">
-                  <h3>Kết quả xét duyệt</h3>
+                  <h3>{tUI("admin:manageArtisanApplications.reviewDecision")}</h3>
 
                   {/* Chọn quyết định */}
                   <div className="manage-applications-decisions">
@@ -735,7 +741,7 @@ export default function ManageArtisanApplications() {
                         disabled={reviewing || reviewConflict}
                         onChange={(e) => setDecision(e.target.value)}
                       />
-                      Phê duyệt hồ sơ
+                      {tUI("admin:manageArtisanApplications.approveApplication")}
                     </label>
 
                     <label
@@ -751,7 +757,7 @@ export default function ManageArtisanApplications() {
                         disabled={reviewing || reviewConflict}
                         onChange={(e) => setDecision(e.target.value)}
                       />
-                      Từ chối hồ sơ
+                      {tUI("admin:manageArtisanApplications.rejectApplication")}
                     </label>
 
                     <label
@@ -765,7 +771,7 @@ export default function ManageArtisanApplications() {
                         disabled={reviewing || reviewConflict}
                         onChange={(e) => setDecision(e.target.value)}
                       />
-                      Yêu cầu bổ sung (2 ngày)
+                      {tUI("admin:manageArtisanApplications.requestAdditionalInformation2Days")}
                     </label>
                   </div>
 
@@ -781,12 +787,12 @@ export default function ManageArtisanApplications() {
                       {["REJECTED", "REQUEST_CHANGES"].includes(decision) ? (
                         <>
                           {decision === "REJECTED"
-                            ? "Lý do từ chối"
-                            : "Nội dung cần bổ sung"}{" "}
+                            ? tUI("admin:manageArtisanApplications.reasonForRejection")
+                            : tUI("admin:manageArtisanApplications.additionalInformationRequired")}{" "}
                           <b>*</b>
                         </>
                       ) : (
-                        "Ghi chú xét duyệt (không bắt buộc)"
+                        tUI("admin:manageArtisanApplications.reviewNotesOptional")
                       )}
                     </label>
 
@@ -797,10 +803,10 @@ export default function ManageArtisanApplications() {
                       disabled={reviewing || reviewConflict}
                       placeholder={
                         decision === "REJECTED"
-                          ? "Nhập lý do từ chối hồ sơ..."
+                          ? tUI("admin:manageArtisanApplications.enterARejectionReason")
                           : decision === "REQUEST_CHANGES"
-                            ? "Nêu rõ thông tin cần bổ sung..."
-                            : "Nhập ghi chú xét duyệt nếu cần..."
+                            ? tUI("admin:manageArtisanApplications.specifyTheAdditionalInformationNeeded")
+                            : tUI("admin:manageArtisanApplications.enterReviewNotesIfNeeded")
                       }
                       aria-invalid={Boolean(reviewNoteError)}
                       aria-describedby={
@@ -818,17 +824,17 @@ export default function ManageArtisanApplications() {
                       </p>
                     )}
 
-                    <small>{reviewNote.trim().length}/500 ký tự</small>
+                    <small>{reviewNote.trim().length}{tUI("common:limits.chars", { max: 500 })}</small>
                   </div>
 
                   {/* Giải thích kết quả xét duyệt */}
                   {decision && (
                     <p className="manage-applications-review-hint">
                       {decision === "APPROVED"
-                        ? "Tài khoản sẽ được cấp quyền ARTISAN sau khi phê duyệt."
+                        ? tUI("admin:manageArtisanApplications.theAccountWillReceiveArtisanAccessOnceApproved")
                         : decision === "REQUEST_CHANGES"
-                          ? "Người đăng ký có 2 ngày để bổ sung; quá hạn đơn sẽ tự động bị từ chối."
-                          : "Người dùng có thể gửi đơn mới sau khi bị từ chối."}
+                          ? tUI("admin:manageArtisanApplications.theApplicantHas2DaysToRespondOverdueApplicationsWill")
+                          : tUI("admin:manageArtisanApplications.theUserMaySubmitANewApplicationAfterRejection")}
                     </p>
                   )}
                 </div>
@@ -843,13 +849,13 @@ export default function ManageArtisanApplications() {
                 <div
                   className={`manage-applications-review-result ${selectedApplication.status.toLowerCase()}`}
                 >
-                  <h3>Kết quả xét duyệt</h3>
+                  <h3>{tUI("admin:manageArtisanApplications.reviewDecision")}</h3>
 
                   <strong>{statusLabels[selectedApplication.status]}</strong>
 
                   <p>
                     {selectedApplication.reviewNote ||
-                      "Không có ghi chú xét duyệt."}
+                      tUI("admin:manageArtisanApplications.noReviewNotes")}
                   </p>
                 </div>
               )}
@@ -870,7 +876,7 @@ export default function ManageArtisanApplications() {
                 disabled={reviewing}
                 onClick={handleCloseModal}
               >
-                {canReview && !reviewConflict ? "Hủy" : "Đóng"}
+                {canReview && !reviewConflict ? tUI("common:cancel") : tUI("admin:manageArtisanApplications.close")}
               </button>
 
               {canReview && (
@@ -882,14 +888,14 @@ export default function ManageArtisanApplications() {
                   disabled={reviewing || reviewConflict}
                 >
                   {reviewing
-                    ? "Đang xử lý..."
+                    ? tUI("admin:manageArtisanApplications.processing")
                     : decision === "APPROVED"
-                      ? "Xác nhận phê duyệt"
+                      ? tUI("admin:manageArtisanApplications.confirmApproval")
                       : decision === "REQUEST_CHANGES"
-                        ? "Gửi yêu cầu bổ sung"
+                        ? tUI("admin:manageArtisanApplications.sendRequestForAdditionalInformation")
                         : decision === "REJECTED"
-                          ? "Xác nhận từ chối"
-                          : "Xác nhận xét duyệt"}
+                          ? tUI("admin:manageArtisanApplications.confirmRejection")
+                          : tUI("admin:manageArtisanApplications.confirmReview")}
                 </button>
               )}
             </div>

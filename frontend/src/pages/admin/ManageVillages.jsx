@@ -1,3 +1,8 @@
+import TranslationFields from "../../components/heritage/TranslationFields";
+import { translationFormData, prepareTranslationForm } from "../../i18n/heritageData";
+import { apiErrorInfo, translateApiError, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import RichTextEditor from "../../components/richtext/RichTextEditor";
 import { richTextError } from "../../components/richtext/richText";
 import useDebounce from "../../hooks/useDebounce";
@@ -36,6 +41,8 @@ const emptyVillage = {
 };
 
 export default function ManageVillages() {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const { showToast } = useToast();
   const [stats, setStats] = useState(null);
   const [statsError, setStatsError] = useState(false);
@@ -81,7 +88,7 @@ export default function ManageVillages() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [pageSizeInput, setPageSizeInput] = useState("10");
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
 
   // Dữ liệu địa giới cho bộ lọc bảng
   const [filterProvinces, setFilterProvinces] = useState([]);
@@ -143,7 +150,7 @@ export default function ManageVillages() {
         if (!controller.signal.aborted) setVillages(Array.isArray(data) ? data : []);
       } catch (err) {
         if (controller.signal.aborted) return;
-        setError(err.response?.data?.message || "Không tải được danh sách. Hãy kiểm tra backend.");
+        setError(apiErrorInfo(err, "", "admin:manageVillages.unableToLoadTheListCheckTheBackend"));
         setVillages([]);
       } finally {
         if (!controller.signal.aborted) {
@@ -292,7 +299,7 @@ export default function ManageVillages() {
       const result = await userService.uploadFile(file);
       setForm((current) => ({ ...current, mainImage: result.url }));
     } catch (err) {
-      setError(err.response?.data?.message || "Tải ảnh lên thất bại.");
+      setError(apiErrorInfo(err, "", "admin:manageVillages.imageUploadFailed"));
     }
   };
 
@@ -301,14 +308,16 @@ export default function ManageVillages() {
     if (saveBusyRef.current) return;
     const validation = richTextError(form, ["description", "history"], ["description"]);
     if (validation) { setError(validation); return; }
+    const payload = prepareTranslationForm("Village", form, tUI);
+    if (!payload) return;
     saveBusyRef.current = true;
     setSaveBusy(true);
     setError("");
     const isCreating = !editingId;
     try {
-      if (editingId) await villageService.update(editingId, form);
-      else await villageService.create(form);
-      showToast({ title: editingId ? "Cập nhật làng nghề thành công" : "Thêm làng nghề thành công" });
+      if (editingId) await villageService.update(editingId, payload);
+      else await villageService.create(payload);
+      showToast({ title: editingId ? uiI18n.t("admin:manageVillages.craftVillageUpdatedSuccessfully") : uiI18n.t("admin:manageVillages.craftVillageAddedSuccessfully") });
       if (isCreateRoute) exitCreate(finishForm);
       else {
         resetForm();
@@ -317,7 +326,7 @@ export default function ManageVillages() {
       setRefreshKey(key => key + 1);
       await loadStats();
     } catch (err) {
-      setError(err.response?.data?.message || "Lưu làng nghề thất bại.");
+      setError(apiErrorInfo(err, "", "admin:manageVillages.unableToSaveCraftVillage"));
     } finally {
       saveBusyRef.current = false;
       setSaveBusy(false);
@@ -328,6 +337,7 @@ export default function ManageVillages() {
     setEditingId(village._id);
 
     setForm({
+      ...translationFormData("Village", village),
       name: village.name || "",
       slug: village.slug || "",
       regionId: village.regionId?._id || village.regionId || "",
@@ -349,23 +359,23 @@ export default function ManageVillages() {
   const handleToggleStatus = async (village) => {
     try {
       await villageService.setPublished(village._id, !village.isPublished);
-      showToast({ title: village.isPublished ? "Đã ẩn làng nghề" : "Đã công khai làng nghề" });
+      showToast({ title: village.isPublished ? uiI18n.t("admin:manageVillages.craftVillageHidden") : uiI18n.t("admin:manageVillages.craftVillagePublished") });
       setRefreshKey(key => key + 1);
       await loadStats();
     } catch (err) {
-      showToast({ type: "warning", title: err.response?.data?.message || "Không đổi được trạng thái công khai." });
+      showToast({ type: "warning", title: translateApiError(err, "", "admin:manageVillages.unableToChangePublicationStatus") });
     }
   };
 
   const handleDelete = async (village) => {
-    if (!window.confirm(`Ẩn/xóa mềm làng nghề “${village.name}”?`)) return;
+    if (!window.confirm(uiI18n.t("admin:manageVillages.hideSoftDeleteCraftVillageV1", { v1: village.name }))) return;
     try {
       await villageService.remove(village._id);
-      showToast({ title: "Đã xóa làng nghề" });
+      showToast({ title: uiI18n.t("admin:manageVillages.craftVillageDeleted") });
       setRefreshKey(key => key + 1);
       await loadStats();
     } catch (err) {
-      showToast({ type: "warning", title: err.response?.data?.message || "Xóa làng nghề thất bại." });
+      showToast({ type: "warning", title: translateApiError(err, "", "admin:manageVillages.unableToDeleteCraftVillage") });
     }
   };
 
@@ -389,12 +399,12 @@ export default function ManageVillages() {
         }}
       >
         <h2 id="village-form-title" style={{ margin: 0 }}>
-          {editingId ? "Cập nhật làng nghề" : "Thêm mới làng nghề"}
+          {editingId ? tUI("admin:manageVillages.updateCraftVillage") : tUI("admin:manageVillages.addNewCraftVillage")}
         </h2>
         <button
           type="button"
           className="btn-icon"
-          aria-label="Đóng biểu mẫu"
+          aria-label={tUI("admin:manageCraftDirectories.closeForm")}
           disabled={saveBusy}
           onClick={closeForm}
         >
@@ -415,7 +425,7 @@ export default function ManageVillages() {
           <span
             style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
           >
-            Tên làng nghề{" "}
+            {tUI("admin:manageVillages.craftVillageName")}{" "}
             <span aria-hidden="true" style={{ color: "var(--cr-danger-c62828)" }}>
               *
             </span>
@@ -423,7 +433,7 @@ export default function ManageVillages() {
           <input
             required
             maxLength={160}
-            placeholder="Nhập tên làng nghề"
+            placeholder={tUI("admin:manageVillages.enterCraftVillageName")}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
@@ -432,7 +442,7 @@ export default function ManageVillages() {
           Slug
           <input
             maxLength={200}
-            placeholder="Tự tạo nếu để trống"
+            placeholder={tUI("admin:manageVillages.generatedIfBlank")}
             value={form.slug}
             onChange={(e) => setForm({ ...form, slug: e.target.value })}
           />
@@ -441,7 +451,7 @@ export default function ManageVillages() {
           <span
             style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
           >
-            Vùng miền{" "}
+            {tUI("admin:dashboardSections.regions")}{" "}
             <span aria-hidden="true" style={{ color: "var(--cr-danger-c62828)" }}>
               *
             </span>
@@ -458,7 +468,7 @@ export default function ManageVillages() {
               })
             }
           >
-            <option value="">Chọn vùng miền</option>
+            <option value="">{tUI("admin:manageVillages.selectRegion")}</option>
             {regions.map((region) => (
               <option key={region._id} value={region._id}>
                 {region.name}
@@ -470,7 +480,7 @@ export default function ManageVillages() {
           <span
             style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
           >
-            Tỉnh / Thành phố{" "}
+            {tUI("admin:manageVillages.provinceCity")}{" "}
             <span aria-hidden="true" style={{ color: "var(--cr-danger-c62828)" }}>
               *
             </span>
@@ -485,14 +495,14 @@ export default function ManageVillages() {
           >
             <option value="">
               {!form.regionId
-                ? "Chọn vùng miền trước"
+                ? tUI("admin:manageVillages.selectARegionFirst")
                 : loadingFormProvinces
-                  ? "Đang tải tỉnh/thành..."
-                  : "Chọn tỉnh/thành phố"}
+                  ? tUI("admin:manageVillages.loadingProvincesCities")
+                  : tUI("admin:manageVillages.selectProvinceCity")}
             </option>
             {hasLegacyProvince && (
               <option value={form.province}>
-                {form.province} (dữ liệu cũ)
+                {form.province}{" "}{tUI("admin:manageVillages.legacyData")}
               </option>
             )}
             {formProvinces.map((p) => (
@@ -503,7 +513,7 @@ export default function ManageVillages() {
           </select>
         </label>
         <label style={fieldLabelStyle}>
-          Xã / Phường
+          {tUI("admin:manageVillages.communeWard")}
           <select
             value={form.commune}
             disabled={!form.province || loadingFormWards}
@@ -511,13 +521,13 @@ export default function ManageVillages() {
           >
             <option value="">
               {!form.province
-                ? "Chọn tỉnh/thành phố trước"
+                ? tUI("admin:manageVillages.selectAProvinceCityFirst")
                 : loadingFormWards
-                  ? "Đang tải xã/phường..."
-                  : "Chọn xã/phường"}
+                  ? tUI("admin:manageVillages.loadingCommunesWards")
+                  : tUI("admin:manageVillages.selectCommuneWard")}
             </option>
             {hasLegacyCommune && (
-              <option value={form.commune}>{form.commune} (dữ liệu cũ)</option>
+              <option value={form.commune}>{form.commune}{" "}{tUI("admin:manageVillages.legacyData")}</option>
             )}
             {formWards.map((w) => (
               <option key={w.code ?? w.name} value={w.name}>
@@ -527,9 +537,9 @@ export default function ManageVillages() {
           </select>
         </label>
         <label style={fieldLabelStyle}>
-          Địa chỉ cụ thể
+          {tUI("admin:manageVillages.streetAddress")}
           <input
-            placeholder="Nhập địa chỉ cụ thể"
+            placeholder={tUI("admin:manageVillages.enterStreetAddress")}
             value={form.address}
             onChange={(e) => setForm({ ...form, address: e.target.value })}
           />
@@ -538,16 +548,16 @@ export default function ManageVillages() {
 
       <div style={{ ...fieldLabelStyle, marginTop: 14 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-          Mô tả tổng quan làng nghề{" "}
+          {tUI("admin:manageVillages.villageOverview")}{" "}
           <span aria-hidden="true" style={{ color: "var(--cr-danger-c62828)" }}>
             *
           </span>
         </span>
-        <RichTextEditor label="Mô tả" value={form.description} disabled={saveBusy} onChange={html => setForm(prev => ({ ...prev, description: html }))} />
+        <RichTextEditor label={tUI("admin:manageContributions.description")} value={form.description} disabled={saveBusy} onChange={html => setForm(prev => ({ ...prev, description: html }))} />
       </div>
       <div style={{ ...fieldLabelStyle, marginTop: 14 }}>
-        Lịch sử hình thành
-        <RichTextEditor label="Lịch sử hình thành" value={form.history} disabled={saveBusy} onChange={html => setForm(prev => ({ ...prev, history: html }))} />
+        {tUI("admin:manageVillages.originsAndHistory")}
+        <RichTextEditor label={tUI("admin:manageVillages.originsAndHistory")} value={form.history} disabled={saveBusy} onChange={html => setForm(prev => ({ ...prev, history: html }))} />
       </div>
 
       <div
@@ -559,9 +569,9 @@ export default function ManageVillages() {
         }}
       >
         <label style={{ ...fieldLabelStyle, flex: 1, minWidth: 0 }}>
-          URL ảnh đại diện
+          {tUI("admin:manageVillages.coverImageUrl")}
           <input
-            placeholder="Dán URL ảnh hoặc tải ảnh lên"
+            placeholder={tUI("admin:manageVillages.pasteAnImageUrlOrUploadAnImage")}
             value={form.mainImage}
             onChange={(e) => setForm({ ...form, mainImage: e.target.value })}
           />
@@ -570,11 +580,11 @@ export default function ManageVillages() {
           className="btn-outline"
           style={{ cursor: "pointer", whiteSpace: "nowrap", minHeight: 44 }}
         >
-          <Upload size={15} /> Tải ảnh
+          <Upload size={15} />{" "}{tUI("admin:manageVillages.uploadImage")}
           <input
             type="file"
             accept="image/*"
-            aria-label="Chọn ảnh từ máy tính"
+            aria-label={tUI("admin:manageVillages.chooseImageFromComputer")}
             onChange={handleUpload}
             style={{ display: "none" }}
           />
@@ -618,7 +628,7 @@ export default function ManageVillages() {
               }}
           />
 
-          Công khai làng nghề
+          {tUI("admin:manageVillages.publishCraftVillage")}
         </label>
 
         <p
@@ -630,10 +640,11 @@ export default function ManageVillages() {
             }}
         >
           {form.isPublished
-              ? "Làng nghề sẽ được hiển thị cho người dùng sau khi lưu."
-              : "Làng nghề chỉ hiển thị trong trang quản trị."}
+              ? tUI("admin:manageVillages.theVillageWillBeVisibleToUsersAfterSaving")
+              : tUI("admin:manageVillages.theVillageIsOnlyVisibleInTheAdminPortal")}
         </p>
       </div>
+      <TranslationFields kind="Village" form={form} setForm={setForm} disabled={saveBusy}/>
       {error && (
         <div role="alert" className="alert-error" style={{ marginTop: 14 }}>
           {error}
@@ -648,10 +659,10 @@ export default function ManageVillages() {
         }}
       >
         <button type="button" className="btn-outline" disabled={saveBusy} onClick={closeForm}>
-          Hủy
+          {tUI("common:cancel")}
         </button>
         <button type="submit" className="btn-primary" disabled={saveBusy}>
-          {saveBusy ? "Đang lưu..." : editingId ? "Lưu cập nhật" : "Tạo mới"}
+          {saveBusy ? tUI("admin:manageCraftDirectories.saving") : editingId ? tUI("admin:manageArtifacts.saveUpdates") : tUI("admin:manageVillages.create")}
         </button>
       </div>
     </form>
@@ -664,28 +675,28 @@ export default function ManageVillages() {
     <div className="admin-page admin-heritage-page">
       <div className="admin-page-heading">
         <div>
-          <h1>Quản lý Làng nghề Truyền thống</h1>
+          <h1>{tUI("admin:manageVillages.manageTraditionalCraftVillages")}</h1>
           <p>
-            Tìm kiếm và lọc làng nghề theo vùng, tỉnh và trạng thái.
+            {tUI("admin:manageVillages.searchAndFilterVillagesByRegionProvinceAndStatus")}
           </p>
         </div>
         <button type="button" className="btn-primary" onClick={openCreateForm}>
-          <Plus size={17} /> Thêm làng nghề
+          <Plus size={17} />{" "}{tUI("admin:manageVillages.addCraftVillage")}
         </button>
       </div>
 
       <div className="admin-stat-grid">
-        <AdminStatCard label="Tổng số làng nghề" value={stats?.total} icon={MapPin} selected={statusFilter === ""} onClick={() => { setStatusFilter(""); setCurrentPage(1); }} />
-        <AdminStatCard label="Đang công khai" value={stats?.published} icon={Eye} tone="success" selected={statusFilter === "true"} onClick={() => { setStatusFilter("true"); setCurrentPage(1); }} />
-        <AdminStatCard label="Chưa công khai" value={stats?.hidden} icon={EyeOff} tone="neutral" selected={statusFilter === "false"} onClick={() => { setStatusFilter("false"); setCurrentPage(1); }} />
+        <AdminStatCard label={tUI("admin:manageVillages.totalCraftVillages")} value={stats?.total} icon={MapPin} selected={statusFilter === ""} onClick={() => { setStatusFilter(""); setCurrentPage(1); }} />
+        <AdminStatCard label={tUI("admin:manageArtifacts.published_f9887")} value={stats?.published} icon={Eye} tone="success" selected={statusFilter === "true"} onClick={() => { setStatusFilter("true"); setCurrentPage(1); }} />
+        <AdminStatCard label={tUI("admin:manageArtifacts.unpublished")} value={stats?.hidden} icon={EyeOff} tone="neutral" selected={statusFilter === "false"} onClick={() => { setStatusFilter("false"); setCurrentPage(1); }} />
       </div>
-      {statsError && <p className="admin-filter-meta" role="status">Không tải được thống kê. <button type="button" className="btn-outline" onClick={loadStats}>Thử lại</button></p>}
+      {statsError && <p className="admin-filter-meta" role="status">{tUI("admin:manageRegions.unableToLoadStatistics")}{" "}<button type="button" className="btn-outline" onClick={loadStats}>{tUI("common:retry")}</button></p>}
       <div className="admin-filter-card admin-heritage-filters admin-village-filters">
         <label className="admin-search">
           <Search size={17} color="var(--text-muted)" />
           <input
-            aria-label="Tìm làng nghề"
-            placeholder="Tìm tên hoặc mô tả..."
+            aria-label={tUI("admin:manageVillages.findCraftVillages")}
+            placeholder={tUI("admin:manageVillages.searchNameOrDescription")}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -695,7 +706,7 @@ export default function ManageVillages() {
           />
         </label>
         <select
-          aria-label="Lọc vùng miền"
+          aria-label={tUI("admin:manageVillages.filterRegions")}
           value={regionFilter}
           onChange={(event) => {
             setRegionFilter(event.target.value);
@@ -704,7 +715,7 @@ export default function ManageVillages() {
             setCurrentPage(1);
           }}
         >
-          <option value="">Tất cả vùng miền</option>
+          <option value="">{tUI("admin:manageVillages.allRegions")}</option>
           {regions.map((region) => (
             <option key={region._id} value={region._id}>
               {region.name}
@@ -712,7 +723,7 @@ export default function ManageVillages() {
           ))}
         </select>
         <select
-          aria-label="Lọc tỉnh thành"
+          aria-label={tUI("admin:manageVillages.filterProvincesCities")}
           value={provinceFilter}
           disabled={!regionFilter}
           onChange={(event) => {
@@ -722,7 +733,7 @@ export default function ManageVillages() {
           }}
         >
           <option value="">
-            {regionFilter ? "Tất cả tỉnh/thành" : "Chọn vùng trước"}
+            {regionFilter ? tUI("admin:manageVillages.allProvincesCities") : tUI("admin:manageVillages.selectARegionFirst_5e3f6")}
           </option>
           {filterProvinces.map((p) => (
             <option key={p.code ?? p.name} value={p.name}>
@@ -731,7 +742,7 @@ export default function ManageVillages() {
           ))}
         </select>
         <select
-          aria-label="Lọc xã phường"
+          aria-label={tUI("admin:manageVillages.filterCommunesWards")}
           value={communeFilter}
           disabled={!provinceFilter}
           onChange={(event) => {
@@ -740,7 +751,7 @@ export default function ManageVillages() {
           }}
         >
           <option value="">
-            {provinceFilter ? "Tất cả xã/phường" : "Chọn tỉnh trước"}
+            {provinceFilter ? tUI("admin:manageVillages.allCommunesWards") : tUI("admin:manageVillages.selectAProvinceFirst")}
           </option>
           {filterWards.map((w) => (
             <option key={w.code ?? w.name} value={w.name}>
@@ -749,16 +760,16 @@ export default function ManageVillages() {
           ))}
         </select>
         <select
-          aria-label="Lọc trạng thái"
+          aria-label={tUI("admin:manageCraftDirectories.filterStatus")}
           value={statusFilter}
           onChange={(event) => {
             setStatusFilter(event.target.value);
             setCurrentPage(1);
           }}
         >
-          <option value="">Mọi trạng thái</option>
-          <option value="true">Đang công khai</option>
-          <option value="false">Đang ẩn</option>
+          <option value="">{tUI("admin:manageVillages.allStatuses")}</option>
+          <option value="true">{tUI("admin:manageArtifacts.published_f9887")}</option>
+          <option value="false">{tUI("admin:manageCrafts.hidden")}</option>
         </select>
       </div>
 
@@ -813,8 +824,8 @@ export default function ManageVillages() {
       >
         <span>
           {loading
-            ? "Đang cập nhật..."
-            : `Tìm thấy ${villages.length} làng nghề`}
+            ? tUI("admin:manageCrafts.updating")
+            : tUI("admin:manageVillages.craftVillagesFoundV1", { v1: villages.length })}
         </span>
         <button
           type="button"
@@ -828,7 +839,7 @@ export default function ManageVillages() {
             setCurrentPage(1);
           }}
         >
-          <RotateCcw size={14} /> Xóa bộ lọc
+          <RotateCcw size={14} />{" "}{tUI("admin:manageVillages.clearFilters")}
         </button>
       </div>
       <div className="admin-table-wrapper admin-heritage-table-wrapper">
@@ -837,12 +848,12 @@ export default function ManageVillages() {
           <thead role="rowgroup">
             <tr role="row"
             >
-              <th role="columnheader" scope="col">Ảnh</th>
-              <th role="columnheader" scope="col">Tên làng nghề</th>
-              <th role="columnheader" scope="col">Tỉnh/Thành - Xã/Phường</th>
-              <th role="columnheader" scope="col">Vùng miền</th>
-              <th role="columnheader" scope="col">Trạng thái</th>
-              <th role="columnheader" scope="col">Thao tác</th>
+              <th role="columnheader" scope="col">{tUI("admin:manageCrafts.images")}</th>
+              <th role="columnheader" scope="col">{tUI("admin:manageVillages.craftVillageName")}</th>
+              <th role="columnheader" scope="col">{tUI("admin:manageVillages.provinceCityCommuneWard")}</th>
+              <th role="columnheader" scope="col">{tUI("admin:dashboardSections.regions")}</th>
+              <th role="columnheader" scope="col">{tUI("admin:manageArtifacts.status")}</th>
+              <th role="columnheader" scope="col">{tUI("admin:manageArtifacts.actions")}</th>
             </tr>
           </thead>
           <tbody role="rowgroup">
@@ -850,7 +861,7 @@ export default function ManageVillages() {
               <tr role="row"
                 key={village._id}
               >
-                <td role="cell" data-label="Ảnh">
+                <td role="cell" data-label={uiI18n.t("admin:manageCrafts.images")}>
                   {village.mainImage ? (
                     <img
                       src={village.thumbnail}
@@ -868,35 +879,35 @@ export default function ManageVillages() {
                     "—"
                   )}
                 </td>
-                <td role="cell" data-label="Tên làng nghề" style={{ fontWeight: 600 }}>
+                <td role="cell" data-label={uiI18n.t("admin:manageVillages.craftVillageName")} style={{ fontWeight: 600 }}>
                   {village.name}
                 </td>
-                <td role="cell" data-label="Tỉnh/Thành - Xã/Phường">
+                <td role="cell" data-label={uiI18n.t("admin:manageVillages.provinceCityCommuneWard")}>
                   {[village.province, village.commune]
                     .filter(Boolean)
                     .join(" — ") || "—"}
                 </td>
-                <td role="cell" data-label="Vùng miền">
+                <td role="cell" data-label={uiI18n.t("admin:dashboardSections.regions")}>
                   {village.regionId?.name || "—"}
                 </td>
-                <td role="cell" data-label="Trạng thái">
-                  <span className={`admin-publication-badge ${village.isPublished ? "is-published" : ""}` }>{village.isPublished ? "Đang công khai" : "Đang ẩn"}</span>
+                <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.status")}>
+                  <span className={`admin-publication-badge ${village.isPublished ? "is-published" : ""}` }>{village.isPublished ? uiI18n.t("admin:manageArtifacts.published_f9887") : uiI18n.t("admin:manageCrafts.hidden")}</span>
                 </td>
-                <td role="cell" data-label="Thao tác" data-mobile-wide="true">
+                <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.actions")} data-mobile-wide="true">
                   <div style={{ display: "flex", gap: 8 }}>
                     <button
                       type="button"
                       className="btn-outline"
                       onClick={() => handleEdit(village)}
                     >
-                      <Pencil size={14} /> Sửa
+                      <Pencil size={14} />{" "}{uiI18n.t("admin:manageArtifacts.edit")}
                     </button>
                     <button
                       type="button"
                       className="btn-outline"
                       onClick={() => handleToggleStatus(village)}
                     >
-                      {village.isPublished ? "Ẩn" : "Công khai"}
+                      {village.isPublished ? uiI18n.t("admin:manageArtifacts.hide") : uiI18n.t("admin:manageArtifacts.published_cde25")}
                     </button>
                     <button
                       type="button"
@@ -904,7 +915,7 @@ export default function ManageVillages() {
                       style={{ color: "var(--cr-danger-c62828)", borderColor: "var(--cr-danger-border-f5c2c7)" }}
                       onClick={() => handleDelete(village)}
                     >
-                      <Trash2 size={14} /> Xóa
+                      <Trash2 size={14} />{" "}{uiI18n.t("common:delete")}
                     </button>
                   </div>
                 </td>
@@ -920,19 +931,19 @@ export default function ManageVillages() {
               color: "var(--text-muted)",
             }}
           >
-            Không tìm thấy làng nghề phù hợp với bộ lọc.
+            {tUI("admin:manageVillages.noCraftVillagesMatchTheFilters")}
           </p>
         )}
       </div>
       {villages.length > 0 && (
         <div className="admin-pagination admin-heritage-pagination">
           <span style={{ color: "var(--text-muted)", fontSize: ".9rem" }}>
-            Hiển thị{" "}
+            {tUI("admin:manageRegions.showing")}{" "}
             <strong style={{ color: "var(--text-dark)" }}>
               {(currentPage - 1) * pageSize + 1}–
               {Math.min(currentPage * pageSize, villages.length)}
             </strong>{" "}
-            / {villages.length} làng nghề
+            / {villages.length}{" "}{tUI("common:items.village")}
           </span>
           <label
             style={{
@@ -947,7 +958,7 @@ export default function ManageVillages() {
               fontSize: ".88rem",
             }}
           >
-            Số mục mỗi trang
+            {tUI("common:pagination.size")}
             <input
               type="number"
               min="1"
@@ -955,7 +966,7 @@ export default function ManageVillages() {
               value={pageSizeInput}
               onChange={(event) => handlePageSizeChange(event.target.value)}
               onBlur={normalizePageSizeInput}
-              aria-label="Số làng nghề mỗi trang"
+              aria-label={tUI("admin:manageVillages.craftVillagesPerPage")}
               style={{
                 width: 68,
                 height: 34,
@@ -984,7 +995,7 @@ export default function ManageVillages() {
                 opacity: currentPage <= 1 ? 0.5 : 1,
               }}
             >
-              Trước
+              {tUI("common:pagination.previous")}
             </button>
             <span
               style={{
@@ -995,7 +1006,7 @@ export default function ManageVillages() {
                 fontWeight: 600,
               }}
             >
-              Trang {currentPage} / {totalPages}
+              {tUI("admin:manageRegions.page")}{" "}{currentPage} / {totalPages}
             </span>
             <button
               type="button"
@@ -1013,7 +1024,7 @@ export default function ManageVillages() {
                 opacity: currentPage >= totalPages ? 0.5 : 1,
               }}
             >
-              Sau
+              {tUI("common:pagination.next")}
             </button>
           </div>
         </div>

@@ -1,3 +1,6 @@
+import { apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, Eye, Pencil, RefreshCw, Users, UserCheck, Clock3, MessageSquareMore, CircleCheck, CircleX, ShieldBan, X, UserRound } from "lucide-react";
@@ -6,21 +9,23 @@ import { useToast } from "../../contexts/ToastContext";
 import { getAdminArtisanProfiles, reviewAdminArtisanProfile, updateAdminArtisanProfile } from "../../services/artisanService";
 import Pagination from "../../components/Pagination";
 import { ProfileStatus, ProfileContent, ProfileForm } from "../../components/artisanProfile/ProfileParts";
-import { STATUS_LABELS, toForm, toPayload, validateForm, formatDate, hasActiveRevision, errorMessage } from "../../components/artisanProfile/profileUtils";
+import { getStatusLabel, toForm, toPayload, validateForm, formatDate, hasActiveRevision, errorMessage } from "../../components/artisanProfile/profileUtils";
 import "./ManageArtisans.css";
 
-const cards = [
-  { key: "ALL", count: "total", label: "Tổng hồ sơ", icon: Users, tone: "" },
-  { key: "PENDING", label: "Chờ duyệt", icon: Clock3, tone: "warning" },
-  { key: "DRAFT", label: "Chưa gửi hồ sơ", icon: Pencil, tone: "neutral" },
-  { key: "CHANGES_REQUESTED", label: "Chờ bổ sung", icon: MessageSquareMore, tone: "changes" },
-  { key: "VERIFIED", label: "Đã xác minh", icon: UserCheck, tone: "success" },
-  { key: "REJECTED", label: "Đã từ chối", icon: CircleX, tone: "danger" },
-  { key: "SUSPENDED", label: "Đã thu hồi quyền", icon: ShieldBan, tone: "danger" },
+const cards = () => [
+  { key: "ALL", count: "total", label: uiI18n.t("admin:manageArtisans.totalProfiles"), icon: Users, tone: "" },
+  { key: "PENDING", label: uiI18n.t("admin:manageArtisans.pendingReview"), icon: Clock3, tone: "warning" },
+  { key: "DRAFT", label: uiI18n.t("admin:manageArtisans.notSubmitted"), icon: Pencil, tone: "neutral" },
+  { key: "CHANGES_REQUESTED", label: uiI18n.t("admin:manageArtisans.awaitingAdditionalInformation"), icon: MessageSquareMore, tone: "changes" },
+  { key: "VERIFIED", label: uiI18n.t("admin:manageArtisans.verified"), icon: UserCheck, tone: "success" },
+  { key: "REJECTED", label: uiI18n.t("admin:manageArtisans.rejected"), icon: CircleX, tone: "danger" },
+  { key: "SUSPENDED", label: uiI18n.t("admin:manageArtisans.accessRevoked"), icon: ShieldBan, tone: "danger" },
 ];
 const normalize = profile => ({ ...profile, displayStatus: hasActiveRevision(profile) ? profile.pendingChanges.status : profile.verificationStatus, reviewData: hasActiveRevision(profile) ? profile.pendingChanges : profile });
 
 export default function ManageArtisans() {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const { showToast } = useToast();
   const [profiles, setProfiles] = useState([]);
   const [status, setStatus] = useState("PENDING");
@@ -29,14 +34,14 @@ export default function ManageArtisans() {
   const [statistics, setStatistics] = useState({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
   const [selected, setSelected] = useState(null);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(() => toForm());
   const [errors, setErrors] = useState({});
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState("");
-  const [actionError, setActionError] = useState("");
+  const [actionError, setActionError] = useApiErrorState("");
   const [confirm, setConfirm] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const busyRef = useRef(false);
@@ -62,7 +67,7 @@ export default function ManageArtisans() {
         setProfiles(result.profiles || []);
         setStatistics(result.statistics || {});
       } catch (err) {
-        if (!controller.signal.aborted) setError(errorMessage(err, "Không tải được hồ sơ nghệ nhân."));
+        if (!controller.signal.aborted) setError(apiErrorInfo(err, "", "admin:manageArtisans.unableToLoadArtisanProfiles"));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -90,7 +95,7 @@ export default function ManageArtisans() {
   const beginEdit = () => { setForm(toForm(reviewData)); setEditing(true); setErrors({}); setActionError(""); setConfirm(""); };
   const prepareReview = decision => {
     if (!canReview || busyRef.current) return;
-    if (decision === "REQUEST_CHANGES" && !note.trim()) { setNoteError("Vui lòng ghi rõ nội dung cần bổ sung."); return; }
+    if (decision === "REQUEST_CHANGES" && !note.trim()) { setNoteError(uiI18n.t("admin:manageArtisans.specifyTheAdditionalInformationRequired")); return; }
     setNoteError(""); setActionError(""); setConfirm(decision);
   };
   const handleReview = async () => {
@@ -99,11 +104,11 @@ export default function ManageArtisans() {
     busyRef.current = true; setBusy(true); setActionError("");
     try {
       await reviewAdminArtisanProfile(selected.userId._id, decision, note.trim(), selected.updatedAt);
-      showToast({ title: decision === "APPROVED" ? "Duyệt hồ sơ thành công" : "Đã yêu cầu bổ sung", description: decision === "APPROVED" ? "Đã xác minh nội dung hồ sơ." : "Nghệ nhân có 48 giờ để bổ sung thông tin." });
+      showToast({ title: decision === "APPROVED" ? uiI18n.t("admin:manageArtisans.profileApprovedSuccessfully") : uiI18n.t("admin:manageArtisanApplications.additionalInformationRequested"), description: decision === "APPROVED" ? uiI18n.t("admin:manageArtisans.profileContentVerified") : uiI18n.t("admin:manageArtisans.theArtisanHas48HoursToProvideAdditionalInformation") });
       exitModal(() => setSelected(null));
       loadProfiles();
     } catch (err) {
-      setConfirm(""); setActionError(errorMessage(err, "Không xử lý được hồ sơ."));
+      setConfirm(""); setActionError(apiErrorInfo(err, "", "admin:manageArtisans.unableToProcessProfile"));
       if (err.response?.status === 409) loadProfiles();
     } finally { busyRef.current = false; setBusy(false); }
   };
@@ -117,47 +122,47 @@ export default function ManageArtisans() {
       const updated = await updateAdminArtisanProfile(selected.userId._id, { ...toPayload(form), expectedUpdatedAt: selected.updatedAt });
       setSelected(current => normalize({ ...current, ...updated, userId: current.userId }));
       setEditing(false);
-      showToast({ title: "Cập nhật hồ sơ thành công", description: "Đã lưu thông tin quản trị." }, dialogRef.current);
+      showToast({ title: uiI18n.t("admin:manageArtisans.profileUpdatedSuccessfully"), description: uiI18n.t("admin:manageArtisans.administrativeChangesSaved") }, dialogRef.current);
       loadProfiles();
     } catch (err) {
-      setActionError(errorMessage(err, "Không cập nhật được hồ sơ."));
+      setActionError(apiErrorInfo(err, "", "admin:manageArtisans.unableToUpdateProfile"));
       if (err.response?.status === 409) loadProfiles();
     } finally { busyRef.current = false; setBusy(false); }
   };
 
   return <div className="admin-page manage-artisans-page">
-    <header className="admin-page-heading"><div><h1>Quản lý hồ sơ nghệ nhân</h1><p>Xét duyệt hồ sơ chuyên môn, theo dõi bản chỉnh sửa và quản lý thông tin nghệ nhân.</p></div><BadgeCheck aria-hidden="true" /></header>
+    <header className="admin-page-heading"><div><h1>{tUI("admin:manageArtisans.manageArtisanProfiles")}</h1><p>{tUI("admin:manageArtisans.reviewProfessionalProfilesTrackRevisionsAndManageArtisanInformation")}</p></div><BadgeCheck aria-hidden="true" /></header>
     <div className="admin-stat-grid artisan-overview-grid" aria-busy={loading}>
-      {cards.map(({ key, count, label, icon, tone }) => (
+      {cards().map(({ key, count, label, icon, tone }) => (
         <AdminStatCard key={key} label={label} value={statistics[count || key]} icon={icon} tone={tone || "primary"}
           selected={status === key} onClick={() => changeStatus(key)} />
       ))}
     </div>
-    <div className="admin-filter-card"><div className="admin-filter-row artisan-filter-row"><label htmlFor="artisanProfileStatus">Trạng thái hồ sơ</label><select id="artisanProfileStatus" value={status} onChange={e => changeStatus(e.target.value)}>{cards.map(card => <option value={card.key} key={card.key}>{card.key === "ALL" ? "Tất cả trạng thái" : card.label}</option>)}</select><button type="button" className="admin-reset-button artisan-refresh" disabled={loading} onClick={loadProfiles}><RefreshCw size={15} /> Tải lại</button></div><p className="admin-filter-meta" role="status">{loading ? "Đang cập nhật danh sách..." : error ? "Không thể cập nhật dữ liệu." : `Tìm thấy ${pagination.total} hồ sơ · ${STATUS_LABELS[status] || "Tất cả trạng thái"}`}</p></div>
+    <div className="admin-filter-card"><div className="admin-filter-row artisan-filter-row"><label htmlFor="artisanProfileStatus">{tUI("admin:manageArtisans.profileStatus")}</label><select id="artisanProfileStatus" value={status} onChange={e => changeStatus(e.target.value)}>{cards().map(card => <option value={card.key} key={card.key}>{card.key === "ALL" ? uiI18n.t("admin:manageArtifacts.allStatuses") : card.label}</option>)}</select><button type="button" className="admin-reset-button artisan-refresh" disabled={loading} onClick={loadProfiles}><RefreshCw size={15} />{" "}{tUI("admin:manageArtifacts.reload")}</button></div><p className="admin-filter-meta" role="status">{loading ? tUI("admin:manageArtisans.updatingList") : error ? tUI("admin:manageArtisans.unableToUpdateData") : tUI("admin:manageArtisans.profilesFoundV1V2", { v1: pagination.total, v2: getStatusLabel(status) || tUI("admin:manageArtifacts.allStatuses") })}</p></div>
     {error && <p className="artisan-list-error" role="alert">{error}</p>}
     <div className="admin-table-wrapper artisan-table-wrapper" aria-busy={loading}>
-      <table role="table" data-responsive-table="true" className="admin-table artisan-table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">STT</th><th role="columnheader" scope="col">Nghệ nhân</th><th role="columnheader" scope="col">Kinh nghiệm</th><th role="columnheader" scope="col">Trạng thái hồ sơ</th><th role="columnheader" scope="col">Ngày gửi duyệt</th><th role="columnheader" scope="col">Thao tác</th></tr></thead><tbody role="rowgroup">
-        {profiles.map((profile, index) => { const user = profile.userId || {}; const data = profile.reviewData || profile; return <tr role="row" key={profile._id}><td role="cell" data-label="STT">{(pagination.page - 1) * pagination.limit + index + 1}</td><td role="cell" data-label="Nghệ nhân"><div className="artisan-table-person"><span className="artisan-table-avatar"><UserRound size={20} /></span><div><strong>{user.fullName || profile.displayName}</strong><small>{user.email || "Không tìm thấy tài khoản"}</small></div></div></td><td role="cell" data-label="Kinh nghiệm">{data.experienceYears ?? 0} năm</td><td role="cell" data-label="Trạng thái hồ sơ"><ProfileStatus status={profile.displayStatus} />{hasActiveRevision(profile) && <small className="artisan-table-hint">Bản chỉnh sửa hồ sơ</small>}</td><td role="cell" data-label="Ngày gửi duyệt">{formatDate(data.submittedAt)}</td><td role="cell" data-label="Thao tác" data-mobile-wide="true"><button type="button" className="ap-button artisan-row-action" disabled={loading || Boolean(error)} onClick={() => openDetails(profile)}><Eye size={16} /> Chi tiết</button></td></tr>; })}
-        {!profiles.length && <tr role="row"><td role="cell" colSpan={6} className="admin-table-empty">{loading ? "Đang tải hồ sơ..." : error ? "Chưa có dữ liệu để hiển thị." : "Không có hồ sơ phù hợp với bộ lọc."}</td></tr>}
+      <table role="table" data-responsive-table="true" className="admin-table artisan-table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{tUI("common:rowNumber")}</th><th role="columnheader" scope="col">{tUI("common:roles.ARTISAN")}</th><th role="columnheader" scope="col">{tUI("admin:manageArtisanApplications.experience")}</th><th role="columnheader" scope="col">{tUI("admin:manageArtisans.profileStatus")}</th><th role="columnheader" scope="col">{tUI("admin:manageArtisans.submissionDate")}</th><th role="columnheader" scope="col">{tUI("admin:manageArtifacts.actions")}</th></tr></thead><tbody role="rowgroup">
+        {profiles.map((profile, index) => { const user = profile.userId || {}; const data = profile.reviewData || profile; return <tr role="row" key={profile._id}><td role="cell" data-label={tUI("common:rowNumber")}>{(pagination.page - 1) * pagination.limit + index + 1}</td><td role="cell" data-label={uiI18n.t("common:roles.ARTISAN")}><div className="artisan-table-person"><span className="artisan-table-avatar"><UserRound size={20} /></span><div><strong>{user.fullName || profile.displayName}</strong><small>{user.email || uiI18n.t("admin:manageArtisans.accountNotFound")}</small></div></div></td><td role="cell" data-label={uiI18n.t("admin:manageArtisanApplications.experience")}>{data.experienceYears ?? 0}{" "}{uiI18n.t("admin:manageArtisans.years")}</td><td role="cell" data-label={uiI18n.t("admin:manageArtisans.profileStatus")}><ProfileStatus status={profile.displayStatus} />{hasActiveRevision(profile) && <small className="artisan-table-hint">{uiI18n.t("admin:manageArtisans.profileRevision")}</small>}</td><td role="cell" data-label={uiI18n.t("admin:manageArtisans.submissionDate")}>{formatDate(data.submittedAt)}</td><td role="cell" data-label={uiI18n.t("admin:manageArtifacts.actions")} data-mobile-wide="true"><button type="button" className="ap-button artisan-row-action" disabled={loading || Boolean(error)} onClick={() => openDetails(profile)}><Eye size={16} />{" "}{uiI18n.t("admin:manageArtisans.details")}</button></td></tr>; })}
+        {!profiles.length && <tr role="row"><td role="cell" colSpan={6} className="admin-table-empty">{loading ? tUI("admin:manageArtisans.loadingProfiles") : error ? tUI("admin:manageArtisans.noDataToDisplay") : tUI("admin:manageArtisans.noProfilesMatchTheFilters")}</td></tr>}
       </tbody></table>
     </div>
     <Pagination pagination={pagination} loading={loading || Boolean(error)} onPageChange={setPage} itemLabelKey="items.profile" />
     {selected && <dialog ref={dialogRef} className="artisan-detail-dialog" aria-labelledby="artisan-detail-title" onCancel={event => { event.preventDefault(); closeDetails(); }}>
-      <header className="artisan-detail-header"><div><span className="artisan-modal-eyebrow">QUẢN LÝ HỒ SƠ</span><h2 id="artisan-detail-title">Chi tiết hồ sơ nghệ nhân</h2><p>{selected.userId?.fullName || selected.displayName} · {selected.userId?.email || "Không có email"}</p></div><button type="button" className="ap-button" aria-label="Đóng" disabled={busy} onClick={closeDetails}><X size={20} /></button></header>
+      <header className="artisan-detail-header"><div><span className="artisan-modal-eyebrow">{tUI("admin:manageArtisans.profileManagement")}</span><h2 id="artisan-detail-title">{tUI("admin:manageArtisans.artisanProfileDetails")}</h2><p>{selected.userId?.fullName || selected.displayName} · {selected.userId?.email || tUI("admin:manageArtisans.noEmail")}</p></div><button type="button" className="ap-button" aria-label={tUI("admin:manageArtisanApplications.close")} disabled={busy} onClick={closeDetails}><X size={20} /></button></header>
       <div className="artisan-detail-body">
-        <div className="artisan-detail-summary"><div><small>Trạng thái xét duyệt</small><ProfileStatus status={selected.displayStatus} /></div><div><small>Tài khoản</small><strong>{selected.verificationStatus === "SUSPENDED" ? "Đã thu hồi quyền nghệ nhân" : activeAccount ? "Nghệ nhân hoạt động" : "Không đủ điều kiện xử lý"}</strong></div></div>
+        <div className="artisan-detail-summary"><div><small>{tUI("admin:manageArtisans.reviewStatus")}</small><ProfileStatus status={selected.displayStatus} /></div><div><small>{tUI("common:account")}</small><strong>{selected.verificationStatus === "SUSPENDED" ? tUI("admin:manageArtisans.artisanAccessRevoked") : activeAccount ? tUI("admin:manageArtisans.activeArtisan") : tUI("admin:manageArtisans.notEligibleForReview")}</strong></div></div>
         {actionError && <p className="artisan-list-error" role="alert">{actionError}</p>}
-        {editing ? <section className="artisan-modal-section"><h3>Sửa thông tin quản trị</h3><p className="ap-muted">{activeRevision ? "Đang sửa bản đề xuất, không thay đổi bản đã xác minh." : "Thay đổi trực tiếp nội dung hồ sơ hiện tại."}</p><ProfileForm form={form} setForm={updater => { setForm(updater); setErrors({}); }} errors={errors} busy={busy} onSubmit={handleAdminEdit} onCancel={() => { setEditing(false); setActionError(""); }} submitLabel="Lưu thay đổi" /></section> : <>
-          {activeRevision && <ProfileContent data={selected} title="Bản đã xác minh"><ProfileStatus status="VERIFIED" /></ProfileContent>}
-          <ProfileContent data={reviewData} title={activeRevision ? "Bản chỉnh sửa cần xét duyệt" : "Nội dung hồ sơ"}><ProfileStatus status={selected.displayStatus} /></ProfileContent>
-          <section className="artisan-modal-section"><h3>Thông tin xét duyệt</h3><dl className="artisan-review-meta"><div><dt>Ngày gửi</dt><dd>{formatDate(reviewData?.submittedAt)}</dd></div><div><dt>Ngày xét duyệt</dt><dd>{formatDate(reviewData?.reviewedAt || (!activeRevision && selected.verifiedAt))}</dd></div>{reviewData?.correctionDeadline && <div><dt>Hạn bổ sung</dt><dd>{formatDate(reviewData.correctionDeadline)}</dd></div>}</dl>{reviewData?.reviewNote && <div className="artisan-review-comment"><strong>Phản hồi Admin</strong><p>{reviewData.reviewNote}</p></div>}{selected.verificationStatus === "VERIFIED" && !activeRevision && selected.pendingChanges && <div className="artisan-review-comment"><strong>Kết quả bản chỉnh sửa gần nhất</strong> <ProfileStatus status={selected.pendingChanges.status} />{selected.pendingChanges.reviewNote && <p>{selected.pendingChanges.reviewNote}</p>}</div>}{selected.lastAdminEditedAt && <p className="artisan-audit">Sửa quản trị gần nhất: {selected.lastAdminEditedBy?.fullName || "Admin"} · {formatDate(selected.lastAdminEditedAt)}</p>}</section>
-          {selected.verificationStatus === "VERIFIED" && selected.pendingChanges?.status === "REJECTED" && <ProfileContent data={selected.pendingChanges} title="Bản chỉnh sửa bị từ chối"><ProfileStatus status="REJECTED" /></ProfileContent>}
-          {canEdit && <div className="ap-actions"><button type="button" className="ap-button" disabled={busy || Boolean(confirm)} onClick={beginEdit}><Pencil size={16} /> Sửa thông tin quản trị</button></div>}
-          {canReview && <section className="artisan-modal-section artisan-review-box"><h3>Xét duyệt hồ sơ</h3><label className="ap-field"><span>Ghi chú phản hồi</span><textarea className="ap-review-note" rows={3} maxLength={500} disabled={busy || Boolean(confirm)} aria-invalid={Boolean(noteError)} value={note} onChange={e => { setNote(e.target.value); setNoteError(""); }} placeholder="Bắt buộc khi yêu cầu bổ sung..." /><span className="ap-field-meta"><small>Yêu cầu bổ sung có thời hạn 48 giờ.</small><small>{note.length}/500</small></span>{noteError && <small className="ap-field-error" role="alert">{noteError}</small>}</label>{confirm ? <div className="artisan-confirm" role="group" aria-label="Xác nhận quyết định"><strong>{confirm === "APPROVED" ? "Xác nhận duyệt hồ sơ?" : "Xác nhận yêu cầu bổ sung?"}</strong><p>{confirm === "APPROVED" ? "Nội dung được xác minh sẽ thay thế bản cũ nếu đây là bản chỉnh sửa." : "Nghệ nhân có 48 giờ để gửi lại. Bản đã xác minh (nếu có) được giữ nguyên."}</p><div className="ap-actions"><button type="button" className="ap-button" disabled={busy} onClick={() => setConfirm("")}>Quay lại</button><button type="button" className="ap-button ap-primary" disabled={busy} onClick={handleReview}>{busy ? "Đang xử lý..." : "Xác nhận"}</button></div></div> : <div className="ap-actions"><button type="button" className="ap-button" onClick={() => prepareReview("REQUEST_CHANGES")}><MessageSquareMore size={16} /> Yêu cầu bổ sung</button><button type="button" className="ap-button ap-primary" onClick={() => prepareReview("APPROVED")}><CircleCheck size={16} /> Duyệt hồ sơ</button></div>}</section>}
-          {!activeAccount && <p className="artisan-list-error">Tài khoản không còn là nghệ nhân đang hoạt động. Không thể chỉnh sửa hoặc xét duyệt.</p>}
+        {editing ? <section className="artisan-modal-section"><h3>{tUI("admin:manageArtisans.editAdministrativeInformation")}</h3><p className="ap-muted">{activeRevision ? tUI("admin:manageArtisans.editingTheProposedRevisionWithoutChangingTheVerifiedVersion") : tUI("admin:manageArtisans.directlyEditTheCurrentProfileContent")}</p><ProfileForm form={form} setForm={updater => { setForm(updater); setErrors({}); }} errors={errors} busy={busy} onSubmit={handleAdminEdit} onCancel={() => { setEditing(false); setActionError(""); }} submitLabel={tUI("admin:manageArtisans.saveChanges")} /></section> : <>
+          {activeRevision && <ProfileContent data={selected} title={tUI("admin:manageArtisans.verifiedVersion")}><ProfileStatus status="VERIFIED" /></ProfileContent>}
+          <ProfileContent data={reviewData} title={activeRevision ? tUI("admin:manageArtisans.revisionAwaitingReview") : tUI("admin:manageArtifacts.profileContent")}><ProfileStatus status={selected.displayStatus} /></ProfileContent>
+          <section className="artisan-modal-section"><h3>{tUI("admin:manageArtisans.reviewInformation")}</h3><dl className="artisan-review-meta"><div><dt>{tUI("admin:manageArtisans.submissionDate_39318")}</dt><dd>{formatDate(reviewData?.submittedAt)}</dd></div><div><dt>{tUI("admin:manageArtisanApplications.reviewDate")}</dt><dd>{formatDate(reviewData?.reviewedAt || (!activeRevision && selected.verifiedAt))}</dd></div>{reviewData?.correctionDeadline && <div><dt>{tUI("admin:manageArtisans.supplementDeadline")}</dt><dd>{formatDate(reviewData.correctionDeadline)}</dd></div>}</dl>{reviewData?.reviewNote && <div className="artisan-review-comment"><strong>{tUI("admin:manageArtisans.adminFeedback")}</strong><p>{reviewData.reviewNote}</p></div>}{selected.verificationStatus === "VERIFIED" && !activeRevision && selected.pendingChanges && <div className="artisan-review-comment"><strong>{tUI("admin:manageArtisans.latestRevisionResult")}</strong> <ProfileStatus status={selected.pendingChanges.status} />{selected.pendingChanges.reviewNote && <p>{selected.pendingChanges.reviewNote}</p>}</div>}{selected.lastAdminEditedAt && <p className="artisan-audit">{tUI("admin:manageArtisans.lastAdministrativeEdit")}{" "}{selected.lastAdminEditedBy?.fullName || "Admin"} · {formatDate(selected.lastAdminEditedAt)}</p>}</section>
+          {selected.verificationStatus === "VERIFIED" && selected.pendingChanges?.status === "REJECTED" && <ProfileContent data={selected.pendingChanges} title={tUI("admin:manageArtisans.revisionRejected")}><ProfileStatus status="REJECTED" /></ProfileContent>}
+          {canEdit && <div className="ap-actions"><button type="button" className="ap-button" disabled={busy || Boolean(confirm)} onClick={beginEdit}><Pencil size={16} />{" "}{tUI("admin:manageArtisans.editAdministrativeInformation")}</button></div>}
+          {canReview && <section className="artisan-modal-section artisan-review-box"><h3>{tUI("admin:manageArtisans.reviewProfile")}</h3><label className="ap-field"><span>{tUI("admin:manageArtisans.feedbackNotes")}</span><textarea className="ap-review-note" rows={3} maxLength={500} disabled={busy || Boolean(confirm)} aria-invalid={Boolean(noteError)} value={note} onChange={e => { setNote(e.target.value); setNoteError(""); }} placeholder={tUI("admin:manageArtisans.requiredWhenRequestingAdditionalInformation")} /><span className="ap-field-meta"><small>{tUI("admin:manageArtisans.requestsForAdditionalInformationExpireAfter48Hours")}</small><small>{note.length}/500</small></span>{noteError && <small className="ap-field-error" role="alert">{noteError}</small>}</label>{confirm ? <div className="artisan-confirm" role="group" aria-label={tUI("admin:manageArtisans.confirmDecision")}><strong>{confirm === "APPROVED" ? tUI("admin:manageArtisans.confirmProfileApproval") : tUI("admin:manageArtisans.confirmRequestForAdditionalInformation")}</strong><p>{confirm === "APPROVED" ? tUI("admin:manageArtisans.verifiedContentReplacesTheOldVersionIfThisIsA") : tUI("admin:manageArtisans.theArtisanHas48HoursToResubmitAnyVerifiedVersion")}</p><div className="ap-actions"><button type="button" className="ap-button" disabled={busy} onClick={() => setConfirm("")}>{tUI("admin:manageArtisans.back")}</button><button type="button" className="ap-button ap-primary" disabled={busy} onClick={handleReview}>{busy ? tUI("admin:manageArtisanApplications.processing") : tUI("admin:manageArtisans.confirm")}</button></div></div> : <div className="ap-actions"><button type="button" className="ap-button" onClick={() => prepareReview("REQUEST_CHANGES")}><MessageSquareMore size={16} />{" "}{tUI("admin:manageArtisanApplications.requestAdditionalInformation")}</button><button type="button" className="ap-button ap-primary" onClick={() => prepareReview("APPROVED")}><CircleCheck size={16} />{" "}{tUI("admin:manageArtisans.approveProfile")}</button></div>}</section>}
+          {!activeAccount && <p className="artisan-list-error">{tUI("admin:manageArtisans.theAccountIsNoLongerAnActiveArtisanEditingAnd")}</p>}
         </>}
       </div>
-      <footer className="artisan-detail-footer"><button type="button" className="ap-button" disabled={busy} onClick={closeDetails}>Đóng</button></footer>
+      <footer className="artisan-detail-footer"><button type="button" className="ap-button" disabled={busy} onClick={closeDetails}>{tUI("admin:manageArtisanApplications.close")}</button></footer>
     </dialog>}
   </div>;
 }

@@ -1,3 +1,4 @@
+const { prepareTranslations } = require("../utils/heritageTranslations");
 const mongoose = require("mongoose");
 const Region = require("../models/Region");
 const Village = require("../models/Village");
@@ -58,7 +59,9 @@ const getAllRegions = async (req, res, next) => {
 
     // Tìm kiếm theo tên hoặc mô tả
     if (search) {
-      filter.$text = { $search: search };
+      const escaped = String(search).slice(0, 200).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(escaped, "i");
+      filter.$or = [{ name: regex }, { description: regex }, { "translations.en.name": regex }, { "translations.en.description": regex }];
     }
 
     const regions = await Region.find(filter).sort({ createdAt: -1 }).lean();
@@ -80,7 +83,7 @@ const getRegionById = async (req, res, next) => {
     // Kiểm tra ID có hợp lệ không
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
-        message: "Invalid region ID",
+        code: "REGION_ID_INVALID", message: "Invalid region ID",
       });
     }
 
@@ -91,7 +94,7 @@ const getRegionById = async (req, res, next) => {
 
     if (!region) {
       return res.status(404).json({
-        message: "Region not found",
+        code: "REGION_NOT_FOUND", message: "Region not found",
       });
     }
 
@@ -112,7 +115,7 @@ const createRegion = async (req, res, next) => {
     // Kiểm tra tên Region
     if (!name || typeof name !== "string" || !name.trim()) {
       return res.status(400).json({
-        message: "Region name is required",
+        code: "REGION_NAME_REQUIRED", message: "Region name is required",
       });
     }
 
@@ -121,7 +124,7 @@ const createRegion = async (req, res, next) => {
 
     if (!slug) {
       return res.status(400).json({
-        message: "Invalid region slug",
+        code: "REGION_SLUG_INVALID", message: "Invalid region slug",
       });
     }
 
@@ -130,12 +133,13 @@ const createRegion = async (req, res, next) => {
 
     if (existingRegion) {
       return res.status(409).json({
-        message: "Region slug already exists",
+        code: "REGION_SLUG_EXISTS", message: "Region slug already exists",
       });
     }
 
     // Tạo Region mới
     const region = await Region.create({
+      translations: prepareTranslations("Region", req.body),
       name,
       slug,
       description,
@@ -148,7 +152,7 @@ const createRegion = async (req, res, next) => {
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
-        message: "Region slug already exists",
+        code: "REGION_SLUG_EXISTS", message: "Region slug already exists",
       });
     }
 
@@ -164,7 +168,7 @@ const updateRegion = async (req, res, next) => {
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
-        message: "Invalid region ID",
+        code: "REGION_ID_INVALID", message: "Invalid region ID",
       });
     }
 
@@ -176,15 +180,17 @@ const updateRegion = async (req, res, next) => {
 
     if (!region) {
       return res.status(404).json({
-        message: "Region not found",
+        code: "REGION_NOT_FOUND", message: "Region not found",
       });
     }
+
+    const translations = prepareTranslations("Region", req.body, region);
 
     // Cập nhật tên và tạo lại slug nếu có thay đổi tên
     if (name !== undefined) {
       if (typeof name !== "string" || !name.trim()) {
         return res.status(400).json({
-          message: "Region name cannot be empty",
+          code: "REGION_NAME_EMPTY", message: "Region name cannot be empty",
         });
       }
 
@@ -202,7 +208,7 @@ const updateRegion = async (req, res, next) => {
 
       if (!newSlug) {
         return res.status(400).json({
-          message: "Region slug cannot be empty",
+          code: "REGION_SLUG_EMPTY", message: "Region slug cannot be empty",
         });
       }
 
@@ -217,7 +223,7 @@ const updateRegion = async (req, res, next) => {
     if (isPublished !== undefined) {
       if (typeof isPublished !== "boolean") {
         return res.status(400).json({
-          message: "isPublished must be true or false",
+          code: "PUBLISHED_BOOLEAN_REQUIRED", message: "isPublished must be true or false",
         });
       }
 
@@ -225,6 +231,7 @@ const updateRegion = async (req, res, next) => {
     }
 
     // Lưu thay đổi
+    region.translations = translations;
     await region.save();
 
     return res.status(200).json({
@@ -234,13 +241,13 @@ const updateRegion = async (req, res, next) => {
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
-        message: "Region slug already exists",
+        code: "REGION_SLUG_EXISTS", message: "Region slug already exists",
       });
     }
 
     if (error.name === "ValidationError") {
       return res.status(400).json({
-        message: "Dữ liệu không hợp lệ.",
+        code: "INVALID_DATA", message: "Dữ liệu không hợp lệ.",
       });
     }
 
@@ -256,13 +263,13 @@ const changeRegionStatus = async (req, res, next) => {
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
-        message: "Invalid region ID",
+        code: "REGION_ID_INVALID", message: "Invalid region ID",
       });
     }
 
     if (typeof isPublished !== "boolean") {
       return res.status(400).json({
-        message: "isPublished must be true or false",
+        code: "PUBLISHED_BOOLEAN_REQUIRED", message: "isPublished must be true or false",
       });
     }
 
@@ -273,7 +280,7 @@ const changeRegionStatus = async (req, res, next) => {
 
     if (!region) {
       return res.status(404).json({
-        message: "Region not found",
+        code: "REGION_NOT_FOUND", message: "Region not found",
       });
     }
 
@@ -298,7 +305,7 @@ const deleteRegion = async (req, res, next) => {
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
-        message: "Invalid region ID",
+        code: "REGION_ID_INVALID", message: "Invalid region ID",
       });
     }
 
@@ -310,7 +317,7 @@ const deleteRegion = async (req, res, next) => {
 
     if (!region) {
       return res.status(404).json({
-        message: "Region not found",
+        code: "REGION_NOT_FOUND", message: "Region not found",
       });
     }
 
@@ -322,7 +329,7 @@ const deleteRegion = async (req, res, next) => {
 
     if (villageCount > 0) {
       return res.status(400).json({
-        message: "Cannot delete region because it is being used by villages",
+        code: "REGION_IN_USE", message: "Cannot delete region because it is being used by villages",
       });
     }
 

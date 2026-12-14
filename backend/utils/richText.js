@@ -16,19 +16,23 @@ const options = {
 };
 const visible = value => value.replace(/&(?:nbsp|#160|#x[aA]0|#820[3-5]|#x200[b-d]|#65279|#xfeff);/gi, " ").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
 
+function richTextError(code, message, params) {
+  return Object.assign(new Error(message), { code, params });
+}
+
 function cleanRichText(value, label, required = false) {
   if (value === undefined && !required) return "";
-  if (typeof value !== "string" || value.length > MAX_RICH_TEXT) throw new Error(`${label}: tối đa 20.000 ký tự HTML.`);
+  if (typeof value !== "string" || value.length > MAX_RICH_TEXT) throw richTextError("RICH_TEXT_TOO_LONG", `${label}: tối đa 20.000 ký tự HTML.`, { field: label, max: MAX_RICH_TEXT });
   const trimmed = value.trim();
   const markup = /<\/?[a-z][^>]*>/i.test(trimmed);
   let clean = markup ? sanitizeHtml(trimmed, options) : trimmed;
   const text = markup ? sanitizeHtml(clean, { allowedTags: [], allowedAttributes: {} }) : clean;
   if (!visible(text)) {
-    if (required) throw new Error(`${label} không được để trống.`);
+    if (required) throw richTextError("RICH_TEXT_REQUIRED", `${label} không được để trống.`, { field: label });
     return "";
   }
   if (markup && !/<\/?[a-z][^>]*>/i.test(clean)) clean = `<p>${clean}</p>`;
-  if (clean.length > MAX_RICH_TEXT) throw new Error(`${label}: tối đa 20.000 ký tự HTML.`);
+  if (clean.length > MAX_RICH_TEXT) throw richTextError("RICH_TEXT_TOO_LONG", `${label}: tối đa 20.000 ký tự HTML.`, { field: label, max: MAX_RICH_TEXT });
   return clean;
 }
 
@@ -42,7 +46,7 @@ const sanitizeRichFields = (fields, required = []) => (req, res, next) => {
       }
     }
   } catch (error) {
-    return res.status(400).json({ success: false, message: error.message });
+    return res.status(400).json({ success: false, message: error.message, code: error.code || "VALIDATION_FAILED", params: error.params });
   }
   return next();
 };

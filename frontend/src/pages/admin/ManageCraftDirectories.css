@@ -16,7 +16,7 @@
     padding: 11px 14px;
     border: 1px solid var(--border, #e7dcd1);
     border-radius: 10px;
-    background: #ffffff;
+    background: var(--card-bg);
     color: var(--text-dark, #261810);
     font: inherit;
     font-size: 14px;
@@ -42,14 +42,14 @@
 /* Màu chữ gợi ý */
 .craft-directory-form input::placeholder,
 .craft-directory-form textarea::placeholder {
-    color: #a3978d;
+    color: var(--text-muted-a3978d);
     opacity: 1;
 }
 
 /* Hiệu ứng khi di chuột vào ô nhập */
 .craft-directory-form input:not([type="radio"]):not([type="checkbox"]):hover,
 .craft-directory-form textarea:hover {
-    border-color: #c5ad99;
+    border-color: var(--border-c5ad99);
 }
 
 /* Hiệu ứng khi người dùng nhập dữ liệu */
@@ -65,14 +65,14 @@
 .craft-directory-form input:disabled,
 .craft-directory-form textarea:disabled,
 .craft-directory-form select:disabled {
-    background: #f8f5f1;
+    background: var(--cr-input-f8f5f1);
     cursor: not-allowed;
 }
 
 /* Giữ hiệu ứng focus cho thanh tìm kiếm và radio */
 .craft-directory-dialog input:focus-visible,
 .craft-directory-dialog select:focus-visible {
-    outline: 2px solid #a64b2a;
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
 
@@ -90,7 +90,7 @@
     padding: 26px;
     border: 1px solid var(--border, #e5e7eb);
     border-radius: 18px;
-    background: #ffffff;
+    background: var(--card-bg);
     color: var(--text-dark, #261810);
     box-shadow: 0 20px 60px rgba(0, 0, 0, .22);
     box-sizing: border-box;
@@ -184,7 +184,7 @@
 }
 
 .craft-directory-dialog .cdm-item.is-root {
-    background: #f5f7f3;
+    background: var(--cr-surface-soft);
 }
 
 .craft-directory-dialog .cdm-item-main {
@@ -220,13 +220,13 @@
     font-size: 12px;
     padding: 4px 9px;
     border-radius: 20px;
-    background: #f1f5f9;
-    color: #475569;
+    background: var(--cr-neutral-bg);
+    color: var(--cr-neutral);
 }
 
 .craft-directory-dialog .cdm-status.is-active {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--cr-success-bg);
+    color: var(--cr-success-166534);
 }
 
 .craft-directory-dialog .cdm-item-actions {
@@ -246,8 +246,8 @@
     padding: 7px 10px;
     font-size: 13px;
     white-space: nowrap;
-    color: #b91c1c;
-    border-color: #fecaca;
+    color: var(--cr-danger-b91c1c);
+    border-color: var(--cr-danger-border-fecaca);
 }
 
 /* Khung hộp thoại */
@@ -454,8 +454,8 @@ dialog.craft-directory-dialog {
 }
 
 .craft-directory-dialog .cdm-position-option.is-selected {
-    border: 2px solid #386344;
-    background: #f0f7f1;
+    border: 2px solid var(--cr-success);
+    background: var(--cr-success-bg);
 }
 
 .craft-directory-dialog .cdm-position-option.is-disabled {
@@ -468,7 +468,7 @@ dialog.craft-directory-dialog {
     height: 17px;
     flex-shrink: 0;
     margin: 3px 0 0;
-    accent-color: #386344;
+    accent-color: var(--cr-success);
 }
 
 .craft-directory-dialog .cdm-position-text {
@@ -556,18 +556,18 @@ dialog.craft-directory-dialog {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f7e9dc;
-    color: #a64b2a;
+    background: var(--cr-surface-soft);
+    color: var(--primary);
 }
 
 .craft-directory-dialog .cdm-confirm-icon.is-delete {
-    background: #fee2e2;
-    color: #b91c1c;
+    background: var(--cr-danger-bg-fee2e2);
+    color: var(--cr-danger-b91c1c);
 }
 
 .craft-directory-dialog .cdm-confirm-icon.is-restore {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--cr-success-bg);
+    color: var(--cr-success-166534);
 }
 
 .craft-directory-dialog .cdm-confirm-question {
@@ -619,8 +619,8 @@ dialog.craft-directory-dialog {
 .craft-directory-dialog .cdm-misplaced-warning {
     padding: 12px;
     margin: 0;
-    background: #fff7ed;
-    color: #9a3412;
+    background: var(--cr-warning-bg);
+    color: var(--primary-9a3412);
 }
 
 .craft-directory-dialog .cdm-empty {

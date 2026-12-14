@@ -1,3 +1,4 @@
+import StableText from "../components/StableText";
 import { useState, useEffect } from "react";
 import { Link, useOutlet, useLocation } from "react-router-dom";
 import {
@@ -10,6 +11,9 @@ import {
 import { Sprout, House } from "lucide-react";
 import "../pages/auth/Auth.css";
 import ThemeToggle from "../components/ThemeToggle";
+import { useTranslation } from "react-i18next";
+import LanguageSwitcher from "../components/LanguageSwitcher";
+import { SMOOTH_SCROLL_STATE } from "../components/motion/NavigationScroll";
 
 // =====================================================
 // I. COMPONENT QUẢN LÝ ANIMATION CHO FORM
@@ -66,6 +70,7 @@ const AuthFormPanel = ({ children, isRegister, isDesktop, reduceMotion }) => {
 // II. BỐ CỤC CHÍNH CỦA AUTHENTICATION
 // =====================================================
 const AuthLayout = () => {
+  const { t } = useTranslation(["auth", "common", "navbar"]);
   // 1. Xác định đường dẫn hiện tại
   const location = useLocation();
 
@@ -121,11 +126,15 @@ const AuthLayout = () => {
     <div className="auth-layout">
       <div className="auth-frame">
         <div className="auth-topbar">
-          <Link to="/user" className="auth-home-link">
+          <Link state={SMOOTH_SCROLL_STATE} to="/user" className="auth-home-link">
             <House size={22} aria-hidden="true" />
-            Trang chủ
+            {t("navbar:home")}
           </Link>
-          <ThemeToggle />
+
+          <div className="auth-topbar-actions">
+            <LanguageSwitcher />
+            <ThemeToggle />
+          </div>
         </div>
         <div className="auth-shell">
           {/* Lớp nền chuyển động độc lập với nội dung */}
@@ -184,28 +193,23 @@ const AuthLayout = () => {
 
                 <div>
                   <strong>CraftRoots</strong>
-                  <span>Di sản thủ công Việt Nam</span>
+                  <span><StableText t={t} id="layout.heritage" /></span>
                 </div>
               </div>
 
               {/* Nội dung giới thiệu thương hiệu */}
               <div className="auth-brand-copy">
                 <p className="auth-brand-title">
-                  Gìn giữ cội nguồn.
-                  <br />
-                  Lan tỏa giá trị.
+                  <StableText t={t} render={(tr) => <>{tr("layout.titleFirst")}<br />{tr("layout.titleSecond")}</>} />
                 </p>
 
                 <p className="auth-brand-description">
-                  Khám phá vẻ đẹp làng nghề, kết nối nghệ nhân và gìn giữ những
-                  giá trị thủ công truyền thống Việt Nam.
+                  <StableText t={t} id="layout.description" />
                 </p>
               </div>
 
               {/* Footer thương hiệu */}
-              <p className="auth-brand-footer">
-                © CraftRoots — Gìn giữ di sản Việt
-              </p>
+              <p className="auth-brand-footer"><StableText t={t} id="layout.footer" /></p>
             </div>
           </motion.aside>
 

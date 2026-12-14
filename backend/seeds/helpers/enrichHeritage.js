@@ -32,14 +32,16 @@ async function refreshHeritage(Model, kind, originals) {
       }
       // Không làm đổi updatedAt nếu đã có đúng nội dung mới.
       operations.push({ updateOne: {
-        filter: { slug, isDeleted: false, $or: empty, [field]: { $ne: value } },
+        filter: { slug, isDeleted: false, $or: empty, [field]: { $ne: value },
+          // Bỏ qua nội dung đã có bản dịch thủ công. Không đổi nguồn sau lưng Admin.
+          [`translations.en.${field}`]: { $exists: false } },
         update: { $set: { [field]: value } },
       } });
     }
     if (extra.steps) {
       original.processSteps.forEach((step, i) => {
         operations.push({ updateOne: {
-          filter: { slug, isDeleted: false, processSteps: { $elemMatch: {
+          filter: { slug, isDeleted: false, "translations.en.processSteps": { $exists: false }, processSteps: { $elemMatch: {
             title: step.title, order: step.order, description: { $in: [null, ''] },
           } } },
           update: { $set: { 'processSteps.$[step].description': extra.steps[i] } },

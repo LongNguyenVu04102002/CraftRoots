@@ -1,7 +1,9 @@
+const { schemaFields } = require("../utils/heritageTranslations");
 const mongoose = require("mongoose");
 
 const craftDirectorySchema = new mongoose.Schema(
   {
+    translations: { en: schemaFields("CraftDirectory") },
     // Tên danh mục nghề
     name: {
       type: String,

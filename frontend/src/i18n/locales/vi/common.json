@@ -102,5 +102,15 @@
     "checkingArtisan": "Đang kiểm tra quyền nghệ nhân...",
     "artisanFailed": "Chưa thể kiểm tra quyền nghệ nhân",
     "artisanFailedDescription": "Không thể xác nhận trạng thái quyền. Vui lòng thử lại hoặc về trang chủ."
+  },
+  "accountStatuses": {
+    "ACTIVE": "Hoạt động",
+    "LOCKED": "Đã khóa",
+    "DISABLED": "Vô hiệu hóa"
+  },
+  "rowNumber": "STT",
+  "limits": {
+    "entries": "/{{max}} mục",
+    "chars": "/{{max}} ký tự"
   }
 }

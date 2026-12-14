@@ -67,13 +67,14 @@ const findPublicItems = async (items) => {
           ...filter,
           _id: { $in: ids },
         })
-        .select("name slug mainImage images")
+        .select("name slug mainImage images translations.en.name")
         .lean();
 
       return rows.map((row) => ({
         targetType: type,
         targetId: String(row._id),
         name: row.name,
+        translations: row.translations,
         slug: row.slug,
         image: row.mainImage || row.images?.[0] || "",
       }));
@@ -129,7 +130,7 @@ const addFavorite = async (req, res, next) => {
     if (!isValidTarget(item)) {
       return res.status(400).json({
         success: false,
-        message: "Dữ liệu yêu thích không hợp lệ",
+        code: "FAVORITE_INVALID", message: "Dữ liệu yêu thích không hợp lệ",
       });
     }
     const items = await findPublicItems([item]);
@@ -137,7 +138,7 @@ const addFavorite = async (req, res, next) => {
     if (!items.length) {
       return res.status(404).json({
         success: false,
-        message: "Nội dung không tồn tại hoặc chưa công khai",
+        code: "FAVORITE_CONTENT_UNAVAILABLE", message: "Nội dung không tồn tại hoặc chưa công khai",
       });
     }
     await saveFavorite(req.user._id, item);
@@ -162,7 +163,7 @@ const removeFavorite = async (req, res, next) => {
     if (!isValidTarget(item)) {
       return res.status(400).json({
         success: false,
-        message: "Dữ liệu không hợp lệ",
+        code: "DATA_INVALID", message: "Dữ liệu không hợp lệ",
       });
     }
     await Favorite.deleteOne({
@@ -191,7 +192,7 @@ const mergeFavorites = async (req, res, next) => {
     if (!isValidList(items)) {
       return res.status(400).json({
         success: false,
-        message: "Danh sách yêu thích không hợp lệ",
+        code: "FAVORITE_LIST_INVALID", message: "Danh sách yêu thích không hợp lệ",
       });
     }
 
@@ -221,7 +222,7 @@ const resolveFavorites = async (req, res, next) => {
     if (!isValidList(items)) {
       return res.status(400).json({
         success: false,
-        message: "Danh sách không hợp lệ",
+        code: "LIST_INVALID", message: "Danh sách không hợp lệ",
       });
     }
 

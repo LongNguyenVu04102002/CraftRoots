@@ -10,6 +10,7 @@ import "./index.css";
 import "./styles/motion.css";
 import "./styles/responsive.css";
 import "./styles/theme.css";
+import "./styles/stable-layout.css";
 import "./i18n";
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

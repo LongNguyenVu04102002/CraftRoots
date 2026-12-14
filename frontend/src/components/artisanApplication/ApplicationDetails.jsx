@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
+import { getLocale } from "../../i18n/locale.js";
 import {
   CalendarDays,
   CalendarCheck,
@@ -9,6 +12,8 @@ import {
 } from "lucide-react";
 
 const ApplicationDetails = ({ application }) => {
+  const { t: tUI } = useTranslation(["artisan", "common", "auth", "navbar"]);
+
   // 1. Kiểm tra dữ liệu
   if (!application) return null;
 
@@ -24,24 +29,24 @@ const ApplicationDetails = ({ application }) => {
 
   // 3. Tên trạng thái hiển thị
   const statusLabels = {
-    PENDING: "Chờ xét duyệt",
-    CHANGES_REQUESTED: "Yêu cầu bổ sung",
-    SUPPLEMENTED: "Đã bổ sung, chờ xét duyệt",
-    APPROVED: "Đã phê duyệt",
-    REJECTED: "Bị từ chối",
+    PENDING: tUI("artisan:applicationDetails.pendingReview"),
+    CHANGES_REQUESTED: tUI("artisan:applicationDetails.requestAdditionalInformation"),
+    SUPPLEMENTED: tUI("artisan:applicationDetails.resubmittedPendingReview"),
+    APPROVED: tUI("artisan:applicationDetails.approved"),
+    REJECTED: tUI("artisan:applicationDetails.rejected"),
   };
 
   // 4. Định dạng ngày tháng
   const formatDate = (value) => {
-    if (!value) return "Chưa cập nhật";
+    if (!value) return uiI18n.t("artisan:applicationDetails.notUpdated");
 
     const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) {
-      return "Chưa cập nhật";
+      return uiI18n.t("artisan:applicationDetails.notUpdated");
     }
 
-    return date.toLocaleDateString("vi-VN");
+    return date.toLocaleDateString(getLocale());
   };
 
   // 5. Chỉ hiển thị liên kết HTTP hoặc HTTPS hợp lệ
@@ -67,7 +72,7 @@ const ApplicationDetails = ({ application }) => {
         <div className="apply-artisan-summary-row">
           <div className="apply-artisan-summary-label">
             <CalendarDays size={18} />
-            <span>Ngày gửi đơn</span>
+            <span>{tUI("artisan:applicationDetails.applicationDate")}</span>
           </div>
 
           <strong>{formatDate(submittedAt)}</strong>
@@ -77,13 +82,13 @@ const ApplicationDetails = ({ application }) => {
         <div className="apply-artisan-summary-row">
           <div className="apply-artisan-summary-label">
             <BriefcaseBusiness size={18} />
-            <span>Kinh nghiệm</span>
+            <span>{tUI("artisan:applicationDetails.experience")}</span>
           </div>
 
           <strong>
             {experienceYears != null
-              ? `${experienceYears} năm`
-              : "Chưa cập nhật"}
+              ? tUI("artisan:applicationDetails.v1Years", { v1: experienceYears })
+              : tUI("artisan:applicationDetails.notUpdated")}
           </strong>
         </div>
 
@@ -92,7 +97,7 @@ const ApplicationDetails = ({ application }) => {
           <div className="apply-artisan-summary-row">
             <div className="apply-artisan-summary-label">
               <CalendarCheck size={18} />
-              <span>Ngày xét duyệt</span>
+              <span>{tUI("artisan:applicationDetails.reviewDate")}</span>
             </div>
 
             <strong>{formatDate(reviewedAt)}</strong>
@@ -101,14 +106,14 @@ const ApplicationDetails = ({ application }) => {
 
         {/* Trạng thái */}
         <div className="apply-artisan-summary-row">
-          <span>Trạng thái</span>
+          <span>{tUI("artisan:applicationDetails.status")}</span>
 
           <span
             className={`apply-artisan-status-badge ${
               status?.toLowerCase() || ""
             }`}
           >
-            {statusLabels[status] || "Không xác định"}
+            {statusLabels[status] || tUI("artisan:applicationDetails.unknown")}
           </span>
         </div>
       </div>
@@ -118,7 +123,7 @@ const ApplicationDetails = ({ application }) => {
         <summary className="application-details-toggle">
           <FileText size={19} />
 
-          <span>Thông tin hồ sơ đã gửi</span>
+          <span>{tUI("artisan:applicationDetails.submittedProfileInformation")}</span>
 
           <ChevronDown size={18} className="application-details-chevron" />
         </summary>
@@ -126,14 +131,14 @@ const ApplicationDetails = ({ application }) => {
         <div className="application-details-body">
           {/* Giới thiệu bản thân */}
           <div className="application-details-field">
-            <h4>Giới thiệu bản thân</h4>
+            <h4>{tUI("artisan:applicationDetails.aboutYourself")}</h4>
 
-            <p>{introduction || "Chưa có thông tin"}</p>
+            <p>{introduction || tUI("artisan:applicationDetails.noInformationAvailable")}</p>
           </div>
 
           {/* Danh sách minh chứng */}
           <div className="application-details-field">
-            <h4>Đường dẫn minh chứng ({safeEvidenceUrls.length})</h4>
+            <h4>{tUI("artisan:applicationDetails.evidenceLinks")}{safeEvidenceUrls.length})</h4>
 
             {safeEvidenceUrls.length > 0 ? (
               <div className="application-details-evidence">
@@ -148,7 +153,7 @@ const ApplicationDetails = ({ application }) => {
                     <LinkIcon size={18} />
 
                     <div>
-                      <strong>Minh chứng {index + 1}</strong>
+                      <strong>{uiI18n.t("artisan:applicationDetails.evidence")}{" "}{index + 1}</strong>
 
                       <span>{url}</span>
                     </div>
@@ -158,7 +163,7 @@ const ApplicationDetails = ({ application }) => {
                 ))}
               </div>
             ) : (
-              <p>Không có đường dẫn minh chứng hợp lệ.</p>
+              <p>{tUI("artisan:applicationDetails.noValidEvidenceLinks")}</p>
             )}
           </div>
         </div>

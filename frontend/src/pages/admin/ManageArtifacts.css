@@ -122,10 +122,10 @@
 }
 
 .ar-page:where(.ar-admin-page) .ar-error {
-    border: 1px solid #efb9b4;
+    border: 1px solid var(--cr-danger-border);
     border-radius: 10px;
-    color: #a1261c;
-    background: #fff4f2;
+    color: var(--cr-danger-a1261c);
+    background: var(--cr-danger-bg-fff4f2);
     padding: 12px 14px;
     margin-bottom: 14px;
     display: flex;
@@ -136,9 +136,9 @@
 }
 
 .ar-page:where(.ar-admin-page) .ar-success {
-    border: 1px solid #a7d8b5;
-    background: #effaf1;
-    color: #166534;
+    border: 1px solid var(--cr-success-border-a7d8b5);
+    background: var(--cr-success-bg-effaf1);
+    color: var(--cr-success-166534);
     padding: 12px;
     border-radius: 10px;
     margin-bottom: 14px;
@@ -163,7 +163,7 @@
     overflow: hidden;
     display: grid;
     place-items: center;
-    background: #efe6da;
+    background: var(--image-bg);
 }
 
 .ar-page:where(.ar-admin-page) .ar-image img {
@@ -180,7 +180,7 @@
     justify-items: center;
     gap: 4px;
     font-size: 12px;
-    color: #92765e;
+    color: var(--text-muted-92765e);
     padding: 6px;
     text-align: center;
 }
@@ -204,7 +204,7 @@
 }
 
 .ar-page:where(.ar-admin-page) th {
-    background: #f5efe9;
+    background: var(--cr-surface-soft-f5efe9);
     font-size: 13px;
 }
 
@@ -224,14 +224,14 @@
     font-size: 12px;
     padding: 5px 9px;
     border-radius: 999px;
-    background: #f1f2f4;
-    color: #53616b;
+    background: var(--cr-neutral-bg-f1f2f4);
+    color: var(--cr-neutral-53616b);
     white-space: nowrap;
 }
 
 .ar-page:where(.ar-admin-page) .ar-status.is-published {
-    background: #e8f5ea;
-    color: #166534;
+    background: var(--cr-success-bg-e8f5ea);
+    color: var(--cr-success-166534);
 }
 
 .ar-page:where(.ar-admin-page) .ar-pagination {
@@ -292,16 +292,16 @@
     justify-items: center;
     gap: 6px;
     color: var(--ar-accent);
-    background: #faf6f0;
-    border: 1px dashed #cbb29b;
+    background: var(--cr-surface-soft-faf6f0);
+    border: 1px dashed var(--border-cbb29b);
     border-radius: 10px;
     cursor: pointer;
     font: inherit;
 }
 
 .ar-page:where(.ar-admin-page) .ar-delete {
-    color: #b42318;
-    border-color: #efb9b4;
+    color: var(--cr-danger-b42318);
+    border-color: var(--cr-danger-border);
 }
 
 .ar-page:where(.ar-admin-page) .ar-dialog {
@@ -530,11 +530,11 @@
 }
 
 .ar-page.ar-admin-page .ar-filter-option:hover {
-    background: #faf4ed;
+    background: var(--cr-surface-hover);
 }
 
 .ar-page.ar-admin-page .ar-filter-option[aria-pressed="true"] {
-    background: #f3e5d8;
+    background: var(--cr-surface-soft);
     color: var(--ar-accent);
 }
 

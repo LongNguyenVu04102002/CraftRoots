@@ -26,9 +26,12 @@ const errorHandler = (error, req, res, next) => {
     413: "Dữ liệu gửi lên vượt quá dung lượng cho phép.",
     429: "Bạn đã gửi quá nhiều yêu cầu.",
   };
+  if (statusCode === 400 && error?.code === "TRANSLATION_INVALID") {
+    return res.status(400).json({ success: false, code: "TRANSLATION_INVALID", message: "Bản dịch tiếng Anh không hợp lệ hoặc vượt giới hạn." });
+  }
   return res.status(statusCode).json({
     success: false,
-    message: statusCode >= 500
+    code: statusCode >= 500 ? "HTTP_500" : [400, 401, 403, 404, 409, 413, 429].includes(statusCode) ? `HTTP_${statusCode}` : "REQUEST_FAILED", message: statusCode >= 500
       ? "Lỗi máy chủ. Vui lòng thử lại sau."
       : messages[statusCode] || "Không thể xử lý yêu cầu.",
   });

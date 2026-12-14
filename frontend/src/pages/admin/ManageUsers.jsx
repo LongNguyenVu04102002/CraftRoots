@@ -1,3 +1,7 @@
+import { apiErrorInfo, translateApiError, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
+import { getLocale } from "../../i18n/locale.js";
 import useDebounce from "../../hooks/useDebounce";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import useModalExit from "../../components/motion/useModalExit";
@@ -29,33 +33,35 @@ import {
 import { useToast } from "../../contexts/ToastContext";
 import "./ManageUsers.css";
 // Cấu hình các Card thống kê tài khoản
-const ACCOUNT_STAT_CARDS = [
+const ACCOUNT_STAT_CARDS = () => [
   {
     key: "totalAccounts",
-    label: "Tổng số tài khoản",
+    label: uiI18n.t("admin:dashboardSections.totalAccounts"),
     icon: Users,
     tone: "total",
   },
   {
     key: "activeAccounts",
-    label: "Đang hoạt động",
+    label: uiI18n.t("admin:dashboardSections.active"),
     icon: UserCheck,
     tone: "active",
   },
   {
     key: "artisanAccounts",
-    label: "Nghệ nhân",
+    label: uiI18n.t("common:roles.ARTISAN"),
     icon: BadgeCheck,
     tone: "artisan",
   },
   {
     key: "lockedAccounts",
-    label: "Đang bị khóa",
+    label: uiI18n.t("admin:dashboardSections.locked"),
     icon: LockKeyhole,
     tone: "locked",
   },
 ];
 export default function ManageUsers() {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   //1. State chứa danh sách người dùng
   const [users, setUsers] = useState([]);
   // Thống kê tổng quan toàn bộ tài khoản
@@ -69,7 +75,7 @@ export default function ManageUsers() {
   });
   //3. State xử lý loading và lỗi
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
 
   //Tham chiếu đến vị trí đầu trang
   const topRef = useRef(null); //giúp tham chiếu đến 1 phần tử ko cần dùng document.querySelector()
@@ -91,7 +97,7 @@ export default function ManageUsers() {
   // Trạng thái tải chi tiết
   const [detailLoading, setDetailLoading] = useState(false);
   // Lỗi khi lấy chi tiết tài khoản
-  const [detailError, setDetailError] = useState("");
+  const [detailError, setDetailError] = useApiErrorState("");
 
   // ID tài khoản đang mở Action Dropdown(Chi tiết nhỏ cho UX)
   const [openActionId, setOpenActionId] = useState(null);
@@ -101,11 +107,11 @@ export default function ManageUsers() {
   //Trạng thái đang gọi API Patch
   const [statusLoading, setStatusLoading] = useState(false);
   // Lỗi khi cập nhật trạng thái
-  const [statusError, setStatusError] = useState("");
+  const [statusError, setStatusError] = useApiErrorState("");
   // Các State quản lý thay đổi Role
   const [roleTarget, setRoleTarget] = useState(null);
   const [roleLoading, setRoleLoading] = useState(false);
-  const [roleError, setRoleError] = useState("");
+  const [roleError, setRoleError] = useApiErrorState("");
   const detailOverlayRef = useRef(null);
   const statusOverlayRef = useRef(null);
   const roleOverlayRef = useRef(null);
@@ -169,7 +175,7 @@ export default function ManageUsers() {
       } catch (error) {
         if (controller.signal.aborted) return;
 
-        setError(error.message || "Không thể tải danh sách tài khoản");
+        setError(apiErrorInfo(error, "", "admin:manageUsers.unableToLoadAccounts"));
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -209,7 +215,7 @@ export default function ManageUsers() {
       } catch (error) {
         if (controller.signal.aborted) return;
 
-        setDetailError(error.message || "Không thể tải chi tiết tài khoản");
+        setDetailError(apiErrorInfo(error, "", "admin:manageUsers.unableToLoadAccountDetails"));
       } finally {
         if (!controller.signal.aborted) {
           setDetailLoading(false);
@@ -325,15 +331,15 @@ export default function ManageUsers() {
   if (roleTarget) {
     if (isPromoting && ["PENDING", "SUPPLEMENTED", "CHANGES_REQUESTED"].includes(applicationStatus)) {
       roleBlockReason =
-        "Tài khoản đang có đơn đăng ký nghệ nhân chưa hoàn tất xét duyệt. Vui lòng xử lý đơn trước.";
+        tUI("admin:manageUsers.theAccountHasAnArtisanApplicationAwaitingReviewProcessThe");
     } else if (isPromoting && roleTarget.accountStatus !== "ACTIVE") {
       roleBlockReason =
-        "Chỉ được cấp quyền nghệ nhân cho tài khoản đang hoạt động.";
+        tUI("admin:manageUsers.artisanAccessMayOnlyBeGrantedToActiveAccounts");
     } else if (
       isPromoting &&
       !["NOT_REQUESTED", "REJECTED", "APPROVED"].includes(applicationStatus)
     ) {
-      roleBlockReason = "Trạng thái đơn đăng ký không đủ điều kiện cấp quyền.";
+      roleBlockReason = tUI("admin:manageUsers.theApplicationStatusIsNotEligibleForGrantingAccess");
     }
   }
 
@@ -342,11 +348,11 @@ export default function ManageUsers() {
     if (!isPromoting) return "";
 
     if (requiresGrantNote && !grantNote.trim()) {
-      return "Vui lòng nhập lý do cấp quyền nghệ nhân trực tiếp";
+      return uiI18n.t("admin:manageUsers.enterAReasonForDirectlyGrantingArtisanAccess");
     }
 
     if (grantNote.trim().length > 500) {
-      return "Ghi chú không được vượt quá 500 ký tự";
+      return uiI18n.t("admin:manageUsers.notesMustNotExceed500Characters");
     }
 
     return "";
@@ -371,9 +377,9 @@ export default function ManageUsers() {
         type: "success",
         title:
           newStatus === "LOCKED"
-            ? "Khóa tài khoản thành công"
-            : "Mở khóa tài khoản thành công",
-        description: `Đã cập nhật trạng thái tài khoản ${statusTarget.fullName}.`,
+            ? uiI18n.t("admin:manageUsers.accountLockedSuccessfully")
+            : uiI18n.t("admin:manageUsers.accountUnlockedSuccessfully"),
+        description: uiI18n.t("admin:manageUsers.accountV1StatusUpdated", { v1: statusTarget.fullName }),
       });
       //3. Đóng Modal khi thành công
       closeStatus();
@@ -386,7 +392,7 @@ export default function ManageUsers() {
       setRefreshKey((prev) => prev + 1);
     } catch (error) {
       setStatusError(
-        error.message || "Không thể thay đổi trạng thái tài khoản",
+        apiErrorInfo(error, "", "admin:manageUsers.unableToChangeAccountStatus"),
       );
     } finally {
       setStatusLoading(false);
@@ -427,8 +433,8 @@ export default function ManageUsers() {
       //4. Thông báo thành công
       showToast({
         type: "success",
-        title: "Thay đổi vai trò thành công",
-        description: `Tài khoản ${roleTarget.fullName} hiện có vai trò ${newRole}.`,
+        title: uiI18n.t("admin:manageUsers.roleChangedSuccessfully"),
+        description: uiI18n.t("admin:manageUsers.accountV1NowHasTheRoleV2", { v1: roleTarget.fullName, v2: newRole }),
       });
 
       //5. Đóng Modal
@@ -450,12 +456,12 @@ export default function ManageUsers() {
         setRoleConflict(true);
 
         setRoleError(
-          `${error.message || "Không thể thay đổi vai trò"}. Vui lòng đóng hộp thoại và mở lại để lấy thông tin mới.`,
+          uiI18n.t("admin:manageUsers.v1CloseAndReopenTheDialogToRetrieveUpdatedInformation", { v1: translateApiError(error, "", "admin:manageUsers.unableToChangeRole") }),
         );
 
         setRefreshKey((prev) => prev + 1);
       } else {
-        setRoleError(error.message || "Không thể thay đổi vai trò tài khoản");
+        setRoleError(apiErrorInfo(error, "", "admin:manageUsers.unableToChangeAccountRole"));
       }
     } finally {
       setRoleLoading(false);
@@ -467,8 +473,8 @@ export default function ManageUsers() {
       {/* Tiêu đề */}
       <div ref={topRef} className="admin-page-heading manage-users-heading">
         <div>
-          <h1>Quản lý người dùng</h1>
-          <p>Quản lý tài khoản và phân quyền hệ thống</p>
+          <h1>{tUI("admin:manageUsers.manageUsers")}</h1>
+          <p>{tUI("admin:manageUsers.manageAccountsAndSystemPermissions")}</p>
         </div>
 
         <Users size={28} />
@@ -477,7 +483,7 @@ export default function ManageUsers() {
       {/* Tổng số tài khoản */}
       {/* Thống kê tổng quan tài khoản */}
       <div className="admin-stat-grid manage-users-summary" aria-busy={loading}>
-        {ACCOUNT_STAT_CARDS.map(({ key, label, icon, tone }) => {
+        {ACCOUNT_STAT_CARDS().map(({ key, label, icon, tone }) => {
           const role = key === "artisanAccounts" ? "ARTISAN" : "";
           const status = key === "activeAccounts" ? "ACTIVE" : key === "lockedAccounts" ? "LOCKED" : "";
           const colors = { total: "primary", active: "success", artisan: "info", locked: "danger" };
@@ -494,8 +500,8 @@ export default function ManageUsers() {
           <Search size={18} aria-hidden="true" />
           <input
             type="text"
-            aria-label="Tìm kiếm tài khoản"
-            placeholder="Nhập tên, email, số điện thoại..."
+            aria-label={tUI("admin:manageUsers.searchAccounts")}
+            placeholder={tUI("admin:manageUsers.enterNameEmailOrPhoneNumber")}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             maxLength={100}
@@ -505,31 +511,31 @@ export default function ManageUsers() {
         {/* Bộ lọc nằm NGOÀI form */}
         <div className="admin-filter-row manage-users-filter-row">
           <select
-            aria-label="Lọc theo vai trò"
+            aria-label={tUI("admin:manageUsers.filterByRole")}
             value={roleFilter}
             onChange={(e) => {
               resetToFirstPage();
               setRoleFilter(e.target.value);
             }}
           >
-            <option value="">Tất cả vai trò</option>
-            <option value="USER">Người dùng</option>
-            <option value="ARTISAN">Nghệ nhân</option>
-            <option value="ADMIN">Quản trị viên</option>
+            <option value="">{tUI("admin:manageUsers.allRoles")}</option>
+            <option value="USER">{tUI("common:roles.USER")}</option>
+            <option value="ARTISAN">{tUI("common:roles.ARTISAN")}</option>
+            <option value="ADMIN">{tUI("common:roles.ADMIN")}</option>
           </select>
 
           <select
-            aria-label="Lọc theo trạng thái"
+            aria-label={tUI("admin:manageUsers.filterByStatus")}
             value={statusFilter}
             onChange={(e) => {
               resetToFirstPage();
               setStatusFilter(e.target.value);
             }}
           >
-            <option value="">Tất cả trạng thái</option>
-            <option value="ACTIVE">Hoạt động</option>
-            <option value="LOCKED">Đã khóa</option>
-            <option value="DISABLED">Vô hiệu hóa</option>
+            <option value="">{tUI("admin:manageArtifacts.allStatuses")}</option>
+            <option value="ACTIVE">{tUI("admin:manageUsers.active")}</option>
+            <option value="LOCKED">{tUI("admin:manageUsers.locked")}</option>
+            <option value="DISABLED">{tUI("admin:dashboardSections.disabled")}</option>
           </select>
 
           <button
@@ -549,10 +555,10 @@ export default function ManageUsers() {
         {/* Trạng thái cập nhật và số kết quả */}
         <p className="admin-filter-meta manage-users-filter-meta" role="status">
           {loading
-            ? "Đang cập nhật danh sách..."
+            ? tUI("admin:manageArtisans.updatingList")
             : error
-              ? "Không thể cập nhật dữ liệu."
-              : `Tìm thấy ${pagination.total} tài khoản`}
+              ? tUI("admin:manageArtisans.unableToUpdateData")
+              : tUI("admin:manageUsers.accountsFoundV1", { v1: pagination.total })}
         </p>
       </div>
 
@@ -565,11 +571,11 @@ export default function ManageUsers() {
           <table role="table" data-responsive-table="true" className="admin-table manage-users-table">
             <thead role="rowgroup">
               <tr role="row">
-                <th role="columnheader" scope="col">STT</th>
-                <th role="columnheader" scope="col">Người dùng</th>
-                <th role="columnheader" scope="col">Vai trò</th>
-                <th role="columnheader" scope="col">Trạng thái</th>
-                <th role="columnheader" scope="col">Ngày tạo</th>
+                <th role="columnheader" scope="col">{tUI("common:rowNumber")}</th>
+                <th role="columnheader" scope="col">{tUI("common:roles.USER")}</th>
+                <th role="columnheader" scope="col">{tUI("admin:manageUsers.role")}</th>
+                <th role="columnheader" scope="col">{tUI("admin:manageArtifacts.status")}</th>
+                <th role="columnheader" scope="col">{tUI("admin:manageUsers.createdDate")}</th>
                 <th role="columnheader" scope="col">Action</th>
               </tr>
             </thead>
@@ -578,12 +584,12 @@ export default function ManageUsers() {
               {users.map((user, index) => (
                 <tr role="row" key={user._id}>
                   {/* 1. Số thứ tự */}
-                  <td role="cell" data-label="STT">
+                  <td role="cell" data-label={tUI("common:rowNumber")}>
                     {(pagination.page - 1) * pagination.limit + index + 1}
                   </td>
 
                   {/* 2. Avatar + Tên + Email */}
-                  <td role="cell" data-label="Người dùng">
+                  <td role="cell" data-label={uiI18n.t("common:roles.USER")}>
                     <div className="manage-users-person">
                       <div className="manage-users-avatar">
                         {user.avatarUrl ? (
@@ -607,38 +613,38 @@ export default function ManageUsers() {
                   </td>
 
                   {/* 3. Vai trò */}
-                  <td role="cell" data-label="Vai trò">
+                  <td role="cell" data-label={uiI18n.t("admin:manageUsers.role")}>
                     <span
                       className={`manage-users-role role-${user.role?.toLowerCase() ?? "unknown"}`}
                     >
-                      {user.role}
+                      {tUI(`common:roles.${user.role}`, { defaultValue: user.role })}
                     </span>
                   </td>
 
                   {/* 4. Trạng thái */}
-                  <td role="cell" data-label="Trạng thái">
+                  <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.status")}>
                     <span
                       className={`manage-users-status status-${user.accountStatus?.toLowerCase() ?? "unknown"}`}
                     >
                       <span className="manage-users-status-dot" />
-                      {user.accountStatus}
+                      {tUI(`common:accountStatuses.${user.accountStatus}`, { defaultValue: user.accountStatus })}
                     </span>
                   </td>
 
                   {/* 5. Ngày tạo */}
-                  <td role="cell" data-label="Ngày tạo">
-                    {new Date(user.createdAt).toLocaleDateString("vi-VN")}
+                  <td role="cell" data-label={uiI18n.t("admin:manageUsers.createdDate")}>
+                    {new Date(user.createdAt).toLocaleDateString(getLocale())}
                   </td>
 
                   {/* 6. Dropdown Action — giao diện trước */}
-                  <td role="cell" data-label="Thao tác" data-mobile-wide="true" className="manage-users-action-cell">
+                  <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.actions")} data-mobile-wide="true" className="manage-users-action-cell">
                     <details
                       open={openActionId === user._id}
                       className="manage-users-action"
                     >
                       <summary
                         className="manage-users-action-trigger"
-                        aria-label={`Thao tác với ${user.fullName}`}
+                        aria-label={uiI18n.t("admin:manageUsers.actionsForV1", { v1: user.fullName })}
                         aria-expanded={openActionId === user._id}
                         onClick={(e) => {
                           // Ngăn details tự đóng/mở
@@ -661,7 +667,7 @@ export default function ManageUsers() {
                           }}
                         >
                           <Eye size={16} />
-                          Xem chi tiết
+                          {uiI18n.t("admin:manageUsers.viewDetails")}
                         </button>
 
                         <button
@@ -687,7 +693,7 @@ export default function ManageUsers() {
                           }}
                         >
                           <Shield size={16} />
-                          Thay đổi vai trò
+                          {uiI18n.t("admin:manageUsers.changeRole")}
                         </button>
 
                         <div className="manage-users-action-divider" />
@@ -714,17 +720,17 @@ export default function ManageUsers() {
                           {user.accountStatus === "LOCKED" ? (
                             <>
                               <Unlock size={16} />
-                              Mở khóa tài khoản
+                              {uiI18n.t("admin:manageUsers.unlockAccount")}
                             </>
                           ) : user.accountStatus === "DISABLED" ? (
                             <>
                               <Lock size={16} />
-                              Không thể thay đổi trạng thái
+                              {uiI18n.t("admin:manageUsers.unableToChangeStatus")}
                             </>
                           ) : (
                             <>
                               <Lock size={16} />
-                              Khóa tài khoản
+                              {uiI18n.t("admin:manageUsers.lockAccount")}
                             </>
                           )}
                         </button>
@@ -738,8 +744,8 @@ export default function ManageUsers() {
                 <tr role="row">
                   <td role="cell" colSpan={6} className="admin-table-empty manage-users-empty">
                     {loading
-                      ? "Đang tải danh sách tài khoản..."
-                      : "Không tìm thấy tài khoản nào"}
+                      ? tUI("admin:manageUsers.loadingAccounts")
+                      : tUI("admin:manageUsers.noAccountsFound")}
                   </td>
                 </tr>
               )}
@@ -752,12 +758,12 @@ export default function ManageUsers() {
         <div className="admin-pagination manage-users-pagination">
           <div className="admin-pagination-info manage-users-pagination-info">
             <span>
-              Trang {pagination.totalPages === 0 ? 0 : pagination.page}
+              {tUI("admin:manageRegions.page")}{" "}{pagination.totalPages === 0 ? 0 : pagination.page}
               {" / "}
               {pagination.totalPages}
             </span>
 
-            <p>Tổng cộng {pagination.total} tài khoản</p>
+            <p>{tUI("admin:manageUsers.total")}{" "}{pagination.total}{" "}{tUI("admin:manageUsers.accounts")}</p>
           </div>
 
           <div className="admin-pagination-buttons manage-users-pagination-buttons">
@@ -767,7 +773,7 @@ export default function ManageUsers() {
               disabled={pagination.page <= 1}
               onClick={() => handlePageChange(pagination.page - 1)}
             >
-              Trước
+              {tUI("common:pagination.previous")}
             </button>
 
             {/* 2. Các số trang */}
@@ -806,7 +812,7 @@ export default function ManageUsers() {
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => handlePageChange(pagination.page + 1)}
             >
-              Sau
+              {tUI("common:pagination.next")}
             </button>
           </div>
         </div>
@@ -832,15 +838,15 @@ export default function ManageUsers() {
             {/* Header Modal */}
             <div className="manage-users-modal-header">
               <div>
-                <h2 id="user-detail-title">Chi tiết tài khoản</h2>
+                <h2 id="user-detail-title">{tUI("admin:manageUsers.accountDetails")}</h2>
 
-                <p>Thông tin người dùng trong hệ thống</p>
+                <p>{tUI("admin:manageUsers.userInformationInTheSystem")}</p>
               </div>
 
               <button
                 type="button"
                 onClick={closeDetail}
-                aria-label="Đóng chi tiết tài khoản"
+                aria-label={tUI("admin:manageUsers.closeAccountDetails")}
               >
                 <X size={20} />
               </button>
@@ -848,7 +854,7 @@ export default function ManageUsers() {
             {/* Body Modal */}
             <div className="manage-users-modal-body">
               {/* Đang tải */}
-              {detailLoading && <p>Đang tải thông tin tài khoản...</p>}
+              {detailLoading && <p>{tUI("admin:manageUsers.loadingAccountInformation")}</p>}
 
               {/* Lỗi API */}
               {!detailLoading && detailError && (
@@ -887,7 +893,7 @@ export default function ManageUsers() {
                     >
                       <span className="manage-users-status-dot" />
 
-                      {detailUser.accountStatus || "Chưa xác định"}
+                      {detailUser.accountStatus ? tUI(`common:accountStatuses.${detailUser.accountStatus}`, { defaultValue: detailUser.accountStatus }) : tUI("admin:dashboardSections.unknown")}
                     </span>
                   </div>
 
@@ -895,35 +901,35 @@ export default function ManageUsers() {
                   <div className="manage-users-modal-section">
                     <h3>
                       <ContactRound size={18} />
-                      Thông tin cá nhân
+                      {tUI("admin:manageUsers.personalInformation")}
                     </h3>
 
                     <div className="manage-users-modal-grid">
                       <div>
-                        <span>Họ và tên</span>
+                        <span>{tUI("admin:manageContacts.fullName")}</span>
 
                         <strong>
-                          {detailUser.fullName || "Chưa cập nhật"}
+                          {detailUser.fullName || tUI("admin:manageArtisanApplications.notUpdated")}
                         </strong>
                       </div>
 
                       <div>
-                        <span>Số điện thoại</span>
+                        <span>{tUI("admin:manageArtisanApplications.phoneNumber")}</span>
 
-                        <strong>{detailUser.phone || "Chưa cập nhật"}</strong>
+                        <strong>{detailUser.phone || tUI("admin:manageArtisanApplications.notUpdated")}</strong>
                       </div>
 
                       <div>
-                        <span>Vai trò</span>
+                        <span>{tUI("admin:manageUsers.role")}</span>
 
-                        <strong>{detailUser.role || "Chưa xác định"}</strong>
+                        <strong>{detailUser.role ? tUI(`common:roles.${detailUser.role}`, { defaultValue: detailUser.role }) : tUI("admin:dashboardSections.unknown")}</strong>
                       </div>
 
                       <div>
-                        <span>Trạng thái tài khoản</span>
+                        <span>{tUI("admin:dashboardSections.accountStatus")}</span>
 
                         <strong>
-                          {detailUser.accountStatus || "Chưa xác định"}
+                          {detailUser.accountStatus ? tUI(`common:accountStatuses.${detailUser.accountStatus}`, { defaultValue: detailUser.accountStatus }) : tUI("admin:dashboardSections.unknown")}
                         </strong>
                       </div>
                     </div>
@@ -933,31 +939,31 @@ export default function ManageUsers() {
                   <div className="manage-users-modal-section">
                     <h3>
                       <Clock size={18} />
-                      Thông tin hoạt động
+                      {tUI("admin:manageUsers.activityInformation")}
                     </h3>
 
                     <div className="manage-users-modal-grid">
                       <div>
-                        <span>Ngày tạo tài khoản</span>
+                        <span>{tUI("admin:manageUsers.accountCreationDate")}</span>
 
                         <strong>
                           {detailUser.createdAt
                             ? new Date(detailUser.createdAt).toLocaleString(
-                                "vi-VN",
+                                getLocale(),
                               )
-                            : "Chưa có"}
+                            : tUI("admin:manageCrafts.notAvailable")}
                         </strong>
                       </div>
 
                       <div>
-                        <span>Đăng nhập gần nhất</span>
+                        <span>{tUI("admin:manageUsers.lastLogin")}</span>
 
                         <strong>
                           {detailUser.lastLoginAt
                             ? new Date(detailUser.lastLoginAt).toLocaleString(
-                                "vi-VN",
+                                getLocale(),
                               )
-                            : "Chưa có"}
+                            : tUI("admin:manageCrafts.notAvailable")}
                         </strong>
                       </div>
                     </div>
@@ -969,7 +975,7 @@ export default function ManageUsers() {
             {/* Footer Modal */}
             <div className="manage-users-modal-footer">
               <button type="button" onClick={closeDetail}>
-                Đóng
+                {tUI("admin:manageArtisanApplications.close")}
               </button>
             </div>
           </section>
@@ -999,24 +1005,24 @@ export default function ManageUsers() {
 
               <h2 id="status-confirm-title">
                 {statusTarget.accountStatus === "LOCKED"
-                  ? "Mở khóa tài khoản"
-                  : "Khóa tài khoản"}
+                  ? tUI("admin:manageUsers.unlockAccount")
+                  : tUI("admin:manageUsers.lockAccount")}
               </h2>
             </div>
             <div className="manage-users-confirm-body">
               {/* Nội dung xác nhận */}
               <p id="status-confirm-description">
-                Bạn có chắc chắn muốn{" "}
+                {tUI("admin:manageCraftDirectories.areYouSureYouWantTo")}{" "}
                 <strong>
-                  {statusTarget.accountStatus === "LOCKED" ? "mở khóa" : "khóa"}
+                  {statusTarget.accountStatus === "LOCKED" ? tUI("admin:manageUsers.unlock") : tUI("admin:manageUsers.lock")}
                 </strong>{" "}
-                tài khoản <strong>{statusTarget.fullName}</strong>?
+                {tUI("admin:manageUsers.accounts")}{" "}<strong>{statusTarget.fullName}</strong>?
               </p>
 
               <p className="manage-users-status-confirm-note">
                 {statusTarget.accountStatus === "LOCKED"
-                  ? "Tài khoản sẽ được phép truy cập trở lại."
-                  : "Tài khoản sẽ không được phép sử dụng các API yêu cầu tài khoản ACTIVE."}
+                  ? tUI("admin:manageUsers.theAccountWillRegainAccess")
+                  : tUI("admin:manageUsers.theAccountWillNotBeAbleToUseApisRequiring")}
               </p>
 
               {/* Lỗi nếu API thất bại */}
@@ -1031,7 +1037,7 @@ export default function ManageUsers() {
                 disabled={statusLoading}
                 onClick={closeStatus}
               >
-                Hủy
+                {tUI("common:cancel")}
               </button>
 
               <button
@@ -1044,7 +1050,7 @@ export default function ManageUsers() {
                 disabled={statusLoading}
                 onClick={handleConfirmStatus}
               >
-                {statusLoading ? "Đang xử lý..." : "Xác nhận"}
+                {statusLoading ? tUI("admin:manageArtisanApplications.processing") : tUI("admin:manageArtisans.confirm")}
               </button>
             </div>
           </section>
@@ -1063,12 +1069,12 @@ export default function ManageUsers() {
             <div className="manage-users-status-confirm-header">
               <Shield size={24} />
 
-              <h2 id="role-confirm-title">Thay đổi vai trò</h2>
+              <h2 id="role-confirm-title">{tUI("admin:manageUsers.changeRole")}</h2>
             </div>
             <div className="manage-users-confirm-body">
               {/* 2. Thông tin tài khoản */}
               <p>
-                Bạn có muốn thay đổi vai trò của tài khoản{" "}
+                {tUI("admin:manageUsers.doYouWantToChangeTheRoleOfAccount")}{" "}
                 <strong>{roleTarget.fullName}</strong>?
               </p>
 
@@ -1077,7 +1083,7 @@ export default function ManageUsers() {
                 <span
                   className={`manage-users-role role-${roleTarget.role.toLowerCase()}`}
                 >
-                  {roleTarget.role}
+                  {tUI(`common:roles.${roleTarget.role}`, { defaultValue: roleTarget.role })}
                 </span>
 
                 <span>→</span>
@@ -1085,7 +1091,7 @@ export default function ManageUsers() {
                 <span
                   className={`manage-users-role role-${newRole.toLowerCase()}`}
                 >
-                  {newRole}
+                  {tUI(`common:roles.${newRole}`, { defaultValue: newRole })}
                 </span>
               </div>
 
@@ -1100,14 +1106,14 @@ export default function ManageUsers() {
                   {requiresGrantNote && (
                     <div className="manage-users-role-field">
                       <label htmlFor="grantNote">
-                        Lý do cấp quyền <b>*</b>
+                        {tUI("admin:manageUsers.reasonForGrantingAccess")}{" "}<b>*</b>
                       </label>
 
                       <textarea
                         id="grantNote"
                         rows={4}
                         maxLength={500}
-                        placeholder="Nhập lý do cấp quyền nghệ nhân..."
+                        placeholder={tUI("admin:manageUsers.enterReasonForGrantingArtisanAccess")}
                         value={grantNote}
                         disabled={roleLoading || roleConflict}
                         onChange={(e) => setGrantNote(e.target.value)}
@@ -1126,23 +1132,21 @@ export default function ManageUsers() {
                         </p>
                       )}
 
-                      <small>{grantNote.length}/500 ký tự</small>
+                      <small>{grantNote.length}{tUI("common:limits.chars", { max: 500 })}</small>
                     </div>
                   )}
 
                   {/* 6. Ghi chú khi hạ quyền */}
                   {!isPromoting && (
                     <p className="manage-users-status-confirm-note">
-                      Tài khoản sẽ không còn quyền sử dụng các chức năng dành
-                      riêng cho nghệ nhân.
+                      {tUI("admin:manageUsers.theAccountWillLoseAccessToArtisanOnlyFeatures")}
                     </p>
                   )}
 
                   {/* 7. Cấp lại quyền từ đơn APPROVED */}
                   {isPromoting && applicationStatus === "APPROVED" && (
                     <p className="manage-users-status-confirm-note">
-                      Tài khoản đã có hồ sơ được phê duyệt và đủ điều kiện cấp
-                      lại quyền nghệ nhân.
+                      {tUI("admin:manageUsers.theAccountHasAnApprovedApplicationAndIsEligibleTo")}
                     </p>
                   )}
                 </>
@@ -1162,7 +1166,7 @@ export default function ManageUsers() {
                 disabled={roleLoading}
                 onClick={closeRole}
               >
-                {roleBlockReason || roleConflict ? "Đóng" : "Hủy"}
+                {roleBlockReason || roleConflict ? tUI("admin:manageArtisanApplications.close") : tUI("common:cancel")}
               </button>
 
               <button
@@ -1173,7 +1177,7 @@ export default function ManageUsers() {
                 }
                 onClick={handleConfirmRole}
               >
-                {roleLoading ? "Đang xử lý..." : "Xác nhận"}
+                {roleLoading ? tUI("admin:manageArtisanApplications.processing") : tUI("admin:manageArtisans.confirm")}
               </button>
             </div>
           </section>

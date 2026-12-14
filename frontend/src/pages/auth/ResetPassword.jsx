@@ -1,3 +1,7 @@
+import StableText from "../../components/StableText";
+import { apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -12,25 +16,27 @@ import { resetPassword } from "../../services/authService";
 import { useAuth } from "../../contexts/AuthContext";
 
 // Đồng bộ validation với Backend; không trim mật khẩu.
-const validateForm = (values) => {
+const validateForm = (values, t) => {
   const errors = {};
   if (!values.newPassword) {
-    errors.newPassword = "Vui lòng nhập mật khẩu mới";
+    errors.newPassword = t("resetPassword.pleaseEnterYourNewPassword");
   } else if (values.newPassword.length < 8) {
-    errors.newPassword = "Mật khẩu mới phải có ít nhất 8 ký tự";
+    errors.newPassword = t("resetPassword.newPasswordMustContainAtLeast8Characters");
   } else if (new TextEncoder().encode(values.newPassword).length > 72) {
-    errors.newPassword = "Mật khẩu không được vượt quá 72 byte UTF-8";
+    errors.newPassword = t("validation.passwordMaxBytes", { max: 72 });
   }
 
   if (!values.confirmPassword) {
-    errors.confirmPassword = "Vui lòng xác nhận mật khẩu";
+    errors.confirmPassword = t("validation.confirmPasswordRequired");
   } else if (values.confirmPassword !== values.newPassword) {
-    errors.confirmPassword = "Mật khẩu xác nhận không khớp";
+    errors.confirmPassword = t("validation.confirmPasswordMismatch");
   }
   return errors;
 };
 
 const ResetPassword = () => {
+  const { t: tUI } = useTranslation(["auth", "common", "navbar"]);
+
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { showAuthSuccess, signIn, logout } = useAuth();
@@ -44,9 +50,9 @@ const ResetPassword = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
-  const [submitError, setSubmitError] = useState("");
+  const [submitError, setSubmitError] = useApiErrorState("");
 
-  const errors = hasAttemptedSubmit ? validateForm(form) : {};
+  const errors = hasAttemptedSubmit ? validateForm(form, tUI) : {};
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -59,7 +65,7 @@ const ResetPassword = () => {
     if (loading || !isTokenFormatValid) return;
     setHasAttemptedSubmit(true);
     setSubmitError("");
-    if (Object.keys(validateForm(form)).length > 0) return;
+    if (Object.keys(validateForm(form, tUI)).length > 0) return;
 
     setLoading(true);
     try {
@@ -70,7 +76,7 @@ const ResetPassword = () => {
       });
     } catch (error) {
       setSubmitError(
-        error.message || "Không thể đặt lại mật khẩu. Vui lòng thử lại.",
+        apiErrorInfo(error, "", "auth:resetPassword.unableToResetYourPasswordPleaseTryAgain"),
       );
       setLoading(false);
       return;
@@ -93,10 +99,10 @@ const ResetPassword = () => {
     }
 
     showAuthSuccess(
-      "Đặt lại mật khẩu thành công!",
+      uiI18n.t("auth:resetPassword.passwordResetSuccessfully"),
       logoutFailed
-        ? "Hãy đăng nhập lại bằng mật khẩu mới. Không thể xóa cookie phiên cũ."
-        : "Vui lòng đăng nhập lại bằng mật khẩu mới.",
+        ? uiI18n.t("auth:resetPassword.pleaseLogInWithYourNewPasswordThePreviousSession")
+        : uiI18n.t("auth:resetPassword.pleaseLogInAgainWithYourNewPassword"),
     );
     navigate("/login", { replace: true });
   };
@@ -104,9 +110,9 @@ const ResetPassword = () => {
   return (
     <section aria-labelledby="auth-page-title">
       <header className="auth-heading">
-        <p className="auth-eyebrow">Tài khoản CraftRoots</p>
-        <h1 id="auth-page-title">Đặt lại mật khẩu</h1>
-        <p>Tạo mật khẩu mới để tiếp tục sử dụng tài khoản của bạn.</p>
+        <p className="auth-eyebrow"><StableText t={tUI} id="auth:login.eyebrow" /></p>
+        <h1 id="auth-page-title"><StableText t={tUI} id="auth:resetPassword.resetPassword" /></h1>
+        <p><StableText t={tUI} id="auth:resetPassword.createANewPasswordToContinueUsingYourAccount" /></p>
       </header>
 
       {!isTokenFormatValid ? (
@@ -114,12 +120,12 @@ const ResetPassword = () => {
           <div className="auth-error" role="alert">
             <AlertCircle size={18} aria-hidden="true" />
             <div>
-              <strong>Đường dẫn đặt lại mật khẩu không hợp lệ</strong>
-              <p>Vui lòng yêu cầu đường dẫn mới.</p>
+              <strong>{tUI("auth:resetPassword.invalidPasswordResetLink")}</strong>
+              <p>{tUI("auth:resetPassword.pleaseRequestANewLink")}</p>
             </div>
           </div>
           <Link className="auth-link" to="/forgot-password" replace>
-            Yêu cầu đường dẫn mới
+            <StableText t={tUI} id="auth:resetPassword.requestANewLink" />
           </Link>
         </div>
       ) : (
@@ -131,7 +137,7 @@ const ResetPassword = () => {
         >
           <div className="auth-field">
             <label htmlFor="reset-password">
-              Mật khẩu mới <b>*</b>
+              {tUI("auth:resetPassword.newPassword")}{" "}<b>*</b>
             </label>
             <div
               className={`auth-input ${errors.newPassword ? "invalid" : ""}`}
@@ -142,7 +148,7 @@ const ResetPassword = () => {
                 name="newPassword"
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="Ít nhất 8 ký tự"
+                placeholder={tUI("auth:resetPassword.atLeast8Characters")}
                 value={form.newPassword}
                 onChange={handleChange}
                 disabled={loading}
@@ -157,7 +163,7 @@ const ResetPassword = () => {
                 className="auth-password-toggle"
                 disabled={loading}
                 aria-label={
-                  showPassword ? "Ẩn mật khẩu mới" : "Hiện mật khẩu mới"
+                  showPassword ? tUI("auth:resetPassword.hideNewPassword") : tUI("auth:resetPassword.showNewPassword")
                 }
                 onClick={() => setShowPassword((prev) => !prev)}
               >
@@ -181,7 +187,7 @@ const ResetPassword = () => {
 
           <div className="auth-field">
             <label htmlFor="reset-confirm-password">
-              Xác nhận mật khẩu <b>*</b>
+              {tUI("auth:register.confirmPassword")}{" "}<b>*</b>
             </label>
             <div
               className={`auth-input ${errors.confirmPassword ? "invalid" : ""}`}
@@ -192,7 +198,7 @@ const ResetPassword = () => {
                 name="confirmPassword"
                 type={showConfirmPassword ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="Nhập lại mật khẩu"
+                placeholder={tUI("auth:register.confirmPasswordPlaceholder")}
                 value={form.confirmPassword}
                 onChange={handleChange}
                 disabled={loading}
@@ -208,8 +214,8 @@ const ResetPassword = () => {
                 disabled={loading}
                 aria-label={
                   showConfirmPassword
-                    ? "Ẩn mật khẩu xác nhận"
-                    : "Hiện mật khẩu xác nhận"
+                    ? tUI("auth:resetPassword.hideConfirmationPassword")
+                    : tUI("auth:resetPassword.showConfirmationPassword")
                 }
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
               >
@@ -240,11 +246,11 @@ const ResetPassword = () => {
 
           <button type="submit" className="auth-submit" disabled={loading}>
             <KeyRound size={18} aria-hidden="true" />
-            {loading ? "Đang đặt lại mật khẩu..." : "Đặt lại mật khẩu"}
+            <StableText t={tUI} id={loading ? "auth:resetPassword.resettingPassword" : "auth:resetPassword.resetPassword"} />
           </button>
           <div className="auth-form-actions">
             <Link className="auth-link" to="/forgot-password" replace>
-              Yêu cầu đường dẫn mới
+              <StableText t={tUI} id="auth:resetPassword.requestANewLink" />
             </Link>
           </div>
         </form>
@@ -252,7 +258,7 @@ const ResetPassword = () => {
 
       <footer className="auth-footer">
         <Link className="auth-link" to="/login" replace>
-          <ArrowLeft size={17} aria-hidden="true" /> Quay lại đăng nhập
+          <ArrowLeft size={17} aria-hidden="true" />{" "}<StableText t={tUI} id="auth:forgotPassword.backToLogin" />
         </Link>
       </footer>
     </section>

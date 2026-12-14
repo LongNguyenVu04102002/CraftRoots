@@ -50,10 +50,10 @@ const updateProfile = async (req, res, next) => {
     //2. Lấy dữ liệu từ frontend gửi lên
     const { fullName, phone } = req.body;
     //3. Validate data = hàm validateUpdateProfile
-    const error = validateUpdateProfile(req.body);
+    const error = validateUpdateProfile(req.body, true);
     if (error) {
       // tức là có lỗi, null là ko có lỗi
-      return res.status(400).json({ message: error }); //đã return error lỗi string nên lấy luôn
+      return res.status(400).json({ ...error }); //đã return error lỗi string nên lấy luôn
     }
     //4. Tạo dữ liệu cập nhật
     const updates = {};
@@ -65,7 +65,7 @@ const updateProfile = async (req, res, next) => {
     //kiểm tra 0 có thì trả luôn tránh query không cần thiết
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({
-        message: "Không có dữ liệu cập nhật",
+        code: "PROFILE_NO_CHANGES", message: "Không có dữ liệu cập nhật",
       });
     }
     //6. Cập nhật trong MongoDB
@@ -77,7 +77,7 @@ const updateProfile = async (req, res, next) => {
     //7. Return result khi ko tìm thấy
     if (!updatedUser) {
       return res.status(404).json({
-        message: "Không tìm thấy người dùng",
+        code: "USER_NOT_FOUND", message: "Không tìm thấy người dùng",
       });
     }
     //8. Return khi tìm thấy
@@ -99,7 +99,7 @@ const updateProfile = async (req, res, next) => {
   } catch (error) {
     if (error?.name === "ValidationError" || error?.name === "CastError") {
       return res.status(400).json({
-        message: "Dữ liệu hồ sơ không hợp lệ.",
+        code: "PROFILE_INVALID", message: "Dữ liệu hồ sơ không hợp lệ.",
       });
     }
     return next(error);
@@ -114,16 +114,16 @@ const changePassword = async (req, res) => {
     //2. Nhận 2 biến từ frontend
     const { currentPassword, newPassword } = req.body;
     //3. gọi validateChangePassword
-    const error = validateChangePassword(req.body);
+    const error = validateChangePassword(req.body, true);
     if (error) {
       return res.status(400).json({
-        message: error,
+        ...error,
       });
     }
     //4. Tìm user và kiểm tra mật khẩu cũ
     const user = await User.findById(userId).select("+passwordHash");
     if (!user) {
-      return res.status(404).json({ message: "Không tìm thấy người dùng" });
+      return res.status(404).json({ code: "USER_NOT_FOUND", message: "Không tìm thấy người dùng" });
     }
     //5. Kiểm tra mật khẩu hiện tại(currentPassword) có đúng ko
     // compare(plainPassword,hashedPassword) ko được đổi vị trí
@@ -131,7 +131,7 @@ const changePassword = async (req, res) => {
     if (!isMatch) {
       return res
         .status(400)
-        .json({ message: "Mật khẩu hiện tại không chính xác" });
+        .json({ code: "CURRENT_PASSWORD_INVALID", message: "Mật khẩu hiện tại không chính xác" });
     }
     //6. Băm và lưu mật khẩu mới
     const hashedNewPassword = await bcrypt.hash(newPassword, 12);
@@ -159,14 +159,14 @@ const changePassword = async (req, res) => {
     if (!updatedUser) {
       return res.status(409).json({
         success: false,
-        message: "Thông tin tài khoản đã thay đổi. Vui lòng thử lại.",
+        code: "ACCOUNT_CHANGED_RETRY", message: "Thông tin tài khoản đã thay đổi. Vui lòng thử lại.",
       });
     }
     //9. Trả về kết quả thành công cho frontend
     return res.status(200).json({ message: "Đổi mật khẩu thành công" });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ message: "Lỗi server" });
+    return res.status(500).json({ code: "SERVER_ERROR_SHORT", message: "Lỗi server" });
   }
 };
 
@@ -197,7 +197,7 @@ const uploadAvatar = async (req, res) => {
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: "Vui lòng chọn ảnh đại diện",
+        code: "AVATAR_REQUIRED", message: "Vui lòng chọn ảnh đại diện",
       });
     }
 
@@ -221,7 +221,7 @@ const uploadAvatar = async (req, res) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: "Ảnh không hợp lệ hoặc kích thước quá lớn",
+          code: "AVATAR_INVALID_OR_LARGE", message: "Ảnh không hợp lệ hoặc kích thước quá lớn",
         });
       }
 
@@ -237,14 +237,14 @@ const uploadAvatar = async (req, res) => {
     } catch {
       return res.status(400).json({
         success: false,
-        message: "File ảnh không hợp lệ",
+        code: "AVATAR_FILE_INVALID", message: "File ảnh không hợp lệ",
       });
     }
 
     if (processedImage.length > 3 * 1024 * 1024) {
       return res.status(413).json({
         success: false,
-        message: "Ảnh đại diện sau xử lý không được vượt quá 3 MiB",
+        code: "AVATAR_PROCESSED_TOO_LARGE", message: "Ảnh đại diện sau xử lý không được vượt quá 3 MiB",
       });
     }
 
@@ -268,7 +268,7 @@ const uploadAvatar = async (req, res) => {
       savedFilePath = null;
       return res.status(404).json({
         success: false,
-        message: "Không tìm thấy người dùng",
+        code: "USER_NOT_FOUND", message: "Không tìm thấy người dùng",
       });
     }
 
@@ -301,7 +301,7 @@ const uploadAvatar = async (req, res) => {
     }
     return res.status(500).json({
       success: false,
-      message: "Lỗi server khi tải ảnh đại diện",
+      code: "AVATAR_UPLOAD_FAILED", message: "Lỗi server khi tải ảnh đại diện",
     });
   }
 };
@@ -319,7 +319,7 @@ const getAllUsers = async (req, res, next) => {
     if (!pagination) {
       return res.status(400).json({
         success: false,
-        message: "Tham số phân trang không hợp lệ.",
+        code: "PAGINATION_INVALID", message: "Tham số phân trang không hợp lệ.",
       });
     }
     const { page, limit, skip } = pagination;
@@ -328,7 +328,7 @@ const getAllUsers = async (req, res, next) => {
       filter = buildUserFilter(req.query);
     } catch (error) {
       if (error instanceof UserFilterError) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, code: error.code, message: error.message });
       }
       throw error;
     }
@@ -383,7 +383,12 @@ const getAllUsers = async (req, res, next) => {
   }
 };
 // ADMIN: Tìm kiếm theo tên, role, trạng thái tài khoản
-class UserFilterError extends Error {}
+class UserFilterError extends Error {
+  constructor(message, code) {
+    super(message);
+    this.code = code;
+  }
+}
 
 const buildUserFilter = ({ search, role, accountStatus }) => {
   const filter = {};
@@ -394,7 +399,7 @@ const buildUserFilter = ({ search, role, accountStatus }) => {
       typeof role !== "string" ||
       !["USER", "ARTISAN", "ADMIN"].includes(role.trim().toUpperCase())
     ) {
-      throw new UserFilterError("Role không hợp lệ");
+      throw new UserFilterError("Role không hợp lệ", "USER_ROLE_FILTER_INVALID");
     }
     filter.role = role.trim().toUpperCase();
   }
@@ -407,7 +412,7 @@ const buildUserFilter = ({ search, role, accountStatus }) => {
         accountStatus.trim().toUpperCase(),
       )
     ) {
-      throw new UserFilterError("Trạng thái tài khoản không hợp lệ");
+      throw new UserFilterError("Trạng thái tài khoản không hợp lệ", "USER_STATUS_FILTER_INVALID");
     }
 
     filter.accountStatus = accountStatus.trim().toUpperCase();
@@ -416,7 +421,7 @@ const buildUserFilter = ({ search, role, accountStatus }) => {
   //Tìm theo tên, email , số điện thoại
   if (search !== undefined) {
     if (typeof search !== "string" || search.length > 100) {
-      throw new UserFilterError("Từ khóa tìm kiếm không hợp lệ");
+      throw new UserFilterError("Từ khóa tìm kiếm không hợp lệ", "SEARCH_INVALID");
     }
     const keyword = search.trim();
     if (keyword) {
@@ -441,7 +446,7 @@ const getUserById = async (req, res) => {
     if (!/^[0-9a-fA-F]{24}$/.test(id)) {
       return res.status(400).json({
         success: false,
-        message: "ID tài khoản ko hợp lệ",
+        code: "ACCOUNT_ID_INVALID_LEGACY", message: "ID tài khoản ko hợp lệ",
       });
     }
     //3. Tìm người dùng theo ID
@@ -454,7 +459,7 @@ const getUserById = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: "Không tìm thấy tài khoản",
+        code: "ACCOUNT_NOT_FOUND", message: "Không tìm thấy tài khoản",
       });
     }
     //5. Trả thông tin tài khoản
@@ -469,7 +474,7 @@ const getUserById = async (req, res) => {
     console.error("Get User By ID Error:", error);
     return res.status(500).json({
       success: false,
-      message: "Lỗi server khi lấy chi tiết tài khoản",
+      code: "ACCOUNT_DETAIL_FAILED", message: "Lỗi server khi lấy chi tiết tài khoản",
     });
   }
 };
@@ -485,7 +490,7 @@ const changeUserStatus = async (req, res) => {
     if (!/^[0-9a-fA-F]{24}$/.test(id)) {
       return res.status(400).json({
         success: false,
-        message: "ID tài khoản không hợp lệ",
+        code: "ACCOUNT_ID_INVALID", message: "ID tài khoản không hợp lệ",
       });
     }
     // 4. Validate trạng thái mới
@@ -495,7 +500,7 @@ const changeUserStatus = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Trạng thái chỉ được là ACTIVE hoặc LOCKED",
+        code: "ACCOUNT_STATUS_INVALID", message: "Trạng thái chỉ được là ACTIVE hoặc LOCKED",
       });
     }
     const newStatus = accountStatus.trim().toUpperCase();
@@ -507,7 +512,7 @@ const changeUserStatus = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: "Không tìm thấy tài khoản",
+        code: "ACCOUNT_NOT_FOUND", message: "Không tìm thấy tài khoản",
       });
     }
     //6. Không cho ADMIN tự khóa chính mình
@@ -517,21 +522,21 @@ const changeUserStatus = async (req, res) => {
     ) {
       return res.status(403).json({
         success: false,
-        message: "Bạn không thể tự khóa tài khoản của mình",
+        code: "ACCOUNT_SELF_LOCK", message: "Bạn không thể tự khóa tài khoản của mình",
       });
     }
     // 7. Tạm thời không cho khóa tài khoản ADMIN khác
     if (user.role === "ADMIN" && newStatus === "LOCKED") {
       return res.status(403).json({
         success: false,
-        message: "Không được khóa tài khoản ADMIN",
+        code: "ADMIN_LOCK_FORBIDDEN", message: "Không được khóa tài khoản ADMIN",
       });
     }
     // 8. Không thay đổi trạng thái của tài khoản DISABLED
     if (user.accountStatus === "DISABLED") {
       return res.status(409).json({
         success: false,
-        message: "Không thể thay đổi tài khoản đã bị vô hiệu hóa",
+        code: "ACCOUNT_DISABLED_UPDATE", message: "Không thể thay đổi tài khoản đã bị vô hiệu hóa",
       });
     }
     // 9. Nếu trạng thái không thay đổi
@@ -578,7 +583,7 @@ const changeUserStatus = async (req, res) => {
     console.error("Change User Status Error:", error);
     return res.status(500).json({
       success: false,
-      message: "Lỗi server khi thay đổi trạng thái tài khoản",
+      code: "ACCOUNT_STATUS_UPDATE_FAILED", message: "Lỗi server khi thay đổi trạng thái tài khoản",
     });
   }
 };
@@ -593,7 +598,7 @@ const changeUserRole = async (req, res) => {
     if (!/^[0-9a-fA-F]{24}$/.test(id)) {
       return res.status(400).json({
         success: false,
-        message: "ID tài khoản không hợp lệ",
+        code: "ACCOUNT_ID_INVALID", message: "ID tài khoản không hợp lệ",
       });
     }
     //4. Validate role mới
@@ -603,7 +608,7 @@ const changeUserRole = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Chỉ được thay đổi role thành USER hoặc ARTISAN",
+        code: "ACCOUNT_ROLE_INVALID", message: "Chỉ được thay đổi role thành USER hoặc ARTISAN",
       });
     }
     const newRole = role.trim().toUpperCase();
@@ -616,28 +621,28 @@ const changeUserRole = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: "Tài khoản không tồn tại",
+        code: "ACCOUNT_MISSING", message: "Tài khoản không tồn tại",
       });
     }
     //6. Không cho ADMIN tự đổi role
     if (user._id.toString() === req.user._id.toString()) {
       return res.status(403).json({
         success: false,
-        message: "Bạn không thể tự thay đổi vai trò",
+        code: "ACCOUNT_SELF_ROLE", message: "Bạn không thể tự thay đổi vai trò",
       });
     }
     //7. Không cho đổi role của ADMIN khác
     if (user.role === "ADMIN") {
       return res.status(403).json({
         success: false,
-        message: "Không được thay đổi vai trò tài khoản ADMIN",
+        code: "ADMIN_ROLE_FORBIDDEN", message: "Không được thay đổi vai trò tài khoản ADMIN",
       });
     }
     //8. Không sửa tài khoản DISABLED
     if (user.accountStatus === "DISABLED") {
       return res.status(409).json({
         success: false,
-        message: "Không thể thay đổi tài khoản đã vô hiệu hóa",
+        code: "ACCOUNT_DISABLED_ROLE", message: "Không thể thay đổi tài khoản đã vô hiệu hóa",
       });
     }
     //9. Kiểm tra role có thay đổi không tránh lặp thao tác ghi ko cần thiết
@@ -663,7 +668,7 @@ const changeUserRole = async (req, res) => {
       if (user.accountStatus !== "ACTIVE") {
         return res.status(409).json({
           success: false,
-          message: "Chỉ được cấp quyền nghệ nhân cho tài khoản đang hoạt động",
+          code: "ARTISAN_GRANT_ACTIVE_ONLY", message: "Chỉ được cấp quyền nghệ nhân cho tài khoản đang hoạt động",
         });
       }
 
@@ -673,7 +678,7 @@ const changeUserRole = async (req, res) => {
       ) {
         return res.status(409).json({
           success: false,
-          message:
+          code: "ARTISAN_GRANT_CONFLICT", message:
             "Đơn đăng ký đang chờ xét duyệt hoặc không đủ điều kiện cấp quyền",
         });
       }
@@ -688,7 +693,7 @@ const changeUserRole = async (req, res) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: `Ghi chú cấp quyền không được vượt quá ${RULES.GRANT_NOTE_MAX_LENGTH} ký tự`,
+          code: "ARTISAN_GRANT_NOTE_TOO_LONG", params: { max: RULES.GRANT_NOTE_MAX_LENGTH }, message: `Ghi chú cấp quyền không được vượt quá ${RULES.GRANT_NOTE_MAX_LENGTH} ký tự`,
         });
       }
 
@@ -696,7 +701,7 @@ const changeUserRole = async (req, res) => {
       if (isDirectGrant && !grantNote.trim()) {
         return res.status(400).json({
           success: false,
-          message: "Vui lòng nhập lý do cấp quyền nghệ nhân trực tiếp",
+          code: "ARTISAN_GRANT_REASON_REQUIRED", message: "Vui lòng nhập lý do cấp quyền nghệ nhân trực tiếp",
         });
       }
 
@@ -775,7 +780,7 @@ const changeUserRole = async (req, res) => {
     if (!updatedUser) {
       return res.status(409).json({
         success: false,
-        message: "Tài khoản vừa thay đổi. Vui lòng tải lại và thử lại",
+        code: "ACCOUNT_CONCURRENT_CHANGE", message: "Tài khoản vừa thay đổi. Vui lòng tải lại và thử lại",
       });
     }
     // 12. Trả kết quả
@@ -790,7 +795,7 @@ const changeUserRole = async (req, res) => {
     console.error("Change User Role Error:", error);
     return res.status(500).json({
       success: false,
-      message: "Lỗi server khi thay đổi vai trò tài khoản",
+      code: "ACCOUNT_ROLE_UPDATE_FAILED", message: "Lỗi server khi thay đổi vai trò tài khoản",
     });
   }
 };

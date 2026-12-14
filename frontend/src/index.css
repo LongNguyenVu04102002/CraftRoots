@@ -162,35 +162,6 @@ body {
   outline-offset: 2px;
 }
 
-@media (min-width: 1024px) and (max-width: 1199px) {
-  .site-header .navbar-inner {
-    gap: 10px;
-  }
-  .site-header .brand {
-    padding-right: 10px;
-  }
-  .site-header .brand > .brand-logo {
-    width: 166px;
-  }
-  .site-header .nav-links {
-    gap: 2px;
-  }
-  .site-header .nav-links a {
-    padding-inline: 6px;
-    font-size: 0.85rem;
-  }
-  .site-header .nav-links a.active::after {
-    left: 6px;
-    right: 6px;
-  }
-  .site-header .nav-actions {
-    gap: 6px;
-  }
-  .site-header .navbar-user-name {
-    max-width: 85px;
-  }
-}
-
 .nav-actions {
   display: flex;
   align-items: center;
@@ -331,7 +302,7 @@ body {
   margin: 0 0 16px;
 }
 
-.hero-main-title span {
+.hero-main-title .hero-title-accent {
   color: var(--gold);
 }
 

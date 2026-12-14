@@ -15,7 +15,7 @@ const validateRegister = (req, res, next) => {
   ) {
     return res.status(400).json({
       success: false,
-      message: "Vui lòng nhập đầy đủ thông tin bắt buộc",
+      code: "REQUIRED_FIELDS", message: "Vui lòng nhập đầy đủ thông tin bắt buộc",
     });
   }
   //Validate email format
@@ -23,21 +23,21 @@ const validateRegister = (req, res, next) => {
   if (!emailRegex.test(email.trim())) {
     return res.status(400).json({
       success: false,
-      message: "Email không hợp lệ",
+      code: "EMAIL_INVALID", message: "Email không hợp lệ",
     });
   }
   //Check password length
   if (password.length < 8 || bcrypt.truncates(password)) {
     return res.status(400).json({
       success: false,
-      message: "Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte UTF-8",
+      code: "PASSWORD_LENGTH", message: "Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte UTF-8",
     });
   }
   //Check confirmPassword
   if (password !== confirmPassword) {
     return res.status(400).json({
       success: false,
-      message: "Mật khẩu xác nhận không khớp",
+      code: "PASSWORD_MISMATCH", message: "Mật khẩu xác nhận không khớp",
     });
   }
   //Dữ liệu hợp lệ sẽ chuyển sang Controller
@@ -55,7 +55,7 @@ const validateLogin = (req, res, next) => {
   ) {
     return res.status(400).json({
       success: false,
-      message: "Vui lòng nhập email và mật khẩu",
+      code: "LOGIN_FIELDS_REQUIRED", message: "Vui lòng nhập email và mật khẩu",
     });
   }
   next();

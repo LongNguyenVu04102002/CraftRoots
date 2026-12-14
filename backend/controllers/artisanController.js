@@ -13,7 +13,7 @@ const isStale = (profile, expectedUpdatedAt) =>
 
 const validateProfile = (body) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return "Dữ liệu hồ sơ không hợp lệ";
+    return { code: "PROFILE_DATA_INVALID", message: "Dữ liệu hồ sơ không hợp lệ" };
   }
   const { bio, experienceYears, evidenceUrls = [] } = body;
   if (
@@ -21,34 +21,34 @@ const validateProfile = (body) => {
     bio.trim().length < RULES.INTRODUCTION_MIN_LENGTH ||
     bio.trim().length > RULES.INTRODUCTION_MAX_LENGTH
   ) {
-    return `Giới thiệu phải có từ ${RULES.INTRODUCTION_MIN_LENGTH} đến ${RULES.INTRODUCTION_MAX_LENGTH} ký tự`;
+    return { code: "BIO_LENGTH", message: `Giới thiệu phải có từ ${RULES.INTRODUCTION_MIN_LENGTH} đến ${RULES.INTRODUCTION_MAX_LENGTH} ký tự`, params: { min: RULES.INTRODUCTION_MIN_LENGTH, max: RULES.INTRODUCTION_MAX_LENGTH } };
   }
   if (
     !Number.isInteger(experienceYears) ||
     experienceYears < RULES.EXPERIENCE_MIN ||
     experienceYears > RULES.EXPERIENCE_MAX
   ) {
-    return "Số năm kinh nghiệm không hợp lệ";
+    return { code: "EXPERIENCE_INVALID_SHORT", message: "Số năm kinh nghiệm không hợp lệ" };
   }
   if (
     !Array.isArray(evidenceUrls) ||
     evidenceUrls.length > RULES.EVIDENCE_MAX_COUNT
   ) {
-    return `Chỉ được gửi tối đa ${RULES.EVIDENCE_MAX_COUNT} minh chứng`;
+    return { code: "EVIDENCE_COUNT_LIMIT", message: `Chỉ được gửi tối đa ${RULES.EVIDENCE_MAX_COUNT} minh chứng`, params: { max: RULES.EVIDENCE_MAX_COUNT } };
   }
   for (const url of evidenceUrls) {
     if (
       typeof url !== "string" ||
       url.trim().length > RULES.EVIDENCE_URL_MAX_LENGTH
     ) {
-      return "Đường dẫn minh chứng không hợp lệ";
+      return { code: "EVIDENCE_URL_INVALID", message: "Đường dẫn minh chứng không hợp lệ" };
     }
     try {
       if (!["http:", "https:"].includes(new URL(url).protocol)) {
-        return "Minh chứng phải dùng địa chỉ HTTP hoặc HTTPS";
+        return { code: "EVIDENCE_PROTOCOL_REQUIRED", message: "Minh chứng phải dùng địa chỉ HTTP hoặc HTTPS" };
       }
     } catch {
-      return "Đường dẫn minh chứng không đúng định dạng URL";
+      return { code: "EVIDENCE_URL_FORMAT_INVALID", message: "Đường dẫn minh chứng không đúng định dạng URL" };
     }
   }
   return null;
@@ -63,7 +63,7 @@ const getMyArtisanProfile = async (req, res) => {
     if (!profile) {
       return res
         .status(404)
-        .json({ success: false, message: "Chưa có hồ sơ nghệ nhân" });
+        .json({ success: false, code: "ARTISAN_PROFILE_MISSING", message: "Chưa có hồ sơ nghệ nhân" });
     }
     // Hồ sơ direct-grant cũ từng được đánh dấu VERIFIED dù chưa có nội dung.
     // Đưa các hồ sơ rỗng về nháp để nghệ nhân có thể hoàn thiện và gửi duyệt.
@@ -97,14 +97,14 @@ const getMyArtisanProfile = async (req, res) => {
       if (!profile)
         return res
           .status(404)
-          .json({ success: false, message: "Chưa có hồ sơ nghệ nhân" });
+          .json({ success: false, code: "ARTISAN_PROFILE_MISSING", message: "Chưa có hồ sơ nghệ nhân" });
     }
     return res.status(200).json({ success: true, data: { profile } });
   } catch (error) {
     console.error("Get Artisan Profile Error:", error);
     return res
       .status(500)
-      .json({ success: false, message: "Không thể tải hồ sơ nghệ nhân" });
+      .json({ success: false, code: "ARTISAN_PROFILE_LOAD_FAILED", message: "Không thể tải hồ sơ nghệ nhân" });
   }
 };
 
@@ -112,7 +112,7 @@ const updateMyArtisanProfile = async (req, res) => {
   try {
     const validationError = validateProfile(req.body);
     if (validationError) {
-      return res.status(400).json({ success: false, message: validationError });
+      return res.status(400).json({ success: false, ...validationError });
     }
     const { bio, experienceYears, evidenceUrls = [] } = req.body;
     await rejectOverdueArtisanChanges();
@@ -123,13 +123,13 @@ const updateMyArtisanProfile = async (req, res) => {
     if (!current)
       return res
         .status(404)
-        .json({ success: false, message: "Chưa có hồ sơ nghệ nhân" });
+        .json({ success: false, code: "ARTISAN_PROFILE_MISSING", message: "Chưa có hồ sơ nghệ nhân" });
     if (isStale(current, req.body.expectedUpdatedAt)) {
       return res
         .status(409)
         .json({
           success: false,
-          message:
+          code: "ARTISAN_PROFILE_STALE_FORM", message:
             "Hồ sơ đã thay đổi. Vui lòng làm mới, hủy form và mở lại trước khi gửi.",
         });
     }
@@ -207,7 +207,7 @@ const updateMyArtisanProfile = async (req, res) => {
     if (!profile) {
       return res.status(409).json({
         success: false,
-        message:
+        code: "ARTISAN_PROFILE_REVISION_EXPIRED", message:
           "Hồ sơ đã hết hạn bổ sung hoặc không ở trạng thái được chỉnh sửa",
       });
     }
@@ -222,7 +222,7 @@ const updateMyArtisanProfile = async (req, res) => {
     console.error("Update Artisan Profile Error:", error);
     return res
       .status(500)
-      .json({ success: false, message: "Không thể gửi hồ sơ nghệ nhân" });
+      .json({ success: false, code: "ARTISAN_PROFILE_SUBMIT_FAILED", message: "Không thể gửi hồ sơ nghệ nhân" });
   }
 };
 
@@ -235,7 +235,7 @@ const getAdminArtisanProfiles = async (req, res) => {
     if (!pagination) {
       return res.status(400).json({
         success: false,
-        message: "Tham số phân trang không hợp lệ.",
+        code: "PAGINATION_INVALID", message: "Tham số phân trang không hợp lệ.",
       });
     }
     const { page, limit, skip } = pagination;
@@ -252,7 +252,7 @@ const getAdminArtisanProfiles = async (req, res) => {
     if (status !== "ALL" && !allowedStatuses.includes(status)) {
       return res
         .status(400)
-        .json({ success: false, message: "Trạng thái lọc không hợp lệ" });
+        .json({ success: false, code: "STATUS_FILTER_INVALID", message: "Trạng thái lọc không hợp lệ" });
     }
     const statusFilter = {
       PENDING: {
@@ -353,7 +353,7 @@ const getAdminArtisanProfiles = async (req, res) => {
       .status(500)
       .json({
         success: false,
-        message: "Không thể tải danh sách hồ sơ nghệ nhân",
+        code: "ARTISAN_PROFILE_LIST_FAILED", message: "Không thể tải danh sách hồ sơ nghệ nhân",
       });
   }
 };
@@ -365,14 +365,14 @@ const reviewArtisanProfile = async (req, res) => {
     if (!mongoose.isValidObjectId(userId)) {
       return res
         .status(400)
-        .json({ success: false, message: "ID tài khoản không hợp lệ" });
+        .json({ success: false, code: "ACCOUNT_ID_INVALID", message: "ID tài khoản không hợp lệ" });
     }
     if (!["APPROVED", "REQUEST_CHANGES"].includes(decision)) {
       return res
         .status(400)
         .json({
           success: false,
-          message: "Quyết định duyệt hồ sơ không hợp lệ",
+          code: "ARTISAN_REVIEW_DECISION_INVALID", message: "Quyết định duyệt hồ sơ không hợp lệ",
         });
     }
     if (
@@ -381,12 +381,12 @@ const reviewArtisanProfile = async (req, res) => {
     ) {
       return res
         .status(400)
-        .json({ success: false, message: "Ghi chú không hợp lệ hoặc quá dài" });
+        .json({ success: false, code: "REVIEW_NOTE_INVALID", message: "Ghi chú không hợp lệ hoặc quá dài" });
     }
     if (decision === "REQUEST_CHANGES" && !reviewNote.trim()) {
       return res
         .status(400)
-        .json({ success: false, message: "Vui lòng ghi nội dung cần bổ sung" });
+        .json({ success: false, code: "REVISION_NOTE_REQUIRED", message: "Vui lòng ghi nội dung cần bổ sung" });
     }
     const user = await User.exists({
       _id: userId,
@@ -398,7 +398,7 @@ const reviewArtisanProfile = async (req, res) => {
         .status(409)
         .json({
           success: false,
-          message: "Tài khoản không còn là nghệ nhân đang hoạt động",
+          code: "ARTISAN_NOT_ACTIVE", message: "Tài khoản không còn là nghệ nhân đang hoạt động",
         });
     }
     const now = new Date();
@@ -414,7 +414,7 @@ const reviewArtisanProfile = async (req, res) => {
         .status(409)
         .json({
           success: false,
-          message: "Hồ sơ không còn ở trạng thái chờ duyệt",
+          code: "ARTISAN_PROFILE_NOT_PENDING", message: "Hồ sơ không còn ở trạng thái chờ duyệt",
         });
     }
     if (isStale(current, expectedUpdatedAt)) {
@@ -422,7 +422,7 @@ const reviewArtisanProfile = async (req, res) => {
         .status(409)
         .json({
           success: false,
-          message:
+          code: "ARTISAN_PROFILE_STALE_REVIEW", message:
             "Hồ sơ đã thay đổi. Vui lòng đóng chi tiết và mở lại hồ sơ mới nhất.",
         });
     }
@@ -494,7 +494,7 @@ const reviewArtisanProfile = async (req, res) => {
         .status(409)
         .json({
           success: false,
-          message: "Hồ sơ không còn ở trạng thái chờ duyệt",
+          code: "ARTISAN_PROFILE_NOT_PENDING", message: "Hồ sơ không còn ở trạng thái chờ duyệt",
         });
     }
     return res
@@ -510,7 +510,7 @@ const reviewArtisanProfile = async (req, res) => {
       .status(500)
       .json({
         success: false,
-        message: "Không thể cập nhật kết quả duyệt hồ sơ",
+        code: "ARTISAN_PROFILE_REVIEW_FAILED", message: "Không thể cập nhật kết quả duyệt hồ sơ",
       });
   }
 };
@@ -521,11 +521,11 @@ const updateAdminArtisanProfile = async (req, res) => {
     if (!mongoose.isValidObjectId(userId)) {
       return res
         .status(400)
-        .json({ success: false, message: "ID tài khoản không hợp lệ" });
+        .json({ success: false, code: "ACCOUNT_ID_INVALID", message: "ID tài khoản không hợp lệ" });
     }
     const validationError = validateProfile(req.body);
     if (validationError) {
-      return res.status(400).json({ success: false, message: validationError });
+      return res.status(400).json({ success: false, ...validationError });
     }
     const { bio, experienceYears, evidenceUrls = [] } = req.body;
     await rejectOverdueArtisanChanges();
@@ -539,7 +539,7 @@ const updateAdminArtisanProfile = async (req, res) => {
         .status(409)
         .json({
           success: false,
-          message: "Tài khoản không còn là nghệ nhân đang hoạt động",
+          code: "ARTISAN_NOT_ACTIVE", message: "Tài khoản không còn là nghệ nhân đang hoạt động",
         });
     const current = await Artisan.findOne({ userId })
       .select("_id updatedAt verificationStatus pendingChanges.status")
@@ -547,7 +547,7 @@ const updateAdminArtisanProfile = async (req, res) => {
     if (!current)
       return res
         .status(404)
-        .json({ success: false, message: "Không tìm thấy hồ sơ nghệ nhân" });
+        .json({ success: false, code: "ARTISAN_PROFILE_NOT_FOUND", message: "Không tìm thấy hồ sơ nghệ nhân" });
     if (
       !["DRAFT", "PENDING", "CHANGES_REQUESTED", "VERIFIED"].includes(
         current.verificationStatus,
@@ -558,7 +558,7 @@ const updateAdminArtisanProfile = async (req, res) => {
         .status(409)
         .json({
           success: false,
-          message:
+          code: "ARTISAN_PROFILE_EDIT_CONFLICT", message:
             "Hồ sơ không còn ở trạng thái được sửa hoặc đã thay đổi. Vui lòng đóng chi tiết và mở lại.",
         });
     }
@@ -591,7 +591,7 @@ const updateAdminArtisanProfile = async (req, res) => {
         .status(409)
         .json({
           success: false,
-          message: "Hồ sơ vừa thay đổi. Vui lòng mở lại chi tiết.",
+          code: "ARTISAN_PROFILE_CHANGED", message: "Hồ sơ vừa thay đổi. Vui lòng mở lại chi tiết.",
         });
     return res
       .status(200)
@@ -604,7 +604,7 @@ const updateAdminArtisanProfile = async (req, res) => {
     console.error("Update Admin Artisan Profile Error:", error);
     return res
       .status(500)
-      .json({ success: false, message: "Không thể cập nhật hồ sơ nghệ nhân" });
+      .json({ success: false, code: "ARTISAN_PROFILE_UPDATE_FAILED", message: "Không thể cập nhật hồ sơ nghệ nhân" });
   }
 };
 

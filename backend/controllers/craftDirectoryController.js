@@ -1,3 +1,4 @@
+const { prepareTranslations } = require("../utils/heritageTranslations");
 const mongoose = require("mongoose");
 const CraftDirectory = require("../models/CraftDirectory");
 const Craft = require("../models/Craft");
@@ -18,14 +19,14 @@ const handleError = (res, next, error) => {
   if (error.code === 11000) {
     return res.status(409).json({
       success: false,
-      message: "Đường dẫn của nhóm nghề đã tồn tại",
+      code: "DIRECTORY_SLUG_EXISTS", message: "Đường dẫn của nhóm nghề đã tồn tại",
     });
   }
 
   if (error.name === "ValidationError" || error.name === "CastError") {
     return res.status(400).json({
       success: false,
-      message: "Dữ liệu nhóm nghề không hợp lệ.",
+      code: "DIRECTORY_INVALID", message: "Dữ liệu nhóm nghề không hợp lệ.",
     });
   }
 
@@ -62,7 +63,7 @@ const getPublicCraftDirectories = async (req, res, next) => {
 const getAdminCraftDirectories = async (req, res, next) => {
   try {
     const directories = await CraftDirectory.find()
-      .populate("parentId", "name")
+      .populate("parentId", "name translations.en.name")
       .sort({ sortOrder: 1, name: 1 })
       .select("-__v")
       .lean();
@@ -94,7 +95,7 @@ const createCraftDirectory = async (req, res, next) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Tên và đường dẫn nhóm nghề không được để trống",
+        code: "DIRECTORY_FIELDS_REQUIRED", message: "Tên và đường dẫn nhóm nghề không được để trống",
       });
     }
 
@@ -103,7 +104,7 @@ const createCraftDirectory = async (req, res, next) => {
       if (!isValidId(parentId)) {
         return res.status(400).json({
           success: false,
-          message: "ID nhóm nghề cấp trên không hợp lệ",
+          code: "PARENT_DIRECTORY_ID_INVALID", message: "ID nhóm nghề cấp trên không hợp lệ",
         });
       }
 
@@ -114,7 +115,7 @@ const createCraftDirectory = async (req, res, next) => {
       if (!parent) {
         return res.status(404).json({
           success: false,
-          message: "Nhóm nghề cấp trên không tồn tại",
+          code: "PARENT_DIRECTORY_NOT_FOUND", message: "Nhóm nghề cấp trên không tồn tại",
         });
       }
 
@@ -122,7 +123,7 @@ const createCraftDirectory = async (req, res, next) => {
       if (!parent.isActive) {
         return res.status(400).json({
           success: false,
-          message: "Nhóm nghề cấp trên đang bị ẩn",
+          code: "PARENT_DIRECTORY_HIDDEN", message: "Nhóm nghề cấp trên đang bị ẩn",
         });
       }
 
@@ -130,7 +131,7 @@ const createCraftDirectory = async (req, res, next) => {
       if (parent.parentId) {
         return res.status(400).json({
           success: false,
-          message:
+          code: "DIRECTORY_DEPTH_LIMIT_CREATE", message:
             "Không thể tạo thêm nhóm trực thuộc. " +
             "Hệ thống chỉ hỗ trợ tối đa hai cấp nhóm nghề.",
         });
@@ -138,6 +139,7 @@ const createCraftDirectory = async (req, res, next) => {
     }
 
     const newDirectory = await CraftDirectory.create({
+      translations: prepareTranslations("CraftDirectory", req.body),
       name: name.trim(),
       slug: slug.trim(),
       description,
@@ -168,7 +170,7 @@ const updateCraftDirectory = async (req, res, next) => {
     if (!isValidId(id)) {
       return res.status(400).json({
         success: false,
-        message: "ID nhóm nghề không hợp lệ",
+        code: "DIRECTORY_ID_INVALID", message: "ID nhóm nghề không hợp lệ",
       });
     }
 
@@ -177,18 +179,20 @@ const updateCraftDirectory = async (req, res, next) => {
     if (!directory) {
       return res.status(404).json({
         success: false,
-        message: "Không tìm thấy nhóm nghề",
+        code: "DIRECTORY_NOT_FOUND", message: "Không tìm thấy nhóm nghề",
       });
     }
 
     const { name, slug, description, imageUrl, parentId, sortOrder, isActive } =
       req.body;
 
+    const translations = prepareTranslations("CraftDirectory", req.body, directory);
+
     // Kiểm tra trạng thái gửi lên
     if (isActive !== undefined && typeof isActive !== "boolean") {
       return res.status(400).json({
         success: false,
-        message: "Trạng thái hiển thị không hợp lệ",
+        code: "VISIBILITY_INVALID", message: "Trạng thái hiển thị không hợp lệ",
       });
     }
 
@@ -210,7 +214,7 @@ const updateCraftDirectory = async (req, res, next) => {
       if (!isValidId(nextParentId)) {
         return res.status(400).json({
           success: false,
-          message: "ID nhóm nghề cấp trên không hợp lệ",
+          code: "PARENT_DIRECTORY_ID_INVALID", message: "ID nhóm nghề cấp trên không hợp lệ",
         });
       }
 
@@ -218,7 +222,7 @@ const updateCraftDirectory = async (req, res, next) => {
       if (directory._id.equals(nextParentId)) {
         return res.status(400).json({
           success: false,
-          message: "Không thể chọn chính nhóm nghề này làm nhóm cấp trên",
+          code: "DIRECTORY_SELF_PARENT", message: "Không thể chọn chính nhóm nghề này làm nhóm cấp trên",
         });
       }
 
@@ -229,7 +233,7 @@ const updateCraftDirectory = async (req, res, next) => {
       if (!parent) {
         return res.status(404).json({
           success: false,
-          message: "Nhóm nghề cấp trên không tồn tại",
+          code: "PARENT_DIRECTORY_NOT_FOUND", message: "Nhóm nghề cấp trên không tồn tại",
         });
       }
 
@@ -238,7 +242,7 @@ const updateCraftDirectory = async (req, res, next) => {
       if (!parent.isActive && (parentChanged || nextIsActive)) {
         return res.status(400).json({
           success: false,
-          message:
+          code: "PARENT_DIRECTORY_RESTORE_REQUIRED", message:
             "Nhóm nghề cấp trên đang bị ẩn. " +
             "Vui lòng khôi phục nhóm cấp trên trước.",
         });
@@ -248,7 +252,7 @@ const updateCraftDirectory = async (req, res, next) => {
       if (parent.parentId) {
         return res.status(400).json({
           success: false,
-          message: "Hệ thống chỉ hỗ trợ tối đa hai cấp nhóm nghề",
+          code: "DIRECTORY_DEPTH_LIMIT", message: "Hệ thống chỉ hỗ trợ tối đa hai cấp nhóm nghề",
         });
       }
 
@@ -261,7 +265,7 @@ const updateCraftDirectory = async (req, res, next) => {
       if (childCount > 0) {
         return res.status(409).json({
           success: false,
-          message:
+          code: "DIRECTORY_HAS_CHILDREN", message:
             "Nhóm nghề này đang chứa các nhóm trực thuộc. " +
             "Không thể chuyển thành nhóm cấp dưới.",
           data: {
@@ -284,7 +288,7 @@ const updateCraftDirectory = async (req, res, next) => {
       if (activeChildCount > 0) {
         return res.status(409).json({
           success: false,
-          message:
+          code: "DIRECTORY_HIDE_CHILDREN", params: { count: activeChildCount }, message:
             `Không thể ẩn nhóm nghề vì còn ` +
             `${activeChildCount} nhóm trực thuộc đang hoạt động. ` +
             "Vui lòng ẩn các nhóm trực thuộc trước.",
@@ -303,7 +307,7 @@ const updateCraftDirectory = async (req, res, next) => {
       if (typeof name !== "string" || !name.trim()) {
         return res.status(400).json({
           success: false,
-          message: "Tên nhóm nghề không được để trống",
+          code: "DIRECTORY_NAME_REQUIRED", message: "Tên nhóm nghề không được để trống",
         });
       }
 
@@ -314,7 +318,7 @@ const updateCraftDirectory = async (req, res, next) => {
       if (typeof slug !== "string" || !slug.trim()) {
         return res.status(400).json({
           success: false,
-          message: "Đường dẫn nhóm nghề không được để trống",
+          code: "DIRECTORY_SLUG_REQUIRED", message: "Đường dẫn nhóm nghề không được để trống",
         });
       }
 
@@ -341,6 +345,7 @@ const updateCraftDirectory = async (req, res, next) => {
       directory.isActive = isActive;
     }
 
+    directory.translations = translations;
     await directory.save();
 
     return res.status(200).json({
@@ -364,7 +369,7 @@ const deleteCraftDirectory = async (req, res, next) => {
     if (!isValidId(id)) {
       return res.status(400).json({
         success: false,
-        message: "ID nhóm nghề không hợp lệ",
+        code: "DIRECTORY_ID_INVALID", message: "ID nhóm nghề không hợp lệ",
       });
     }
 
@@ -373,7 +378,7 @@ const deleteCraftDirectory = async (req, res, next) => {
     if (!directory) {
       return res.status(404).json({
         success: false,
-        message: "Không tìm thấy nhóm nghề",
+        code: "DIRECTORY_NOT_FOUND", message: "Không tìm thấy nhóm nghề",
       });
     }
 
@@ -386,7 +391,7 @@ const deleteCraftDirectory = async (req, res, next) => {
     if (activeChildCount > 0) {
       return res.status(409).json({
         success: false,
-        message:
+        code: "DIRECTORY_HIDE_NAMED_CHILDREN", params: { name: directory.name, count: activeChildCount }, message:
           `Không thể ẩn nhóm nghề "${directory.name}" ` +
           `vì còn ${activeChildCount} nhóm trực thuộc đang hoạt động. ` +
           "Vui lòng ẩn các nhóm trực thuộc trước.",
@@ -422,7 +427,7 @@ const permanentlyDeleteCraftDirectory = async (req, res, next) => {
     if (!isValidId(id)) {
       return res.status(400).json({
         success: false,
-        message: "ID nhóm nghề không hợp lệ",
+        code: "DIRECTORY_ID_INVALID", message: "ID nhóm nghề không hợp lệ",
       });
     }
 
@@ -431,7 +436,7 @@ const permanentlyDeleteCraftDirectory = async (req, res, next) => {
     if (!directory) {
       return res.status(404).json({
         success: false,
-        message: "Không tìm thấy nhóm nghề",
+        code: "DIRECTORY_NOT_FOUND", message: "Không tìm thấy nhóm nghề",
       });
     }
 
@@ -450,7 +455,7 @@ const permanentlyDeleteCraftDirectory = async (req, res, next) => {
     if (craftCount > 0 || childCount > 0) {
       return res.status(409).json({
         success: false,
-        message:
+        code: "DIRECTORY_DELETE_IN_USE", params: { name: directory.name, craftCount: craftCount, childCount: childCount }, message:
           `Không thể xóa nhóm nghề "${directory.name}" ` +
           `vì còn ${craftCount} nghề thủ công và ` +
           `${childCount} nhóm nghề trực thuộc. ` +
@@ -468,7 +473,7 @@ const permanentlyDeleteCraftDirectory = async (req, res, next) => {
     if (!deletedDirectory) {
       return res.status(404).json({
         success: false,
-        message: "Nhóm nghề không còn tồn tại",
+        code: "DIRECTORY_GONE", message: "Nhóm nghề không còn tồn tại",
       });
     }
 

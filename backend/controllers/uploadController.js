@@ -20,7 +20,7 @@ const uploadVillageImage = async (req, res) => {
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: "Vui lòng chọn ảnh.",
+        code: "IMAGE_REQUIRED", message: "Vui lòng chọn ảnh.",
       });
     }
 
@@ -47,7 +47,7 @@ const uploadVillageImage = async (req, res) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: "Ảnh không hợp lệ hoặc kích thước quá lớn.",
+          code: "IMAGE_INVALID_OR_LARGE", message: "Ảnh không hợp lệ hoặc kích thước quá lớn.",
         });
       }
 
@@ -67,7 +67,7 @@ const uploadVillageImage = async (req, res) => {
     } catch {
       return res.status(400).json({
         success: false,
-        message: "File ảnh không hợp lệ.",
+        code: "IMAGE_FILE_INVALID", message: "File ảnh không hợp lệ.",
       });
     }
 
@@ -75,7 +75,7 @@ const uploadVillageImage = async (req, res) => {
     if (processedImage.length > 5 * 1024 * 1024) {
       return res.status(413).json({
         success: false,
-        message: "Ảnh sau xử lý vượt quá 5 MB.",
+        code: "IMAGE_PROCESSED_TOO_LARGE", message: "Ảnh sau xử lý vượt quá 5 MB.",
       });
     }
 
@@ -110,7 +110,7 @@ const uploadVillageImage = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Lỗi server khi tải ảnh lên.",
+      code: "IMAGE_UPLOAD_FAILED", message: "Lỗi server khi tải ảnh lên.",
     });
   }
 };

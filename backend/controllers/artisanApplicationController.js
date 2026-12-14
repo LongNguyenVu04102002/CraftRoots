@@ -38,11 +38,11 @@ const applyForArtisan = async (req, res) => {
     //1. Lấy userId từ middleware authenticate
     const userId = req.user._id;
     //2. Validate dữ liệu đầu vào
-    const error = validateArtisanApplication(req.body);
+    const error = validateArtisanApplication(req.body, true);
     if (error) {
       return res.status(400).json({
         success: false,
-        message: error,
+        ...error,
       });
     }
     //3. Lấy dữ liệu đã kiểm tra
@@ -51,11 +51,11 @@ const applyForArtisan = async (req, res) => {
     const isSupplement = currentApplicationStatus === "CHANGES_REQUESTED";
     // Không cho ghi đè đơn đang chờ duyệt hoặc đã bổ sung.
     if (!["NOT_REQUESTED", "REJECTED", "CHANGES_REQUESTED"].includes(currentApplicationStatus)) {
-      return res.status(409).json({ success: false, message: "Tài khoản không đủ điều kiện gửi đơn hoặc đã có đơn chờ xét duyệt" });
+      return res.status(409).json({ success: false, code: "APPLICATION_NOT_ELIGIBLE", message: "Tài khoản không đủ điều kiện gửi đơn hoặc đã có đơn chờ xét duyệt" });
     }
     if (isSupplement && req.user.artisanApplication?.correctionDeadline <= new Date()) {
       await rejectOverdueArtisanChanges();
-      return res.status(409).json({ success: false, message: "Đã quá hạn 2 ngày để bổ sung đơn" });
+      return res.status(409).json({ success: false, code: "APPLICATION_REVISION_EXPIRED", message: "Đã quá hạn 2 ngày để bổ sung đơn" });
     }
     //4. Thời gian gửi đơn
     const now = new Date();
@@ -116,7 +116,7 @@ const applyForArtisan = async (req, res) => {
       }
       return res.status(409).json({
         success: false,
-        message:
+        code: "APPLICATION_NOT_ELIGIBLE", message:
           "Tài khoản không đủ điều kiện gửi đơn hoặc đã có đơn chờ xét duyệt",
       });
     }
@@ -133,7 +133,7 @@ const applyForArtisan = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Lỗi server khi gửi đơn đăng ký nghệ nhân",
+      code: "APPLICATION_SUBMIT_FAILED", message: "Lỗi server khi gửi đơn đăng ký nghệ nhân",
     });
   }
 };
@@ -147,7 +147,7 @@ const getMyArtisanApplication = async (req, res) => {
       .select("role artisanRevokedAt artisanAccess artisanApplication")
       .lean();
     if (!user) {
-      return res.status(404).json({ success: false, message: "Không tìm thấy tài khoản" });
+      return res.status(404).json({ success: false, code: "ACCOUNT_NOT_FOUND", message: "Không tìm thấy tài khoản" });
     }
     //2. Lấy thông tin đơn đăng ký
     const application = user.artisanApplication;
@@ -176,7 +176,7 @@ const getMyArtisanApplication = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Lỗi server khi lấy thông tin đơn đăng ký",
+      code: "APPLICATION_LOAD_FAILED", message: "Lỗi server khi lấy thông tin đơn đăng ký",
     });
   }
 };
@@ -192,7 +192,7 @@ const getArtisanApplications = async (req, res) => {
     if (!pagination) {
       return res.status(400).json({
         success: false,
-        message: "Tham số phân trang không hợp lệ.",
+        code: "PAGINATION_INVALID", message: "Tham số phân trang không hợp lệ.",
       });
     }
     const { page, limit, skip } = pagination;
@@ -206,7 +206,7 @@ const getArtisanApplications = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Trạng thái lọc không hợp lệ",
+        code: "STATUS_FILTER_INVALID", message: "Trạng thái lọc không hợp lệ",
       });
     }
     // 3. Tạo điều kiện tìm kiếm
@@ -262,7 +262,7 @@ const getArtisanApplications = async (req, res) => {
     console.error("Get Artisan Applications Error:", error);
     return res.status(500).json({
       success: false,
-      message: "Lỗi server khi lấy danh sách đơn đăng ký",
+      code: "APPLICATION_LIST_FAILED", message: "Lỗi server khi lấy danh sách đơn đăng ký",
     });
   }
 };
@@ -276,15 +276,15 @@ const reviewArtisanApplication = async (req, res) => {
     if (!/^[0-9a-fA-F]{24}$/.test(userId)) {
       return res.status(400).json({
         success: false,
-        message: "ID tài khoản không hợp lệ",
+        code: "ACCOUNT_ID_INVALID", message: "ID tài khoản không hợp lệ",
       });
     }
     // 3. Validate request body
-    const error = validateReviewArtisanApplication(req.body);
+    const error = validateReviewArtisanApplication(req.body, true);
     if (error) {
       return res.status(400).json({
         success: false,
-        message: error,
+        ...error,
       });
     }
     // 4. Lấy dữ liệu đã validate
@@ -368,12 +368,12 @@ const reviewArtisanApplication = async (req, res) => {
       if (!exists) {
         return res.status(404).json({
           success: false,
-          message: "Không tìm thấy tài khoản",
+          code: "ACCOUNT_NOT_FOUND", message: "Không tìm thấy tài khoản",
         });
       }
       return res.status(409).json({
         success: false,
-        message:
+        code: "APPLICATION_REVIEW_CONFLICT", message:
           "Đơn không còn ở trạng thái PENDING hoặc tài khoản không đủ điều kiện xét duyệt",
       });
     }
@@ -395,14 +395,14 @@ const reviewArtisanApplication = async (req, res) => {
     if (error.code === "ARTISAN_PROFILE_EXISTS") {
       return res.status(409).json({
         success: false,
-        message: error.message,
+        code: "ARTISAN_PROFILE_EXISTS", message: error.message,
       });
     }
     console.error("Review Artisan Application Error:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Lỗi server khi xét duyệt đơn nghệ nhân",
+      code: "APPLICATION_REVIEW_FAILED", message: "Lỗi server khi xét duyệt đơn nghệ nhân",
     });
   }
 };

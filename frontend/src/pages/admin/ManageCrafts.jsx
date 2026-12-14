@@ -1,3 +1,8 @@
+import TranslationFields from "../../components/heritage/TranslationFields";
+import { translationFormData, prepareTranslationForm, heritageSearchText, updateTranslatedSteps } from "../../i18n/heritageData";
+import { apiErrorInfo, translateApiError, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import RichTextEditor from "../../components/richtext/RichTextEditor";
 import { richTextError } from "../../components/richtext/richText";
 import useModalExit from "../../components/motion/useModalExit";
@@ -70,20 +75,22 @@ async function uploadCraftImage(file) {
   // Dùng API upload ADMIN hiện có; Axios tự tạo multipart boundary.
   const { data } = await api.post("/upload", body, { requiresAuth: true });
   if (typeof data?.url !== "string" || !data.url.trim()) {
-    throw new Error("Máy chủ không trả về đường dẫn ảnh.");
+    throw new Error(uiI18n.t("admin:manageCrafts.theServerDidNotReturnAnImageUrl"));
   }
   const url = new URL(
       data.url,
       new URL(api.defaults.baseURL, window.location.origin),
   );
   if (!url.pathname.startsWith("/uploads/")) {
-    throw new Error("Đường dẫn ảnh trả về không hợp lệ.");
+    throw new Error(uiI18n.t("admin:manageCrafts.theReturnedImageUrlIsInvalid"));
   }
   // Lưu đường dẫn tương đối để không gắn cứng localhost vào dữ liệu MongoDB.
   return url.pathname;
 }
 
 function CraftImagePreview({ image, index }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const [preview, setPreview] = useState("");
   const [broken, setBroken] = useState(false);
   useEffect(() => {
@@ -103,15 +110,15 @@ function CraftImagePreview({ image, index }) {
         {preview && !broken ? (
             <img
                 src={preview}
-                alt={`Ảnh nghề ${index + 1}`}
+                alt={tUI("admin:manageCrafts.craftImageV1", { v1: index + 1 })}
                 onError={() => setBroken(true)}
                 className="mc-image-preview-img"
             />
         ) : (
             <ImageOff
                 size={28}
-                color="#92765e"
-                aria-label="Không có ảnh xem trước"
+                color="var(--text-muted-92765e)"
+                aria-label={tUI("admin:manageCrafts.noPreviewAvailable")}
             />
         )}
       </div>
@@ -130,6 +137,8 @@ function CraftTextListEditor({
                                max = Infinity,
                                maxLength,
                              }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const items = Array.isArray(values) ? values : [];
   const addItem = () => {
     if (items.length < max) onChange([...items, ""]);
@@ -154,14 +163,14 @@ function CraftTextListEditor({
               ? `${items.length}/${max}`
               : items.filter((item) => typeof item === "string" && item.trim())
                   .length}{" "}
-            mục
+            {tUI("admin:manageCrafts.entries")}
         </span>
         </div>
         <p
             className="mc-repeat-help"
         >
           {description ||
-              `Nhập từng ${singular} được sử dụng trong nghề thủ công.`}
+              tUI("admin:manageCrafts.enterEachV1UsedInTheCraft", { v1: singular })}
         </p>
         <div
             className="mc-repeat-list"
@@ -183,8 +192,8 @@ function CraftTextListEditor({
                 <button
                     type="button"
                     className="btn-outline mc-remove-item"
-                    aria-label={`Bỏ ${singular} ${index + 1}`}
-                    title={`Bỏ ${singular}`}
+                    aria-label={uiI18n.t("admin:manageCrafts.removeV1V2", { v1: singular, v2: index + 1 })}
+                    title={uiI18n.t("admin:manageCrafts.removeV1", { v1: singular })}
                     onClick={() => removeItem(index)}
                 >
                   <Trash2 size={16} />
@@ -195,7 +204,7 @@ function CraftTextListEditor({
               <p
                   className="mc-repeat-empty"
               >
-                Chưa có {singular} nào.
+                {tUI("admin:manageCrafts.notAvailable")}{" "}{singular}{" "}{tUI("admin:manageCrafts.yet")}
               </p>
           )}
         </div>
@@ -205,7 +214,7 @@ function CraftTextListEditor({
             onClick={addItem}
             disabled={items.length >= max}
         >
-          <Plus size={15} /> Thêm {singular}
+          <Plus size={15} />{" "}{tUI("admin:manageCrafts.add")}{" "}{singular}
         </button>
       </section>
   );
@@ -245,6 +254,8 @@ function readCraftSteps(values) {
 
 // Mỗi bước có tên, mô tả, ảnh tùy chọn; thứ tự lấy theo vị trí trong form.
 function CraftProcessEditor({ values, onChange }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const steps = Array.isArray(values) ? values : [];
   const [stepImageError, setStepImageError] = useState("");
   const update = (index, patch) =>
@@ -269,7 +280,7 @@ function CraftProcessEditor({ values, onChange }) {
         file.size > MAX_IMAGE_BYTES
     ) {
       setStepImageError(
-          `Bước ${index + 1}: chỉ chọn JPG, PNG, WEBP hoặc GIF, tối đa 5 MB/ảnh.`,
+          uiI18n.t("admin:manageCrafts.stepV1OnlyJpgPngWebpOrGifUpTo", { v1: index + 1 }),
       );
       return;
     }
@@ -286,21 +297,20 @@ function CraftProcessEditor({ values, onChange }) {
             className="mc-section-heading"
         >
           <h4 id="craft-process-heading" className="mc-heading-reset">
-            Quy trình chế tác
+            {tUI("admin:manageContributions.craftingProcess")}
           </h4>
           <span className="mc-count-text">
-          {steps.length}/{MAX_PROCESS_STEPS} bước
+          {steps.length}/{MAX_PROCESS_STEPS}{" "}{tUI("admin:manageCrafts.steps")}
         </span>
         </div>
         <p
             className="mc-process-help"
         >
-          Thêm từng bước theo thứ tự thực hiện. Mỗi bước có thể kèm một ảnh minh
-          họa (tối đa 5 MB).
+          {tUI("admin:manageCrafts.addStepsInOrderEachStepMayIncludeAnIllustration")}
         </p>
         {steps.length === 0 && (
             <p className="mc-muted-text">
-              Chưa có bước chế tác nào.
+              {tUI("admin:manageCrafts.noCraftingStepsYet")}
             </p>
         )}
         <div className="mc-process-list">
@@ -312,25 +322,25 @@ function CraftProcessEditor({ values, onChange }) {
                 <div
                     className="mc-section-heading"
                 >
-                  <strong>Bước {index + 1}</strong>
+                  <strong>{uiI18n.t("admin:manageCrafts.step")}{" "}{index + 1}</strong>
                   <div className="mc-process-actions">
                     <button
                         type="button"
                         className="btn-outline"
                         disabled={index === 0}
                         onClick={() => move(index, -1)}
-                        aria-label={`Đưa bước ${index + 1} lên`}
+                        aria-label={uiI18n.t("admin:manageCrafts.moveStepV1Up", { v1: index + 1 })}
                     >
-                      ↑ Lên
+                      {uiI18n.t("admin:manageCrafts.up")}
                     </button>
                     <button
                         type="button"
                         className="btn-outline"
                         disabled={index === steps.length - 1}
                         onClick={() => move(index, 1)}
-                        aria-label={`Đưa bước ${index + 1} xuống`}
+                        aria-label={uiI18n.t("admin:manageCrafts.moveStepV1Down", { v1: index + 1 })}
                     >
-                      ↓ Xuống
+                      {uiI18n.t("admin:manageCrafts.down")}
                     </button>
                     <button
                         type="button"
@@ -340,20 +350,20 @@ function CraftProcessEditor({ values, onChange }) {
                           setStepImageError("");
                         }}
                     >
-                      <Trash2 size={15} /> Xóa bước
+                      <Trash2 size={15} />{" "}{uiI18n.t("admin:manageCrafts.removeStep")}
                     </button>
                   </div>
                 </div>
                 <label
                     className="mc-field"
                 >
-                  Tên bước *
+                  {uiI18n.t("admin:manageCrafts.stepName")}
                   <input
                       className="mc-control"
                       required
                       maxLength={150}
                       value={step.title}
-                      placeholder="Ví dụ: Chuẩn bị nguyên liệu"
+                      placeholder={uiI18n.t("admin:manageCrafts.eGPrepareMaterials")}
                       onChange={(event) =>
                           update(index, { title: event.target.value })
                       }
@@ -362,12 +372,12 @@ function CraftProcessEditor({ values, onChange }) {
                 <label
                     className="mc-field"
                 >
-                  Mô tả bước
+                  {uiI18n.t("admin:manageCrafts.stepDescription")}
                   <textarea
                       rows={3}
                       maxLength={20000}
                       value={step.description}
-                      placeholder="Mô tả cách thực hiện bước này..."
+                      placeholder={uiI18n.t("admin:manageCrafts.describeHowToCompleteThisStep")}
                       onChange={(event) =>
                           update(index, { description: event.target.value })
                       }
@@ -377,7 +387,7 @@ function CraftProcessEditor({ values, onChange }) {
                 <label
                     className="mc-field"
                 >
-                  Ảnh minh họa (không bắt buộc)
+                  {uiI18n.t("admin:manageCrafts.illustrationOptional")}
                   <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/gif"
@@ -400,7 +410,7 @@ function CraftProcessEditor({ values, onChange }) {
                             setStepImageError("");
                           }}
                       >
-                        <Trash2 size={15} /> Bỏ ảnh
+                        <Trash2 size={15} />{" "}{uiI18n.t("admin:manageCrafts.removeImage")}
                       </button>
                     </div>
                 )}
@@ -428,7 +438,7 @@ function CraftProcessEditor({ values, onChange }) {
                 ])
             }
         >
-          <Plus size={15} /> Thêm bước
+          <Plus size={15} />{" "}{tUI("admin:manageCrafts.addStep")}
         </button>
       </section>
   );
@@ -458,6 +468,8 @@ function DirectoryPicker({
                            getLabel,
                            disabled
                          }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const pickerRef = useRef(null);
@@ -522,7 +534,7 @@ function DirectoryPicker({
             className="mc-control mc-directory-trigger"
         >
                 <span className="mc-directory-label">
-                    {selectedLabel || "Chọn nhóm nghề"}
+                    {selectedLabel || tUI("admin:manageCrafts.selectCraftGroup")}
                 </span>
 
           <span aria-hidden="true">
@@ -536,8 +548,8 @@ function DirectoryPicker({
               <input
                   autoFocus
                   type="search"
-                  aria-label="Tìm nhóm nghề"
-                  placeholder="Tìm nhóm nghề..."
+                  aria-label={tUI("admin:manageCraftDirectories.findCraftGroups")}
+                  placeholder={tUI("admin:manageCrafts.searchCraftGroups")}
                   value={search}
                   onChange={(e) =>
                       setSearch(e.target.value)
@@ -552,7 +564,7 @@ function DirectoryPicker({
               <div className="mc-directory-options">
                 {filtered.length === 0 ? (
                     <p className="mc-directory-empty">
-                      Không tìm thấy nhóm nghề.
+                      {tUI("admin:manageCrafts.noCraftGroupsFound")}
                     </p>
                 ) : (
                     filtered.map((item) => {
@@ -589,6 +601,8 @@ function DirectoryPicker({
 // Dropdown tìm kiếm dùng chung cho bộ lọc danh sách quản trị.
 // Không ảnh hưởng DirectoryPicker trong biểu mẫu thêm/sửa nghề.
 function AdminFilterPicker({ id, label, value, options, allLabel, onChange, disabled = false }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef(null);
@@ -596,7 +610,7 @@ function AdminFilterPicker({ id, label, value, options, allLabel, onChange, disa
   const searchRef = useRef(null);
   const isOpen = open && !disabled;
   const selected = options.find((item) => item.value === value);
-  const selectedLabel = selected?.label || (value ? "Lựa chọn không khả dụng" : allLabel);
+  const selectedLabel = selected?.label || (value ? tUI("admin:manageArtifacts.selectionUnavailable") : allLabel);
   const filtered = options.filter((item) =>
       normalizeSearch(item.label).includes(normalizeSearch(query)),
   );
@@ -690,8 +704,8 @@ function AdminFilterPicker({ id, label, value, options, allLabel, onChange, disa
                     ref={searchRef}
                     type="search"
                     className="mc-control mc-directory-search"
-                    aria-label={`Tìm ${label.toLowerCase()}`}
-                    placeholder={`Tìm ${label.toLowerCase()}...`}
+                    aria-label={tUI("admin:manageArtifacts.findV1", { v1: label.toLowerCase() })}
+                    placeholder={tUI("admin:manageArtifacts.searchV1", { v1: label.toLowerCase() })}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     onKeyDown={(event) => {
@@ -702,10 +716,10 @@ function AdminFilterPicker({ id, label, value, options, allLabel, onChange, disa
                 />
               </div>
               {renderOption({ value: "", label: allLabel })}
-              <div className="mc-directory-options" role="group" aria-label={`Danh sách ${label.toLowerCase()}`}>
+              <div className="mc-directory-options" role="group" aria-label={tUI("admin:manageArtifacts.v1List", { v1: label.toLowerCase() })}>
                 {filtered.length ? filtered.map(renderOption) : (
                     <p className="mc-directory-empty" role="status">
-                      Không tìm thấy {label.toLowerCase()}.
+                      {tUI("admin:manageArtifacts.notFound")}{" "}{label.toLowerCase()}.
                     </p>
                 )}
               </div>
@@ -716,6 +730,8 @@ function AdminFilterPicker({ id, label, value, options, allLabel, onChange, disa
 }
 
 export default function ManageCrafts({ mode = "list" }) {
+  useTranslation(["admin", "common", "auth", "navbar"]);
+
   const { id } = useParams();
 
   return (
@@ -728,6 +744,8 @@ export default function ManageCrafts({ mode = "list" }) {
 }
 
 function CraftManagement({ mode, editingId }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -756,7 +774,7 @@ function CraftManagement({ mode, editingId }) {
 
   const [loading, setLoading] = useState(!isCreatePage);
   const [showForm, setShowForm] = useState(isCreatePage);
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
   const [craftToDelete, setCraftToDelete] = useState(null);
   const deleteOverlayRef = useRef(null);
   const exitDelete = useModalExit(deleteOverlayRef);
@@ -766,7 +784,7 @@ function CraftManagement({ mode, editingId }) {
   const closeDelete = () => { if (!deleteBusyRef.current) finishDelete(); };
   const [showDirectoryModal, setShowDirectoryModal] = useState(false);
   const [directoriesLoading, setDirectoriesLoading] = useState(true);
-  const [directoryError, setDirectoryError] = useState("");
+  const [directoryError, setDirectoryError] = useApiErrorState("");
   const [imageError, setImageError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState("");
@@ -790,7 +808,7 @@ function CraftManagement({ mode, editingId }) {
       const data = await craftService.getAll();
 
       if (!Array.isArray(data)) {
-        throw new Error("Dữ liệu nghề không hợp lệ.");
+        throw new Error(uiI18n.t("admin:manageCrafts.invalidCraftData"));
       }
 
       setCrafts(data);
@@ -801,7 +819,7 @@ function CraftManagement({ mode, editingId }) {
         const craft = data.find((item) => String(item._id) === editingId);
 
         if (!craft) {
-          setError("Không tìm thấy nghề thủ công.");
+          setError(uiI18n.t("admin:manageCrafts.craftNotFound"));
           return;
         }
 
@@ -810,9 +828,7 @@ function CraftManagement({ mode, editingId }) {
       }
     } catch (err) {
       setError(
-          err.response?.data?.message ||
-          err.message ||
-          "Không tải được dữ liệu nghề thủ công.",
+          apiErrorInfo(err, "", "admin:manageCrafts.unableToLoadCraftData"),
       );
 
       setCrafts([]);
@@ -827,12 +843,11 @@ function CraftManagement({ mode, editingId }) {
     setDirectoryError("");
     try {
       const data = await craftDirectoryService.getAll();
-      if (!Array.isArray(data)) throw new Error("Dữ liệu không hợp lệ");
+      if (!Array.isArray(data)) throw new Error(uiI18n.t("admin:manageCraftDirectories.invalidData"));
       setDirectories(data);
     } catch (err) {
       setDirectoryError(
-          err.response?.data?.message ||
-          "Không tải được nhóm nghề. Vui lòng thử tải lại.",
+          apiErrorInfo(err, "", "admin:manageCrafts.unableToLoadCraftGroupsTryReloading"),
       );
     } finally {
       setDirectoriesLoading(false);
@@ -849,8 +864,7 @@ function CraftManagement({ mode, editingId }) {
           setVillages(Array.isArray(data) ? data : []);
         } catch (err) {
           setError(
-              err.response?.data?.message ||
-              "Không tải được danh sách làng nghề.",
+              apiErrorInfo(err, "", "admin:manageCrafts.unableToLoadTheVillageList"),
           );
         }
       })(),
@@ -989,17 +1003,17 @@ function CraftManagement({ mode, editingId }) {
     let remaining = Math.max(0, MAX_CRAFT_IMAGES - form.images.length);
     for (const file of files) {
       if (!IMAGE_TYPES.has(file.type)) {
-        messages.push(`${file.name}: chỉ chấp nhận JPG, PNG, WEBP hoặc GIF.`);
+        messages.push(uiI18n.t("admin:manageCrafts.v1OnlyJpgPngWebpOrGifIsAccepted", { v1: file.name }));
         continue;
       }
       if (file.size > MAX_IMAGE_BYTES || file.size === 0) {
         messages.push(
-            `${file.name}: dung lượng phải lớn hơn 0 và không quá 5 MB.`,
+            uiI18n.t("admin:manageCrafts.v1FileSizeMustBeGreaterThan0AndNo", { v1: file.name }),
         );
         continue;
       }
       if (remaining === 0) {
-        messages.push(`Chỉ được chọn tối đa ${MAX_CRAFT_IMAGES} ảnh.`);
+        messages.push(uiI18n.t("admin:manageCrafts.selectNoMoreThanV1Images", { v1: MAX_CRAFT_IMAGES }));
         break;
       }
       valid.push(file);
@@ -1039,23 +1053,23 @@ function CraftManagement({ mode, editingId }) {
     setImageError("");
 
     if (!form.name.trim()) {
-      setError("Vui lòng nhập tên nghề thủ công.");
+      setError(uiI18n.t("admin:manageCrafts.enterACraftName"));
       return;
     }
 
     if (!form.directoryId) {
-      setError("Vui lòng chọn danh mục nghề.");
+      setError(uiI18n.t("admin:manageCrafts.selectACraftCategory"));
       return;
     }
 
     if (directoriesLoading || directoryError) {
-      setError("Vui lòng tải lại danh sách nhóm nghề trước khi lưu.");
+      setError(uiI18n.t("admin:manageCrafts.reloadTheCraftGroupsBeforeSaving"));
       return;
     }
 
     if (unavailableDirectory) {
       setError(
-          "Nhóm nghề đã chọn không còn khả dụng. Vui lòng chọn nhóm nghề khác.",
+          uiI18n.t("admin:manageCrafts.theSelectedCraftGroupIsNoLongerAvailableSelectAnother"),
       );
       return;
     }
@@ -1065,7 +1079,7 @@ function CraftManagement({ mode, editingId }) {
         sourceReferences.length > 30 ||
         sourceReferences.some((value) => value.length > 2048)
     ) {
-      setError("Nguồn tư liệu: tối đa 30 mục, mỗi mục không quá 2048 ký tự.");
+      setError(uiI18n.t("admin:manageCrafts.referencesUpTo30EntriesEachNoMoreThan2"));
       window.scrollTo(0, 0);
       return;
     }
@@ -1083,14 +1097,16 @@ function CraftManagement({ mode, editingId }) {
     const invalidStep = steps.findIndex((step) => !step.title);
     if (invalidStep !== -1) {
       setError(
-          `Vui lòng nhập tên bước ${invalidStep + 1} trong quy trình chế tác.`,
+          uiI18n.t("admin:manageCrafts.enterTheNameOfCraftingStepV1", { v1: invalidStep + 1 }),
       );
       window.scrollTo(0, 0);
       return;
     }
 
+    const payload = prepareTranslationForm("Craft", form, tUI);
+    if (!payload) return;
     const data = {
-      ...form,
+      ...payload,
       name: form.name.trim(),
       slug: form.slug.trim() || createSlug(form.name),
       materials: cleanCraftTextList(form.materials),
@@ -1111,7 +1127,7 @@ function CraftManagement({ mode, editingId }) {
       for (let index = 0; index < images.length; index++) {
         if (typeof images[index] === "string") continue;
         uploading = true;
-        setSaveProgress(`Đang tải ảnh ${uploaded + 1}/${pending}...`);
+        setSaveProgress(uiI18n.t("admin:manageCrafts.uploadingImageV1V2", { v1: uploaded + 1, v2: pending }));
         const url = await uploadCraftImage(images[index]);
         images[index] = url;
         uploaded++;
@@ -1125,7 +1141,7 @@ function CraftManagement({ mode, editingId }) {
         const image = steps[index].imageUrl;
         if (!image || typeof image === "string") continue;
         uploading = true;
-        setSaveProgress(`Đang tải ảnh minh họa bước ${index + 1}...`);
+        setSaveProgress(uiI18n.t("admin:manageCrafts.uploadingIllustrationForStepV1", { v1: index + 1 }));
         const url = await uploadCraftImage(image);
         steps[index] = { ...steps[index], imageUrl: url };
         setForm((prev) => ({
@@ -1136,7 +1152,7 @@ function CraftManagement({ mode, editingId }) {
         }));
       }
       uploading = false;
-      setSaveProgress("Đang lưu nghề thủ công...");
+      setSaveProgress(uiI18n.t("admin:manageCrafts.savingCraft"));
       data.images = images;
       data.processSteps = steps;
       if (isEditPage) {
@@ -1147,16 +1163,14 @@ function CraftManagement({ mode, editingId }) {
         await craftService.create(data);
       }
 
-      showToast({ title: isEditPage ? "Cập nhật nghề thủ công thành công" : "Thêm nghề thủ công thành công" });
+      showToast({ title: isEditPage ? uiI18n.t("admin:manageCrafts.craftUpdatedSuccessfully") : uiI18n.t("admin:manageCrafts.craftAddedSuccessfully") });
       // Quay lại trang danh sách sau khi lưu thành công
       closeForm(true);
     } catch (err) {
       const message =
-          err.response?.data?.message ||
-          err.message ||
-          "Không thể lưu nghề thủ công.";
-      if (uploading) setImageError(`Không thể tải ảnh: ${message}`);
-      setError(message);
+          translateApiError(err, "", "admin:manageCrafts.unableToSaveCraft");
+      if (uploading) setImageError(uiI18n.t("admin:manageCrafts.unableToUploadImageV1", { v1: message }));
+      setError(apiErrorInfo(err, "", "admin:manageCrafts.unableToSaveCraft"));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -1179,7 +1193,16 @@ function CraftManagement({ mode, editingId }) {
   const populateEditForm = (craft) => {
     setImageError("");
 
+    const sortedSteps = readCraftSteps(craft.processSteps);
+    const translation = translationFormData("Craft", craft);
+    // EN đi cùng từng bước nếu dữ liệu cũ chưa được sắp theo order.
+    const orderedIndices = (craft.processSteps || []).map((step, index) => ({step, index}))
+      .filter(({step}) => step && typeof step === "object")
+      .sort((a,b) => (Number(a.step.order)||0) - (Number(b.step.order)||0) || a.index-b.index);
+    translation.translations.en.processSteps = orderedIndices.map(({index}) =>
+      translation.translationOriginal.en.processSteps[index] || {title:"",description:""});
     setForm({
+      ...translation,
       name: craft.name || "",
 
       slug: craft.slug || "",
@@ -1198,7 +1221,7 @@ function CraftManagement({ mode, editingId }) {
 
       tools: Array.isArray(craft.tools) ? craft.tools : [],
 
-      processSteps: readCraftSteps(craft.processSteps),
+      processSteps: sortedSteps,
 
       images: Array.isArray(craft.images)
           ? craft.images.filter(
@@ -1235,7 +1258,7 @@ function CraftManagement({ mode, editingId }) {
 
     try {
       await craftService.remove(craftToDelete._id);
-      showToast({ title: "Đã xóa nghề thủ công" });
+      showToast({ title: uiI18n.t("admin:manageCrafts.craftDeleted") });
 
       // Đóng hộp thoại xác nhận sau animation
       finishDelete();
@@ -1243,7 +1266,7 @@ function CraftManagement({ mode, editingId }) {
       // Tải lại danh sách sau khi xóa
       await loadCrafts();
     } catch (err) {
-      showToast({ type: "warning", title: err.response?.data?.message || "Không thể xóa nghề thủ công." });
+      showToast({ type: "warning", title: translateApiError(err, "", "admin:manageCrafts.unableToDeleteCraft") });
       finishDelete();
     } finally {
       deleteBusyRef.current = false;
@@ -1261,11 +1284,11 @@ function CraftManagement({ mode, editingId }) {
       await craftService.update(craft._id, {
         isPublished: !craft.isPublished,
       });
-      showToast({ title: craft.isPublished ? "Đã ẩn nghề thủ công" : "Đã công khai nghề thủ công" });
+      showToast({ title: craft.isPublished ? uiI18n.t("admin:manageCrafts.craftHidden") : uiI18n.t("admin:manageCrafts.craftPublished") });
 
       await loadCrafts();
     } catch (err) {
-      showToast({ type: "warning", title: err.response?.data?.message || "Không thể thay đổi trạng thái nghề." });
+      showToast({ type: "warning", title: translateApiError(err, "", "admin:manageCrafts.unableToChangeCraftStatus") });
     }
   };
 
@@ -1301,7 +1324,7 @@ function CraftManagement({ mode, editingId }) {
 
   const keyword = normalizeSearch(search);
   const filteredCrafts = crafts.filter((craft) => {
-    const matchesSearch = normalizeSearch(craft.name).includes(keyword);
+    const matchesSearch = normalizeSearch(heritageSearchText(craft)).includes(keyword);
     const matchesDirectory =
         !directoryFilter ||
         matchingDirectoryIds.has(getDirectoryId(craft.directoryId));
@@ -1381,20 +1404,20 @@ function CraftManagement({ mode, editingId }) {
           <div>
             <h1 className="mc-heading-reset">
               {isCreatePage
-                  ? "Thêm nghề thủ công"
+                  ? tUI("admin:manageCrafts.addCraft")
                   : isEditPage
-                      ? "Cập nhật nghề thủ công"
-                      : "Quản lý nghề thủ công"}
+                      ? tUI("admin:manageCrafts.updateCraft")
+                      : tUI("admin:manageCrafts.manageCrafts")}
             </h1>
 
             <p
                 className="mc-page-subtitle"
             >
               {isCreatePage
-                  ? "Thêm thông tin về một nghề thủ công mới."
+                  ? tUI("admin:manageCrafts.addInformationAboutANewTraditionalCraft")
                   : isEditPage
-                      ? "Chỉnh sửa thông tin và hình ảnh nghề thủ công."
-                      : "Quản lý thông tin, danh mục và làng nghề liên quan."}
+                      ? tUI("admin:manageCrafts.editCraftInformationAndImages")
+                      : tUI("admin:manageCrafts.manageInformationCategoriesAndRelatedVillages")}
             </p>
           </div>
 
@@ -1408,7 +1431,7 @@ function CraftManagement({ mode, editingId }) {
                     onClick={() => closeForm()}
                     disabled={saving}
                 >
-                  ← Quay lại danh sách
+                  {tUI("admin:manageCrafts.backToList")}
                 </button>
             ) : (
                 <>
@@ -1419,7 +1442,7 @@ function CraftManagement({ mode, editingId }) {
                       disabled={saving}
                   >
                     <FolderTree size={17} />
-                    Quản lý danh mục
+                    {tUI("admin:manageCrafts.manageCategories")}
                   </button>
 
                   <button
@@ -1429,7 +1452,7 @@ function CraftManagement({ mode, editingId }) {
                       disabled={saving}
                   >
                     <Plus size={17} />
-                    Thêm nghề
+                    {tUI("admin:manageCrafts.addCraft_850aa")}
                   </button>
                 </>
             )}
@@ -1440,9 +1463,9 @@ function CraftManagement({ mode, editingId }) {
         {!isFormPage && (
             <>
               <div className="admin-stat-grid">
-                <AdminStatCard label="Tổng số nghề" value={loading ? "…" : error && !crafts.length ? "—" : totalCrafts} icon={Hammer} selected={statusFilter === ""} onClick={() => { setStatusFilter(""); setPage(1); }} />
-                <AdminStatCard label="Đang công khai" value={loading ? "…" : error && !crafts.length ? "—" : publishedCount} icon={Eye} tone="success" selected={statusFilter === "published"} onClick={() => { setStatusFilter("published"); setPage(1); }} />
-                <AdminStatCard label="Chưa công khai" value={loading ? "…" : error && !crafts.length ? "—" : hiddenCount} icon={EyeOff} tone="neutral" selected={statusFilter === "hidden"} onClick={() => { setStatusFilter("hidden"); setPage(1); }} />
+                <AdminStatCard label={tUI("admin:manageCrafts.totalCrafts")} value={loading ? "…" : error && !crafts.length ? "—" : totalCrafts} icon={Hammer} selected={statusFilter === ""} onClick={() => { setStatusFilter(""); setPage(1); }} />
+                <AdminStatCard label={tUI("admin:manageArtifacts.published_f9887")} value={loading ? "…" : error && !crafts.length ? "—" : publishedCount} icon={Eye} tone="success" selected={statusFilter === "published"} onClick={() => { setStatusFilter("published"); setPage(1); }} />
+                <AdminStatCard label={tUI("admin:manageArtifacts.unpublished")} value={loading ? "…" : error && !crafts.length ? "—" : hiddenCount} icon={EyeOff} tone="neutral" selected={statusFilter === "hidden"} onClick={() => { setStatusFilter("hidden"); setPage(1); }} />
               </div>
 
               {/* TÌM KIẾM VÀ BỘ LỌC */}
@@ -1457,8 +1480,8 @@ function CraftManagement({ mode, editingId }) {
                   />
                   <input
                       id="craft-search"
-                      aria-label="Tìm theo tên nghề thủ công"
-                      placeholder="Tìm theo tên nghề thủ công..."
+                      aria-label={tUI("admin:manageCrafts.searchByCraftName")}
+                      placeholder={tUI("admin:manageCrafts.searchByCraftName_4427e")}
                       value={search}
                       onChange={changeFilter(setSearch)}
                   />
@@ -1471,18 +1494,18 @@ function CraftManagement({ mode, editingId }) {
                         htmlFor="craft-filter-directory"
                         className="mc-filter-label"
                     >
-                      Nhóm nghề
+                      {tUI("admin:manageContributions.craftGroup")}
                     </label>
                     <AdminFilterPicker
                         id="craft-filter-directory"
-                        label="Nhóm nghề"
+                        label={tUI("admin:manageContributions.craftGroup")}
                         value={directoryFilter}
-                        allLabel="Tất cả nhóm nghề"
+                        allLabel={tUI("admin:manageCrafts.allCraftGroups")}
                         onChange={changeFilter(setDirectoryFilter)}
                         disabled={directoriesLoading || Boolean(directoryError)}
                         options={filterDirectories.map((item) => ({
                           value: getDirectoryId(item._id),
-                          label: `${getDirectoryLabel(item)}${item.isActive ? "" : " (Đã ẩn)"}`,
+                          label: `${getDirectoryLabel(item)}${item.isActive ? "" : uiI18n.t("admin:manageArtifacts.hidden_b0341")}`,
                         }))}
                     />
                   </div>
@@ -1491,13 +1514,13 @@ function CraftManagement({ mode, editingId }) {
                         htmlFor="craft-filter-village"
                         className="mc-filter-label"
                     >
-                      Làng nghề
+                      {tUI("navbar:villages")}
                     </label>
                     <AdminFilterPicker
                         id="craft-filter-village"
-                        label="Làng nghề"
+                        label={tUI("navbar:villages")}
                         value={villageFilter}
-                        allLabel="Tất cả làng nghề"
+                        allLabel={tUI("admin:manageArtifacts.allCraftVillages")}
                         onChange={changeFilter(setVillageFilter)}
                         options={filterVillages.map((item) => ({
                           value: getDirectoryId(item._id),
@@ -1510,7 +1533,7 @@ function CraftManagement({ mode, editingId }) {
                         htmlFor="craft-filter-status"
                         className="mc-filter-label"
                     >
-                      Trạng thái
+                      {tUI("admin:manageArtifacts.status")}
                     </label>
                     <select
                         id="craft-filter-status"
@@ -1518,9 +1541,9 @@ function CraftManagement({ mode, editingId }) {
                         onChange={changeFilter(setStatusFilter)}
                         className="mc-control"
                     >
-                      <option value="">Tất cả trạng thái</option>
-                      <option value="published">Đang công khai</option>
-                      <option value="hidden">Chưa công khai</option>
+                      <option value="">{tUI("admin:manageArtifacts.allStatuses")}</option>
+                      <option value="published">{tUI("admin:manageArtifacts.published_f9887")}</option>
+                      <option value="hidden">{tUI("admin:manageArtifacts.unpublished")}</option>
                     </select>
                   </div>
                   <button
@@ -1529,7 +1552,7 @@ function CraftManagement({ mode, editingId }) {
                       onClick={resetFilters}
                       disabled={!hasFilters}
                   >
-                    <RotateCcw size={15} /> Đặt lại bộ lọc
+                    <RotateCcw size={15} />{" "}{tUI("admin:manageArtifacts.resetFilters")}
                   </button>
                 </div>
               </div>
@@ -1544,7 +1567,7 @@ function CraftManagement({ mode, editingId }) {
                   onClick={loadDirectories}
                   disabled={directoriesLoading}
               >
-                <RotateCcw size={15} /> Tải lại nhóm nghề
+                <RotateCcw size={15} />{" "}{tUI("admin:manageCrafts.reloadCraftGroups")}
               </button>
             </div>
         )}
@@ -1574,14 +1597,14 @@ function CraftManagement({ mode, editingId }) {
                     className="mc-form-heading"
                 >
                   <h3 className="mc-heading-reset">
-                    {editingId ? "Cập nhật nghề thủ công" : "Thêm nghề thủ công"}
+                    {editingId ? tUI("admin:manageCrafts.updateCraft") : tUI("admin:manageCrafts.addCraft")}
                   </h3>
 
                   <button
                       type="button"
                       className="btn-icon"
                       onClick={closeForm}
-                      aria-label="Đóng biểu mẫu"
+                      aria-label={tUI("admin:manageCraftDirectories.closeForm")}
                   >
                     <X size={17} />
                   </button>
@@ -1595,12 +1618,12 @@ function CraftManagement({ mode, editingId }) {
                   <label
                       className="mc-field"
                   >
-                    Tên nghề thủ công *
+                    {tUI("admin:manageCrafts.craftName")}
                     <input
                         className="mc-control"
                         required
                         maxLength={150}
-                        placeholder="Nhập tên nghề thủ công..."
+                        placeholder={tUI("admin:manageCrafts.enterCraftName")}
                         value={form.name}
                         onChange={(event) =>
                             setForm({
@@ -1615,10 +1638,10 @@ function CraftManagement({ mode, editingId }) {
                   <label
                       className="mc-field"
                   >
-                    Đường dẫn (tự động nếu để trống)
+                    {tUI("admin:manageCrafts.slugGeneratedIfBlank")}
                     <input
                         className="mc-control"
-                        placeholder="Tự động tạo từ tên nghề"
+                        placeholder={tUI("admin:manageCrafts.generatedFromTheCraftName")}
                         value={form.slug}
                         onChange={(event) =>
                             setForm({
@@ -1635,16 +1658,16 @@ function CraftManagement({ mode, editingId }) {
                         htmlFor="craft-directory-select"
                         className="mc-field-label"
                     >
-                      Nhóm nghề *
+                      {tUI("admin:manageCrafts.craftGroup")}
                     </label>
                     <DirectoryPicker
                         options={directoryOptions}
                         value={selectedDirectoryId}
                         selectedLabel={
                           directoriesLoading
-                              ? "Đang tải nhóm nghề..."
+                              ? tUI("admin:manageCrafts.loadingCraftGroups")
                               : directoryError
-                                  ? "Không thể tải nhóm nghề"
+                                  ? tUI("admin:manageCrafts.unableToLoadCraftGroups")
                                   : selectedDirectory
                                       ? getDirectoryLabel(selectedDirectory)
                                       : ""
@@ -1668,8 +1691,7 @@ function CraftManagement({ mode, editingId }) {
                         !directoriesLoading &&
                         !directoryError && (
                             <small role="status" className="mc-directory-warning">
-                              Nhóm đã chọn không còn khả dụng. Hãy chọn nhóm khác hoặc
-                              khôi phục nhóm cũ trước khi lưu.
+                              {tUI("admin:manageCrafts.theSelectedGroupIsUnavailableSelectAnotherGroupOrRestore")}
                             </small>
                         )}
                     <button
@@ -1680,7 +1702,7 @@ function CraftManagement({ mode, editingId }) {
                         }}
                         disabled={saving}
                     >
-                      <FolderTree size={15} /> Quản lý nhóm nghề
+                      <FolderTree size={15} />{" "}{tUI("admin:manageCrafts.manageCraftGroups")}
                     </button>
                   </div>
                 </div>
@@ -1695,7 +1717,7 @@ function CraftManagement({ mode, editingId }) {
                   <label
                       className="mc-village-title"
                   >
-                    Làng nghề liên quan
+                    {tUI("admin:manageContributions.relatedCraftVillage")}
                   </label>
 
                   {/* Ô TÌM KIẾM LÀNG NGHỀ */}
@@ -1710,7 +1732,7 @@ function CraftManagement({ mode, editingId }) {
 
                     <input
                         type="text"
-                        placeholder="Tìm kiếm làng nghề..."
+                        placeholder={tUI("admin:manageCrafts.searchCraftVillages")}
                         value={villageSearch}
                         onChange={(event) => setVillageSearch(event.target.value)}
                         className="mc-village-search-input"
@@ -1721,7 +1743,7 @@ function CraftManagement({ mode, editingId }) {
                   <p
                       className="mc-village-count"
                   >
-                    Đã chọn {form.villageIds.length} làng nghề
+                    {tUI("admin:manageCrafts.selected")}{" "}{form.villageIds.length}{" "}{tUI("common:items.village")}
                   </p>
 
                   {/* DANH SÁCH LÀNG NGHỀ */}
@@ -1751,7 +1773,7 @@ function CraftManagement({ mode, editingId }) {
                         <p
                             className="mc-village-empty"
                         >
-                          Không tìm thấy làng nghề.
+                          {tUI("admin:manageCrafts.noCraftVillagesFound")}
                         </p>
                     )}
                   </div>
@@ -1761,7 +1783,7 @@ function CraftManagement({ mode, editingId }) {
                     <p
                         className="mc-village-selected-title"
                     >
-                      Làng nghề đã chọn:
+                      {tUI("admin:manageCrafts.selectedVillages")}
                     </p>
 
                     <div
@@ -1778,7 +1800,7 @@ function CraftManagement({ mode, editingId }) {
                                 <button
                                     type="button"
                                     onClick={() => toggleVillage(village._id)}
-                                    title="Bỏ chọn làng nghề"
+                                    title={uiI18n.t("admin:manageCrafts.deselectVillage")}
                                     className="mc-village-remove"
                                 >
                           <X size={14} />
@@ -1789,7 +1811,7 @@ function CraftManagement({ mode, editingId }) {
                           <span
                               className="mc-village-none"
                           >
-                      Chưa chọn làng nghề nào.
+                      {tUI("admin:manageCrafts.noVillageSelected")}
                     </span>
                       )}
                     </div>
@@ -1797,32 +1819,10 @@ function CraftManagement({ mode, editingId }) {
                 </div>
 
                 {/* MÔ TẢ NGHỀ */}
-                <textarea
-                    rows="3"
-                    placeholder="Mô tả nghề thủ công"
-                    value={form.description}
-                    onChange={(event) =>
-                        setForm({
-                          ...form,
-                          description: event.target.value,
-                        })
-                    }
-                    className="mc-description"
-                />
+                <div className="mc-description"><strong>{tUI("admin:manageCrafts.craftDescription")}</strong><RichTextEditor label={tUI("admin:manageCrafts.craftDescription")} value={form.description} disabled={saving} onChange={html => setForm(prev => ({ ...prev, description: html }))} /></div>
 
                 {/* LỊCH SỬ NGHỀ */}
-                <textarea
-                    rows="3"
-                    placeholder="Lịch sử hình thành và phát triển"
-                    value={form.history}
-                    onChange={(event) =>
-                        setForm({
-                          ...form,
-                          history: event.target.value,
-                        })
-                    }
-                    className="mc-history"
-                />
+                <div className="mc-history"><strong>{tUI("admin:manageCrafts.originsAndDevelopment")}</strong><RichTextEditor label={tUI("admin:manageCrafts.originsAndDevelopment")} value={form.history} disabled={saving} onChange={html => setForm(prev => ({ ...prev, history: html }))} /></div>
 
                 {/* NGUYÊN LIỆU VÀ CÔNG CỤ SỬ DỤNG */}
                 <div
@@ -1830,9 +1830,9 @@ function CraftManagement({ mode, editingId }) {
                 >
                   <CraftTextListEditor
                       field="materials"
-                      title="Nguyên liệu"
-                      singular="nguyên liệu"
-                      placeholder="Ví dụ: Đất sét"
+                      title={tUI("admin:manageArtifacts.materials")}
+                      singular={tUI("admin:manageCrafts.material")}
+                      placeholder={tUI("admin:manageCrafts.eGClay")}
                       values={form.materials}
                       onChange={(materials) =>
                           setForm((prev) => ({ ...prev, materials }))
@@ -1840,9 +1840,9 @@ function CraftManagement({ mode, editingId }) {
                   />
                   <CraftTextListEditor
                       field="tools"
-                      title="Công cụ sử dụng"
-                      singular="công cụ"
-                      placeholder="Ví dụ: Bàn xoay"
+                      title={tUI("admin:manageCrafts.toolsUsed")}
+                      singular={tUI("admin:manageCrafts.tool")}
+                      placeholder={tUI("admin:manageCrafts.eGPotteryWheel")}
                       values={form.tools}
                       onChange={(tools) => setForm((prev) => ({ ...prev, tools }))}
                   />
@@ -1852,7 +1852,7 @@ function CraftManagement({ mode, editingId }) {
                 <CraftProcessEditor
                     values={form.processSteps}
                     onChange={(processSteps) =>
-                        setForm((prev) => ({ ...prev, processSteps }))
+                        setForm((prev) => updateTranslatedSteps(prev, processSteps))
                     }
                 />
 
@@ -1860,10 +1860,10 @@ function CraftManagement({ mode, editingId }) {
                 <div className="mc-process-wrap">
                   <CraftTextListEditor
                       field="source-references"
-                      title="Nguồn tư liệu tham khảo"
-                      singular="nguồn tư liệu"
-                      placeholder="Ví dụ: Tên sách, bài viết hoặc https://..."
-                      description="Nhập từng tên sách, bài viết, tài liệu hoặc đường dẫn website. Nếu muốn người dùng mở được liên kết, hãy nhập URL http:// hoặc https:// thành một mục riêng. Không bắt buộc."
+                      title={tUI("admin:manageCrafts.references")}
+                      singular={tUI("admin:manageCrafts.reference")}
+                      placeholder={tUI("admin:manageCrafts.eGBookTitleArticleOrHttps")}
+                      description={tUI("admin:manageCrafts.enterEachBookTitleArticleDocumentOrWebsiteLinkFor")}
                       max={30}
                       maxLength={2048}
                       values={form.sourceReferences}
@@ -1882,24 +1882,23 @@ function CraftManagement({ mode, editingId }) {
                       className="mc-image-heading"
                   >
                     <h4 id="craft-image-heading" className="mc-heading-reset">
-                      Hình ảnh nghề thủ công
+                      {tUI("admin:manageCrafts.craftImages")}
                     </h4>
                     <span className="mc-count-text">
-                  {form.images.length}/{MAX_CRAFT_IMAGES} ảnh
+                  {form.images.length}/{MAX_CRAFT_IMAGES}{" "}{tUI("admin:manageArtifacts.images_df5b4")}
                 </span>
                   </div>
                   <p
                       className="mc-image-help"
                   >
-                    Ảnh đại diện sẽ hiển thị trên danh sách nghề. Chọn nhiều ảnh
-                    JPG, PNG, WEBP hoặc GIF, tối đa 5 MB/ảnh.
+                    {tUI("admin:manageCrafts.theCoverImageAppearsInTheCraftListSelectJpg")}
                   </p>
                   <input
                       ref={imageInputRef}
                       type="file"
                       multiple
                       accept="image/jpeg,image/png,image/webp,image/gif"
-                      aria-label="Chọn hình ảnh nghề thủ công"
+                      aria-label={tUI("admin:manageCrafts.chooseCraftImages")}
                       onChange={handleChooseImages}
                       hidden
                   />
@@ -1919,7 +1918,7 @@ function CraftManagement({ mode, editingId }) {
                                 <span
                                     className="mc-cover-label"
                                 >
-                          <Star size={14} fill="currentColor" /> Ảnh đại diện
+                          <Star size={14} fill="currentColor" />{" "}{uiI18n.t("common:avatar")}
                         </span>
                             ) : (
                                 <button
@@ -1927,14 +1926,14 @@ function CraftManagement({ mode, editingId }) {
                                     className="btn-outline mc-cover-button"
                                     onClick={() => makeCover(index)}
                                 >
-                                  <Star size={13} /> Đặt đại diện
+                                  <Star size={13} />{" "}{uiI18n.t("admin:manageArtifacts.setAsCover")}
                                 </button>
                             )}
                             <button
                                 type="button"
                                 className="btn-icon mc-danger-text"
-                                aria-label={`Bỏ ảnh ${index + 1}`}
-                                title="Bỏ ảnh"
+                                aria-label={uiI18n.t("admin:manageArtifacts.removeImageV1", { v1: index + 1 })}
+                                title={uiI18n.t("admin:manageCrafts.removeImage")}
                                 onClick={() => removeImage(index)}
                             >
                               <Trash2 size={15} />
@@ -1949,9 +1948,9 @@ function CraftManagement({ mode, editingId }) {
                             className="mc-add-image"
                         >
                           <ImagePlus size={28} />
-                          <strong className="mc-add-image-title">Thêm hình ảnh</strong>
+                          <strong className="mc-add-image-title">{tUI("admin:manageArtifacts.addImages")}</strong>
                           <span className="mc-count-small">
-                      Chọn ảnh từ máy
+                      {tUI("admin:manageArtifacts.chooseImagesFromDevice")}
                     </span>
                         </button>
                     )}
@@ -1967,8 +1966,7 @@ function CraftManagement({ mode, editingId }) {
                   <p
                       className="mc-image-hint"
                   >
-                    Ảnh mới được tải lên máy chủ khi bạn lưu biểu mẫu. Bỏ ảnh sẽ cập
-                    nhật danh sách ảnh khi lưu.
+                    {tUI("admin:manageCrafts.newImagesAreUploadedWhenYouSaveTheFormRemoved")}
                   </p>
                 </section>
 
@@ -1987,15 +1985,16 @@ function CraftManagement({ mode, editingId }) {
                       }
                   />
 
-                  <label>Cho phép công khai nghề thủ công</label>
+                  <label>{tUI("admin:manageCrafts.publishCraft")}</label>
                 </div>
 
+      <TranslationFields kind="Craft" form={form} setForm={setForm} disabled={saving}/>
                 {/* NÚT LƯU / HỦY */}
                 <div
                     className="mc-form-actions"
                 >
                   <button type="button" className="btn-outline" onClick={closeForm}>
-                    Hủy
+                    {tUI("common:cancel")}
                   </button>
 
                   <button
@@ -2009,10 +2008,10 @@ function CraftManagement({ mode, editingId }) {
                       }
                   >
                     {saving
-                        ? "Đang lưu..."
+                        ? tUI("admin:manageCraftDirectories.saving")
                         : isEditPage
-                            ? "Lưu cập nhật"
-                            : "Tạo nghề"}
+                            ? tUI("admin:manageArtifacts.saveUpdates")
+                            : tUI("admin:manageCrafts.createCraft")}
                   </button>
                 </div>
               </fieldset>
@@ -2037,8 +2036,8 @@ function CraftManagement({ mode, editingId }) {
               >
             <span>
               {loading
-                  ? "Đang cập nhật..."
-                  : `Tìm thấy ${filteredCrafts.length} / ${totalCrafts} nghề thủ công`}
+                  ? tUI("admin:manageCrafts.updating")
+                  : tUI("admin:manageCrafts.craftsFoundV1V2", { v1: filteredCrafts.length, v2: totalCrafts })}
             </span>
 
                 <button
@@ -2048,7 +2047,7 @@ function CraftManagement({ mode, editingId }) {
                     disabled={loading}
                 >
                   <RotateCcw size={14} />
-                  Tải lại danh sách
+                  {tUI("admin:manageCrafts.reloadList")}
                 </button>
               </div>
 
@@ -2065,18 +2064,18 @@ function CraftManagement({ mode, editingId }) {
                   <tr role="row"
                   >
                     <th role="columnheader" scope="col" className="mc-thumbnail-heading">
-                      Hình ảnh
+                      {tUI("admin:manageArtifacts.images")}
                     </th>
 
-                    <th role="columnheader" scope="col">Tên nghề</th>
+                    <th role="columnheader" scope="col">{tUI("admin:manageCrafts.craftName_0aae8")}</th>
 
-                    <th role="columnheader" scope="col">Danh mục</th>
+                    <th role="columnheader" scope="col">{tUI("admin:manageCrafts.category")}</th>
 
-                    <th role="columnheader" scope="col">Số làng nghề</th>
+                    <th role="columnheader" scope="col">{tUI("admin:manageCrafts.numberOfVillages")}</th>
 
-                    <th role="columnheader" scope="col">Trạng thái</th>
+                    <th role="columnheader" scope="col">{tUI("admin:manageArtifacts.status")}</th>
 
-                    <th role="columnheader" scope="col">Thao tác</th>
+                    <th role="columnheader" scope="col">{tUI("admin:manageArtifacts.actions")}</th>
                   </tr>
                   </thead>
 
@@ -2085,7 +2084,7 @@ function CraftManagement({ mode, editingId }) {
                       <tr role="row"
                           key={craft._id}
                       >
-                        <td role="cell" data-label="Ảnh"
+                        <td role="cell" data-label={uiI18n.t("admin:manageCrafts.images")}
                             className="mc-thumbnail-cell"
                         >
                           <div className="mc-thumbnail-wrap">
@@ -2112,19 +2111,19 @@ function CraftManagement({ mode, editingId }) {
                               (image) =>
                                   typeof image === "string" && image.trim(),
                           ).length > 0
-                              ? `${craft.images.filter((image) => typeof image === "string" && image.trim()).length} ảnh`
-                              : "Chưa có ảnh"}
+                              ? uiI18n.t("admin:manageCrafts.v1Images", { v1: craft.images.filter((image) => typeof image === "string" && image.trim()).length })
+                              : uiI18n.t("admin:manageArtifacts.noImageAvailable")}
                         </span>
                           </div>
                         </td>
 
-                        <td role="cell" data-label="Tên nghề"
+                        <td role="cell" data-label={uiI18n.t("admin:manageCrafts.craftName_0aae8")}
                             className="mc-craft-name"
                         >
                           {craft.name}
                         </td>
 
-                        <td role="cell" data-label="Danh mục">
+                        <td role="cell" data-label={uiI18n.t("admin:manageCrafts.category")}>
                           {(() => {
                             const directory = directoryById.get(
                                 getDirectoryId(craft.directoryId),
@@ -2135,15 +2134,15 @@ function CraftManagement({ mode, editingId }) {
                           })()}
                         </td>
 
-                        <td role="cell" data-label="Số làng nghề">
+                        <td role="cell" data-label={uiI18n.t("admin:manageCrafts.numberOfVillages")}>
                           {craft.villageIds?.length || 0}
                         </td>
 
-                        <td role="cell" data-label="Trạng thái">
-                          <span className={`admin-publication-badge ${craft.isPublished ? "is-published" : ""}`}>{craft.isPublished ? "Đang công khai" : "Đang ẩn"}</span>
+                        <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.status")}>
+                          <span className={`admin-publication-badge ${craft.isPublished ? "is-published" : ""}`}>{craft.isPublished ? uiI18n.t("admin:manageArtifacts.published_f9887") : uiI18n.t("admin:manageCrafts.hidden")}</span>
                         </td>
 
-                        <td role="cell" data-label="Thao tác" data-mobile-wide="true">
+                        <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.actions")} data-mobile-wide="true">
                           <div
                               className="mc-table-actions"
                           >
@@ -2155,7 +2154,7 @@ function CraftManagement({ mode, editingId }) {
                                 disabled={saving}
                             >
                               <Pencil size={14} />
-                              Sửa
+                              {uiI18n.t("admin:manageArtifacts.edit")}
                             </button>
 
                             {/* ẨN / CÔNG KHAI */}
@@ -2165,7 +2164,7 @@ function CraftManagement({ mode, editingId }) {
                                 disabled={saving}
                                 onClick={() => handleTogglePublished(craft)}
                             >
-                              {craft.isPublished ? "Ẩn" : "Công khai"}
+                              {craft.isPublished ? uiI18n.t("admin:manageArtifacts.hide") : uiI18n.t("admin:manageArtifacts.published_cde25")}
                             </button>
 
                             {/* XÓA */}
@@ -2176,7 +2175,7 @@ function CraftManagement({ mode, editingId }) {
                                 onClick={() => handleDelete(craft)}
                             >
                               <Trash2 size={14} />
-                              Xóa
+                              {uiI18n.t("common:delete")}
                             </button>
                           </div>
                         </td>
@@ -2191,8 +2190,8 @@ function CraftManagement({ mode, editingId }) {
                         className="mc-table-empty"
                     >
                       {hasFilters
-                          ? "Không tìm thấy nghề thủ công phù hợp với bộ lọc."
-                          : "Chưa có nghề thủ công nào."}
+                          ? tUI("admin:manageCrafts.noCraftsMatchTheFilters")
+                          : tUI("admin:manageCrafts.noCraftsYet")}
                     </p>
                 )}
               </div>
@@ -2204,10 +2203,10 @@ function CraftManagement({ mode, editingId }) {
                 >
               <span aria-live="polite">
                 {filteredCrafts.length
-                    ? `Hiển thị ${startIndex + 1}–${Math.min(startIndex + pageSize, filteredCrafts.length)} / ${filteredCrafts.length} nghề`
-                    : "Hiển thị 0 nghề"}
+                    ? tUI("admin:manageCrafts.showingV1V2V3Crafts", { v1: startIndex + 1, v2: Math.min(startIndex + pageSize, filteredCrafts.length), v3: filteredCrafts.length })
+                    : tUI("admin:manageCrafts.showing0Crafts")}
               </span>
-                  <label htmlFor="craft-page-size">Số nghề/trang</label>
+                  <label htmlFor="craft-page-size">{tUI("admin:manageCrafts.craftsPerPage")}</label>
                   <select
                       id="craft-page-size"
                       value={pageSize}
@@ -2226,12 +2225,12 @@ function CraftManagement({ mode, editingId }) {
                 </div>
                 {filteredCrafts.length > 0 && (
                     <nav
-                        className="admin-pagination-buttons mc-pagination-buttons" aria-label="Phân trang nghề thủ công"
+                        className="admin-pagination-buttons mc-pagination-buttons" aria-label={tUI("admin:manageCrafts.craftPagination")}
                     >
                       <button
                           type="button"
                           className="btn-outline"
-                          aria-label="Trang trước"
+                          aria-label={tUI("common:pagination.previousPage")}
                           disabled={currentPage === 1}
                           onClick={() => setPage(currentPage - 1)}
                       >
@@ -2280,7 +2279,7 @@ function CraftManagement({ mode, editingId }) {
                       <button
                           type="button"
                           className="btn-outline"
-                          aria-label="Trang tiếp theo"
+                          aria-label={tUI("admin:manageCrafts.nextPage")}
                           disabled={currentPage === totalPages}
                           onClick={() => setPage(currentPage + 1)}
                       >
@@ -2322,13 +2321,13 @@ function CraftManagement({ mode, editingId }) {
                     id="delete-dialog-title"
                     className="mc-delete-title"
                 >
-                  Xác nhận xóa nghề thủ công?
+                  {tUI("admin:manageCrafts.confirmCraftDeletion")}
                 </h2>
 
                 <p
                     className="mc-delete-description"
                 >
-                  Bạn có chắc chắn muốn xóa nghề:
+                  {tUI("admin:manageCrafts.areYouSureYouWantToDeleteThisCraft")}
                 </p>
 
                 <p
@@ -2340,7 +2339,7 @@ function CraftManagement({ mode, editingId }) {
                 <p
                     className="mc-delete-warning"
                 >
-                  Hãy kiểm tra kỹ trước khi xác nhận thao tác này.
+                  {tUI("admin:manageCrafts.checkCarefullyBeforeConfirmingThisAction")}
                 </p>
 
                 <div
@@ -2352,7 +2351,7 @@ function CraftManagement({ mode, editingId }) {
                       onClick={closeDelete}
                       disabled={deleteBusy}
                   >
-                    Hủy
+                    {tUI("common:cancel")}
                   </button>
 
                   <button
@@ -2362,7 +2361,7 @@ function CraftManagement({ mode, editingId }) {
                       className="mc-delete-confirm"
                   >
                     <Trash2 size={15} />
-                    Xác nhận xóa
+                    {tUI("admin:manageArtifacts.confirmDeletion")}
                   </button>
                 </div>
               </div>

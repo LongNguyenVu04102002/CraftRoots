@@ -1,6 +1,8 @@
+const { schemaFields } = require("../utils/heritageTranslations");
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
 const artifactSchema = new Schema({
+    translations: { en: schemaFields("Artifact") },
     name: { type: String, required: true, trim: true, maxlength: 150 },
     slug: { type: String, required: true, trim: true, lowercase: true, unique: true, maxlength: 200 },
     craftId: { type: Schema.Types.ObjectId, ref: 'Craft', required: true, index: true },

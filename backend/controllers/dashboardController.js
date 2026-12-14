@@ -8,7 +8,7 @@ const getOverview = async (req, res) => {
     console.error("Get Dashboard Overview Error:", error);
     return res.status(500).json({
       success: false,
-      message: "Không thể tải dữ liệu tổng quan hệ thống",
+      code: "DASHBOARD_LOAD_FAILED", message: "Không thể tải dữ liệu tổng quan hệ thống",
     });
   }
 };

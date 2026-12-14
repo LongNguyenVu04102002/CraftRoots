@@ -1,3 +1,4 @@
+import { apiErrorInfo, useApiErrorState } from "../i18n/apiErrors";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Heart } from "lucide-react";
@@ -7,7 +8,7 @@ export default function FavoriteButton({ type, id }) {
   const { t } = useTranslation("common");
   const { allowed, ready, busy, isFavorite, toggleFavorite } = useFavorites();
 
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
 
   // ADMIN không sử dụng chức năng yêu thích
   if (!allowed || !id) return null;
@@ -20,7 +21,7 @@ export default function FavoriteButton({ type, id }) {
     try {
       await toggleFavorite(type, id);
     } catch (error) {
-      setError(error.response?.data?.message || error.message || t("favorite.failed"));
+      setError(apiErrorInfo(error, "", "common:favorite.failed"));
     }
   };
 

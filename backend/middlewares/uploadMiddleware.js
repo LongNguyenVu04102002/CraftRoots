@@ -43,7 +43,7 @@ const uploadVillageImage = (req, res, next) => {
         error.code === "LIMIT_FILE_SIZE" ? 413 : error.status || 400;
       return res.status(status).json({
         success: false,
-        message:
+        code: error.code === "LIMIT_FILE_SIZE" ? "UPLOAD_FILE_TOO_LARGE" : "IMAGE_UPLOAD_FAILED", message:
           error.code === "LIMIT_FILE_SIZE"
             ? "Ảnh không được vượt quá 5 MB."
             : error.message || "Không thể tải ảnh lên.",

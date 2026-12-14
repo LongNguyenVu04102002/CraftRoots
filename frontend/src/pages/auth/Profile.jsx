@@ -1,4 +1,9 @@
-import { useState } from "react";
+import { translateApiError } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
+import { useEffect, useRef, useState } from "react";
+import viVN from "antd/locale/vi_VN";
+import enGB from "antd/locale/en_GB";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import {
   Button,
@@ -28,6 +33,8 @@ import {
 import "./Profile.css";
 
 const Profile = () => {
+  const { t: tUI, i18n } = useTranslation(["profile", "common", "auth", "navbar"]);
+
   const [message, messageHolder] = antdMessage.useMessage();
   const { logout } = useAuth();
   const { user, setUser } = useOutletContext();
@@ -41,6 +48,19 @@ const Profile = () => {
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const [passwordForm] = Form.useForm();
+  const [profileForm] = Form.useForm();
+  const language = i18n.resolvedLanguage;
+  const previousLanguage = useRef(language);
+
+  // Chỉ cập nhật lỗi đang hiển thị, không reset hoặc gửi form khi đổi ngôn ngữ.
+  useEffect(() => {
+    if (previousLanguage.current === language) return;
+    previousLanguage.current = language;
+    for (const form of [isEditing && profileForm, showPasswordForm && passwordForm].filter(Boolean)) {
+      const names = form.getFieldsError().filter(field => field.errors.length).map(field => field.name);
+      if (names.length) void form.validateFields(names).catch(() => {});
+    }
+  }, [language, isEditing, showPasswordForm, profileForm, passwordForm]);
 
   // 3. State cho Logout
   const [loggingOut, setLoggingOut] = useState(false);
@@ -71,9 +91,9 @@ const Profile = () => {
       // Khóa chế độ chỉnh sửa sau khi lưu thành công
       setIsEditing(false);
 
-      message.success("Cập nhật thông tin thành công!");
+      message.success(uiI18n.t("profile:profile.profileUpdatedSuccessfully"));
     } catch (error) {
-      message.error(error.message || "Cập nhật thất bại!");
+      message.error(translateApiError(error, "", "profile:profile.updateFailed"));
     } finally {
       setSaving(false);
     }
@@ -89,12 +109,12 @@ const Profile = () => {
         newPassword: values.newPassword,
       });
 
-      message.success("Đổi mật khẩu thành công!");
+      message.success(uiI18n.t("profile:profile.passwordChangedSuccessfully"));
 
       passwordForm.resetFields();
       setShowPasswordForm(false);
     } catch (error) {
-      message.error(error.message || "Đổi mật khẩu thất bại");
+      message.error(translateApiError(error, "", "profile:profile.unableToChangePassword"));
     } finally {
       setChangingPassword(false);
     }
@@ -107,10 +127,10 @@ const Profile = () => {
 
       await logout();
 
-      message.success("Đăng xuất thành công");
+      message.success(uiI18n.t("profile:profile.loggedOutSuccessfully"));
       navigate("/login", { replace: true });
     } catch (error) {
-      message.error(error.message || "Đăng xuất thất bại");
+      message.error(translateApiError(error, "", "navbar:logoutFailed"));
     } finally {
       setLoggingOut(false);
     }
@@ -122,13 +142,13 @@ const Profile = () => {
 
     // Kiểm tra loại ảnh
     if (!allowedTypes.includes(file.type)) {
-      message.error("Chỉ hỗ trợ JPG, PNG hoặc WebP");
+      message.error(uiI18n.t("profile:profile.onlyJpgPngOrWebpIsSupported"));
       return;
     }
 
     // Kiểm tra dung lượng
     if (file.size > 3 * 1024 * 1024) {
-      message.error("Ảnh không được vượt quá 3 MiB");
+      message.error(uiI18n.t("profile:profile.imageMustNotExceed3Mib"));
       return;
     }
 
@@ -140,10 +160,10 @@ const Profile = () => {
       // Cập nhật AuthContext
       setUser(updatedUser);
 
-      message.success("Cập nhật Avatar thành công!");
+      message.success(uiI18n.t("profile:profile.profilePictureUpdatedSuccessfully"));
     } catch (error) {
       console.error("Upload Avatar Error:", error);
-      message.error(error.message || "Upload thất bại");
+      message.error(translateApiError(error, "", "profile:profile.uploadFailed"));
     } finally {
       setUploadingAvatar(false);
     }
@@ -155,6 +175,7 @@ const Profile = () => {
     : null;
   return (
     <ConfigProvider
+      locale={language === "en" ? enGB : viVN}
       theme={{
         token: {
           borderRadius: 5,
@@ -167,10 +188,10 @@ const Profile = () => {
         <div className="profile-breadcrumb">
           <Link to={homePath}>
             <House size={16} />
-            Trang chủ
+            {tUI("navbar:home")}
           </Link>
           <span>/</span>
-          <span>Hồ sơ cá nhân</span>
+          <span>{tUI("common:accountLinks.profile")}</span>
         </div>
 
         {/* 2. GIỚI THIỆU VÀ UPLOAD AVATAR */}
@@ -190,13 +211,13 @@ const Profile = () => {
               type="button"
               className="profile-avatar"
               disabled={uploadingAvatar}
-              title="Nhấn để thay ảnh đại diện"
-              aria-label="Thay ảnh đại diện"
+              title={tUI("profile:profile.clickToChangeYourProfilePicture")}
+              aria-label={tUI("profile:profile.changeProfilePicture")}
             >
               {avatarSrc ? (
                 <img
                   src={avatarSrc}
-                  alt="Ảnh đại diện"
+                  alt={tUI("common:avatar")}
                   className="profile-avatar-image"
                 />
               ) : (
@@ -210,9 +231,9 @@ const Profile = () => {
           </Upload>
 
           <div>
-            <h1>Hồ sơ của tôi</h1>
-            <p>Quản lý thông tin cá nhân và bảo mật tài khoản</p>
-            {uploadingAvatar && <p>Đang tải ảnh lên...</p>}
+            <h1>{tUI("profile:profile.myProfile")}</h1>
+            <p>{tUI("profile:profile.manageYourPersonalInformationAndAccountSecurity")}</p>
+            {uploadingAvatar && <p>{tUI("profile:profile.uploadingImage")}</p>}
           </div>
         </div>
 
@@ -222,7 +243,7 @@ const Profile = () => {
           title={
             <span className="profile-card-title">
               <UserRound size={16} />
-              Thông tin cá nhân
+              {tUI("profile:profile.personalInformation")}
             </span>
           }
           extra={
@@ -231,7 +252,7 @@ const Profile = () => {
                 icon={<Pencil size={15} />}
                 onClick={() => setIsEditing(true)}
               >
-                Chỉnh sửa
+                {tUI("common:edit")}
               </Button>
             )
           }
@@ -240,13 +261,13 @@ const Profile = () => {
           {!isEditing && (
             <div className="profile-details">
               <div className="profile-field">
-                <span>Họ và tên</span>
+                <span>{tUI("auth:register.fullName")}</span>
                 <strong>{user.fullName}</strong>
               </div>
 
               <div className="profile-field">
-                <span>Số điện thoại</span>
-                <strong>{user.phone || "Chưa cập nhật"}</strong>
+                <span>{tUI("auth:register.phone")}</span>
+                <strong>{user.phone || tUI("profile:profile.notUpdated")}</strong>
               </div>
 
               <div className="profile-field">
@@ -255,13 +276,13 @@ const Profile = () => {
               </div>
 
               <div className="profile-field">
-                <span>Vai trò</span>
-                <strong>{user.role}</strong>
+                <span>{tUI("profile:profile.role")}</span>
+                <strong>{tUI(`common:roles.${user.role}`, { defaultValue: user.role })}</strong>
               </div>
 
               <div className="profile-field">
-                <span>Trạng thái tài khoản</span>
-                <span className="profile-status">{user.accountStatus}</span>
+                <span>{tUI("profile:profile.accountStatus")}</span>
+                <span className="profile-status">{tUI(`common:accountStatuses.${user.accountStatus}`, { defaultValue: user.accountStatus })}</span>
               </div>
             </div>
           )}
@@ -269,6 +290,8 @@ const Profile = () => {
           {/* CHẾ ĐỘ CHỈNH SỬA THÔNG TIN */}
           {isEditing && (
             <Form
+              form={profileForm}
+              preserve={false}
               layout="vertical"
               initialValues={{
                 fullName: user.fullName,
@@ -277,29 +300,29 @@ const Profile = () => {
               onFinish={handleUpdateProfile}
             >
               <Form.Item
-                label="Họ tên"
+                label={tUI("profile:profile.fullName")}
                 name="fullName"
                 validateTrigger="onBlur"
                 rules={[
                   {
                     required: true,
                     whitespace: true,
-                    message: "Vui lòng nhập họ tên",
+                    message: tUI("auth:validation.fullNameRequired"),
                   },
                   {
                     transform: (value) => value?.trim(),
                     min: 2,
                     max: 50,
-                    message: "Họ tên phải từ 2 đến 50 ký tự",
+                    message: tUI("profile:profile.fullNameMustBeBetween2And50Characters"),
                   },
                   {
                     transform: (value) => value?.trim(),
                     pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                    message: "Họ tên không hợp lệ",
+                    message: tUI("auth:validation.fullNameInvalid"),
                   },
                 ]}
               >
-                <Input placeholder="Nhập họ tên" />
+                <Input placeholder={tUI("profile:profile.enterYourFullName")} />
               </Form.Item>
 
               <Form.Item label="Email">
@@ -307,33 +330,33 @@ const Profile = () => {
               </Form.Item>
 
               <Form.Item
-                label="Số điện thoại"
+                label={tUI("auth:register.phone")}
                 name="phone"
                 validateTrigger="onBlur"
                 rules={[
                   {
                     pattern: /^(?:0\d{9})?$/,
                     message:
-                      "Số điện thoại phải bắt đầu bằng 0 và gồm 10 chữ số",
+                      tUI("auth:validation.phoneInvalid"),
                   },
                   {
                     transform: (value) => value?.trim(),
                     pattern: /^(?:0\d{9})?$/,
                     message:
-                      "Số điện thoại phải bắt đầu bằng 0 và gồm 10 chữ số",
+                      tUI("auth:validation.phoneInvalid"),
                   },
                 ]}
               >
-                <Input placeholder="Nhập số điện thoại" />
+                <Input placeholder={tUI("profile:profile.enterYourPhoneNumber")} />
               </Form.Item>
 
               <div className="profile-form-actions">
                 <Button disabled={saving} onClick={() => setIsEditing(false)}>
-                  Hủy
+                  {tUI("common:cancel")}
                 </Button>
 
                 <Button type="primary" htmlType="submit" loading={saving}>
-                  Lưu thay đổi
+                  {tUI("profile:profile.saveChanges")}
                 </Button>
               </div>
             </Form>
@@ -346,7 +369,7 @@ const Profile = () => {
           title={
             <span className="profile-card-title">
               <ShieldCheck size={19} />
-              Bảo mật tài khoản
+              {tUI("profile:profile.accountSecurity")}
             </span>
           }
           extra={
@@ -355,7 +378,7 @@ const Profile = () => {
                 icon={<KeyRound size={15} />}
                 onClick={() => setShowPasswordForm(true)}
               >
-                Đổi mật khẩu
+                {tUI("profile:profile.changePassword")}
               </Button>
             )
           }
@@ -364,7 +387,7 @@ const Profile = () => {
           {!showPasswordForm && (
             <div className="profile-password-preview">
               <div className="profile-field">
-                <span>Mật khẩu</span>
+                <span>{tUI("auth:login.password")}</span>
                 <strong>•••••••••••</strong>
               </div>
             </div>
@@ -379,12 +402,12 @@ const Profile = () => {
               autoComplete="off"
             >
               <Form.Item
-                label="Mật khẩu hiện tại"
+                label={tUI("profile:profile.currentPassword")}
                 name="currentPassword"
                 rules={[
                   {
                     required: true,
-                    message: "Vui lòng nhập mật khẩu hiện tại",
+                    message: tUI("profile:profile.pleaseEnterYourCurrentPassword"),
                   },
                 ]}
               >
@@ -392,16 +415,16 @@ const Profile = () => {
               </Form.Item>
 
               <Form.Item
-                label="Mật khẩu mới"
+                label={tUI("profile:profile.newPassword")}
                 name="newPassword"
                 rules={[
                   {
                     required: true,
-                    message: "Vui lòng nhập mật khẩu mới",
+                    message: tUI("profile:profile.pleaseEnterYourNewPassword"),
                   },
                   {
                     min: 8,
-                    message: "Mật khẩu phải có ít nhất 8 ký tự",
+                    message: tUI("profile:profile.passwordMustContainAtLeast8Characters"),
                   },
                   {
                     validator(_, value) {
@@ -411,7 +434,7 @@ const Profile = () => {
                       ) {
                         return Promise.reject(
                           new Error(
-                            "Mật khẩu không được vượt quá 72 byte UTF-8",
+                            uiI18n.t("profile:profile.passwordMustNotExceed72Utf8Bytes"),
                           ),
                         );
                       }
@@ -425,13 +448,13 @@ const Profile = () => {
               </Form.Item>
 
               <Form.Item
-                label="Xác nhận mật khẩu mới"
+                label={tUI("profile:profile.confirmNewPassword")}
                 name="confirmPassword"
                 dependencies={["newPassword"]}
                 rules={[
                   {
                     required: true,
-                    message: "Vui lòng xác nhận mật khẩu",
+                    message: tUI("auth:validation.confirmPasswordRequired"),
                   },
                   ({ getFieldValue }) => ({
                     validator(_, value) {
@@ -440,7 +463,7 @@ const Profile = () => {
                       }
 
                       return Promise.reject(
-                        new Error("Mật khẩu xác nhận không khớp"),
+                        new Error(uiI18n.t("auth:validation.confirmPasswordMismatch")),
                       );
                     },
                   }),
@@ -457,7 +480,7 @@ const Profile = () => {
                     setShowPasswordForm(false);
                   }}
                 >
-                  Hủy
+                  {tUI("common:cancel")}
                 </Button>
 
                 <Button
@@ -465,7 +488,7 @@ const Profile = () => {
                   htmlType="submit"
                   loading={changingPassword}
                 >
-                  Lưu mật khẩu
+                  {tUI("profile:profile.savePassword")}
                 </Button>
               </div>
             </Form>
@@ -480,7 +503,7 @@ const Profile = () => {
             loading={loggingOut}
             onClick={handleLogout}
           >
-            Đăng xuất
+            {tUI("common:logout")}
           </Button>
         </div>
       </div>

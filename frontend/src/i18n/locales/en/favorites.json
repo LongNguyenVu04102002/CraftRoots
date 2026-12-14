@@ -1,0 +1,17 @@
+{
+  "favorites": {
+    "all": "All",
+    "unableToLoadFavorites": "Unable to load favorites",
+    "checkingAccount": "Checking account...",
+    "saveTheHeritageYouCareAbout": "Save the heritage you care about.",
+    "yourListIsSavedInThisBrowser": "Your list is saved in this browser.",
+    "toSyncAcrossDevices": "to sync across devices.",
+    "loadingFavorites": "Loading favorites...",
+    "noFavoritesYet": "No favorites yet",
+    "discoverAndSaveTheContentThatInterestsYou": "Discover and save the content that interests you.",
+    "exploreNow": "Explore now",
+    "contentIsNoLongerPublic": "Content is no longer public",
+    "viewDetails": "View details →"
+  },
+  "guestNotice": "Your list is saved in this browser. <login>Log in</login> to sync across devices."
+}

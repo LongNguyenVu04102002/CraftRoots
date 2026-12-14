@@ -497,3 +497,6 @@
   min-width: 0;
 }
 .admin-page.manage-applications-page > .admin-stat-grid { margin-bottom: 0; }
+
+/* Đổi ngôn ngữ ngay trong cổng quản trị; không thay đổi bố cục tài khoản. */
+.admin-language-control { display: flex; justify-content: flex-end; margin: 0 0 10px; }

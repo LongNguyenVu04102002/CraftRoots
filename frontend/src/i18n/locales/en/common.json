@@ -102,5 +102,15 @@
     "checkingArtisan": "Checking artisan access...",
     "artisanFailed": "Unable to check artisan access",
     "artisanFailedDescription": "Unable to verify your access status. Please try again or return to the homepage."
+  },
+  "accountStatuses": {
+    "ACTIVE": "Active",
+    "LOCKED": "Locked",
+    "DISABLED": "Disabled"
+  },
+  "rowNumber": "#",
+  "limits": {
+    "entries": "/{{max}} items",
+    "chars": "/{{max}} characters"
   }
 }

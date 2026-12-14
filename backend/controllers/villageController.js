@@ -1,3 +1,4 @@
+const { prepareTranslations } = require("../utils/heritageTranslations");
 const Village = require("../models/Village");
 const { parsePagination } = require("../utils/pagination");
 const Region = require("../models/Region");
@@ -54,6 +55,10 @@ const buildSearchConditions = (search = "") => {
     { name: regex },
     { description: regex },
     { history: regex },
+    { "translations.en.name": regex },
+    { "translations.en.description": regex },
+    { "translations.en.history": regex },
+    { "translations.en.address": regex },
     { province: regex },
     { commune: regex },
   ];
@@ -107,7 +112,7 @@ const getPublicVillages = async (req, res, next) => {
     if (!pagination) {
       return res.status(400).json({
         success: false,
-        message: "Tham số phân trang không hợp lệ.",
+        code: "PAGINATION_INVALID", message: "Tham số phân trang không hợp lệ.",
       });
     }
     const { page, limit, skip } = pagination;
@@ -119,7 +124,7 @@ const getPublicVillages = async (req, res, next) => {
 
     const [villages, total] = await Promise.all([
       Village.find(filter)
-        .populate("regionId", "name slug")
+        .populate("regionId", "name slug translations.en.name translations.en.address")
         .sort({ _id: -1 })
         .skip(skip)
         .limit(limit)
@@ -149,13 +154,13 @@ const getPublicVillageBySlug = async (req, res, next) => {
       isPublished: true,
       isDeleted: false,
     })
-      .populate("regionId", "name slug")
+      .populate("regionId", "name slug translations.en.name translations.en.address")
       .lean();
 
     if (!village) {
       return res
         .status(404)
-        .json({ success: false, message: "Village not found" });
+        .json({ success: false, code: "VILLAGE_NOT_FOUND", message: "Village not found" });
     }
 
     return res.status(200).json({ success: true, data: village });
@@ -185,7 +190,7 @@ const getAllVillages = async (req, res, next) => {
     if (!pagination) {
       return res.status(400).json({
         success: false,
-        message: "Tham số phân trang không hợp lệ.",
+        code: "PAGINATION_INVALID", message: "Tham số phân trang không hợp lệ.",
       });
     }
     const { page, limit, skip } = pagination;
@@ -202,7 +207,7 @@ const getAllVillages = async (req, res, next) => {
 
     const [villages, total] = await Promise.all([
       Village.find(filter)
-        .populate("regionId", "name slug")
+        .populate("regionId", "name slug translations.en.name translations.en.address")
         .sort({ _id: -1 })
         .skip(skip)
         .limit(limit)
@@ -235,13 +240,13 @@ const getVillageById = async (req, res, next) => {
       _id: req.params.id,
       isDeleted: false,
     })
-      .populate("regionId", "name slug")
+      .populate("regionId", "name slug translations.en.name translations.en.address")
       .lean();
 
     if (!village) {
       return res.status(404).json({
         success: false,
-        message: "Village not found",
+        code: "VILLAGE_NOT_FOUND", message: "Village not found",
       });
     }
 
@@ -282,7 +287,7 @@ const createVillage = async (req, res, next) => {
     if (!region) {
       return res.status(404).json({
         success: false,
-        message: "Region not found",
+        code: "REGION_NOT_FOUND", message: "Region not found",
       });
     }
 
@@ -290,7 +295,7 @@ const createVillage = async (req, res, next) => {
     if (!name || typeof name !== "string" || !name.trim()) {
       return res.status(400).json({
         success: false,
-        message: "Village name is required",
+        code: "VILLAGE_NAME_REQUIRED", message: "Village name is required",
       });
     }
 
@@ -298,7 +303,7 @@ const createVillage = async (req, res, next) => {
     if (!finalSlug) {
       return res.status(400).json({
         success: false,
-        message: "Invalid village slug",
+        code: "VILLAGE_SLUG_INVALID", message: "Invalid village slug",
       });
     }
 
@@ -308,11 +313,12 @@ const createVillage = async (req, res, next) => {
     if (existingVillage) {
       return res.status(400).json({
         success: false,
-        message: "Village slug already exists",
+        code: "VILLAGE_SLUG_EXISTS", message: "Village slug already exists",
       });
     }
 
     const village = await Village.create({
+      translations: prepareTranslations("Village", req.body),
       name,
       slug: finalSlug,
       regionId,
@@ -349,9 +355,11 @@ const updateVillage = async (req, res, next) => {
     if (!village) {
       return res.status(404).json({
         success: false,
-        message: "Village not found",
+        code: "VILLAGE_NOT_FOUND", message: "Village not found",
       });
     }
+
+    const translations = prepareTranslations("Village", req.body, village);
 
     const updateData = { ...req.body };
 
@@ -371,7 +379,7 @@ const updateVillage = async (req, res, next) => {
       if (!region) {
         return res.status(404).json({
           success: false,
-          message: "Region not found",
+          code: "REGION_NOT_FOUND", message: "Region not found",
         });
       }
     }
@@ -388,7 +396,7 @@ const updateVillage = async (req, res, next) => {
       if (!updateData.slug) {
         return res.status(400).json({
           success: false,
-          message: "Invalid village slug",
+          code: "VILLAGE_SLUG_INVALID", message: "Invalid village slug",
         });
       }
 
@@ -400,12 +408,14 @@ const updateVillage = async (req, res, next) => {
       if (existingVillage) {
         return res.status(400).json({
           success: false,
-          message: "Village slug already exists",
+          code: "VILLAGE_SLUG_EXISTS", message: "Village slug already exists",
         });
       }
     }
 
+    delete updateData.translations;
     Object.assign(village, updateData);
+    village.translations = translations;
 
     await village.save();
 
@@ -430,7 +440,7 @@ const changeVillageStatus = async (req, res, next) => {
     if (typeof isPublished !== "boolean") {
       return res.status(400).json({
         success: false,
-        message: "isPublished must be true or false",
+        code: "PUBLISHED_BOOLEAN_REQUIRED", message: "isPublished must be true or false",
       });
     }
 
@@ -451,7 +461,7 @@ const changeVillageStatus = async (req, res, next) => {
     if (!village) {
       return res.status(404).json({
         success: false,
-        message: "Village not found",
+        code: "VILLAGE_NOT_FOUND", message: "Village not found",
       });
     }
 
@@ -488,7 +498,7 @@ const deleteVillage = async (req, res, next) => {
     if (!village) {
       return res.status(404).json({
         success: false,
-        message: "Village not found",
+        code: "VILLAGE_NOT_FOUND", message: "Village not found",
       });
     }
 

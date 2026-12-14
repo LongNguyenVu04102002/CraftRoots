@@ -1,6 +1,8 @@
+import StableText from "./StableText";
 import { Trans, useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import "./PublicListPagination.css";
+import { scrollToPageTop } from "./motion/NavigationScroll";
 
 export const DEFAULT_PAGE_SIZE = 9;
 const PAGE_SIZES = [6, 9, 12, 18, 24];
@@ -9,11 +11,6 @@ export function readPageSize(value) {
   return PAGE_SIZES.includes(size) ? size : DEFAULT_PAGE_SIZE;
 }
 
-// Chỉ cuộn khi người dùng chủ động phân trang hoặc đổi số mục.
-function scrollToTop() {
-  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-  window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
-}
 
 export default function PublicListPagination({
   page, pageSize, total, itemLabel, itemLabelKey = "items.record", onPageChange, onPageSizeChange,
@@ -28,7 +25,7 @@ export default function PublicListPagination({
   const changePage = (next) => {
     if (next < 1 || next > totalPages || next === current) return;
     onPageChange(next);
-    scrollToTop();
+    scrollToPageTop();
   };
 
   return (
@@ -37,22 +34,22 @@ export default function PublicListPagination({
         <Trans t={t} i18nKey="pagination.range" values={{ first, last, total, item: itemLabel ?? t(itemLabelKey, { count: total }) }} components={{ range: <strong /> }} />
       </span>
       <label className="public-list-pagination-size">
-        {t("pagination.size")}
+        <StableText t={t} id="pagination.size" />
         <select value={pageSize} onChange={(event) => {
           const next = readPageSize(event.target.value);
           if (next === pageSize) return;
           onPageSizeChange(next);
-          scrollToTop();
+          scrollToPageTop();
         }}>
           {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
         </select>
       </label>
       <div className="public-list-pagination-actions">
         <button type="button" className="btn-outline" disabled={current === 1}
-          onClick={() => changePage(current - 1)}><ChevronLeft size={16} /> {t("pagination.previousPage")}</button>
+          onClick={() => changePage(current - 1)}><ChevronLeft size={16} /> <StableText t={t} id="pagination.previousPage" /></button>
         <span className="public-list-pagination-page">{t("pagination.compactPage", { page: current, totalPages })}</span>
         <button type="button" className="btn-outline" disabled={current === totalPages}
-          onClick={() => changePage(current + 1)}>{t("pagination.nextPage")} <ChevronRight size={16} /></button>
+          onClick={() => changePage(current + 1)}><StableText t={t} id="pagination.nextPage" /> <ChevronRight size={16} /></button>
       </div>
     </nav>
   );

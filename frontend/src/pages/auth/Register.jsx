@@ -1,3 +1,6 @@
+import StableText from "../../components/StableText";
+import { apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -12,43 +15,52 @@ import {
 } from "lucide-react";
 import { registerUser } from "../../services/authService";
 import { useAuth } from "../../contexts/AuthContext";
-
-const validateForm = (values) => {
+import { useTranslation } from "react-i18next";
+const validateForm = (values, t) => {
   const errors = {};
   const fullName = values.fullName.trim();
   const phone = values.phone.trim();
   if (!fullName) {
-    errors.fullName = "Vui lòng nhập họ tên";
+    errors.fullName = t("validation.fullNameRequired");
   } else if (fullName.length < 2 || fullName.length > 50) {
-    errors.fullName = "Họ tên phải từ 2 đến 50 ký tự";
+    // tham số thứ 2 của t() là 1 object chứa các value cần chèn vào bản dịch
+    errors.fullName = t("validation.fullNameLength", {
+      min: 2,
+      max: 50,
+    });
   } else if (!/^[\p{L}\p{M}\s.'-]+$/u.test(fullName)) {
-    errors.fullName = "Họ tên không hợp lệ";
+    errors.fullName = t("validation.fullNameInvalid");
   }
   const email = values.email.trim();
-  if (!email) errors.email = "Vui lòng nhập email";
+  if (!email) errors.email = t("validation.emailRequired");
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = "Email không hợp lệ";
+    errors.email = t("validation.emailInvalid");
   }
   // Kiểm tra số điện thoại
   if (phone && !/^0\d{9}$/.test(phone)) {
-    errors.phone = "Số điện thoại phải bắt đầu bằng 0 và gồm 10 chữ số";
+    errors.phone = t("validation.phoneInvalid");
   }
   // Đồng bộ với giới hạn bcrypt ở Backend; không trim mật khẩu.
-  if (!values.password) errors.password = "Vui lòng nhập mật khẩu";
+  if (!values.password) errors.password = t("validation.passwordRequired");
   else if (values.password.length < 8)
-    errors.password = "Mật khẩu phải có ít nhất 8 ký tự";
+    errors.password = t("validation.passwordMin", {
+      min: 8,
+    });
   else if (new TextEncoder().encode(values.password).length > 72) {
-    errors.password = "Mật khẩu không được vượt quá 72 byte UTF-8";
+    errors.password = t("validation.passwordMaxBytes", {
+      max: 72,
+    });
   }
   if (!values.confirmPassword)
-    errors.confirmPassword = "Vui lòng xác nhận mật khẩu";
+    errors.confirmPassword = t("validation.confirmPasswordRequired");
   else if (values.confirmPassword !== values.password) {
-    errors.confirmPassword = "Mật khẩu xác nhận không khớp";
+    errors.confirmPassword = t("validation.confirmPasswordMismatch");
   }
   return errors;
 };
 
 const Register = () => {
+  const { t } = useTranslation(["auth", "common"]);
   const navigate = useNavigate();
   const { showAuthSuccess } = useAuth();
   const [form, setForm] = useState({
@@ -62,23 +74,23 @@ const Register = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
-  const [submitError, setSubmitError] = useState("");
+  const [submitError, setSubmitError] = useApiErrorState(null);
 
   // Cập nhật input; lỗi API cũ không còn phù hợp sau khi sửa dữ liệu.
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
-    setSubmitError("");
+    setSubmitError(null);
   };
 
-  const errors = hasAttemptedSubmit ? validateForm(form) : {};
+  const errors = hasAttemptedSubmit ? validateForm(form, t) : {};
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (loading) return;
     setHasAttemptedSubmit(true);
-    setSubmitError("");
-    if (Object.keys(validateForm(form)).length > 0) return;
+    setSubmitError(null);
+    if (Object.keys(validateForm(form, t)).length > 0) return;
 
     try {
       setLoading(true);
@@ -89,10 +101,10 @@ const Register = () => {
         email: form.email.trim().toLowerCase(),
         phone: form.phone.trim(),
       });
-      showAuthSuccess("Đăng ký tài khoản thành công!");
+      showAuthSuccess(t("register.success"));
       navigate("/login");
     } catch (error) {
-      setSubmitError(error.message || "Đăng ký thất bại!");
+      setSubmitError(apiErrorInfo(error, "", "auth:register.failed"));
     } finally {
       setLoading(false);
     }
@@ -101,9 +113,9 @@ const Register = () => {
   return (
     <section aria-labelledby="auth-page-title">
       <header className="auth-heading">
-        <p className="auth-eyebrow">Tài khoản CraftRoots</p>
-        <h1 id="auth-page-title">Tạo tài khoản</h1>
-        <p>Bắt đầu hành trình cùng cộng đồng CraftRoots.</p>
+        <p className="auth-eyebrow"><StableText t={t} id="login.eyebrow" /></p>
+        <h1 id="auth-page-title"><StableText t={t} id="register.title" /></h1>
+        <p><StableText t={t} id="register.description" /></p>
       </header>
       <form
         className="auth-form"
@@ -113,7 +125,7 @@ const Register = () => {
       >
         <div className="auth-field">
           <label htmlFor="register-fullName">
-            Họ và tên <b>*</b>
+            {t("register.fullName")} <b>*</b>
           </label>
           <div className={`auth-input ${errors.fullName ? "invalid" : ""}`}>
             <UserRound size={18} aria-hidden="true" />
@@ -122,7 +134,7 @@ const Register = () => {
               name="fullName"
               type="text"
               autoComplete="name"
-              placeholder="Nhập họ và tên"
+              placeholder={t("register.fullNamePlaceholder")}
               value={form.fullName}
               onChange={handleChange}
               disabled={loading}
@@ -154,7 +166,7 @@ const Register = () => {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="Nhập email"
+              placeholder={t("login.emailPlaceholder")}
               value={form.email}
               onChange={handleChange}
               disabled={loading}
@@ -177,7 +189,7 @@ const Register = () => {
         </div>
         <div className="auth-field">
           <label htmlFor="register-password">
-            Mật khẩu <b>*</b>
+            {t("login.password")} <b>*</b>
           </label>
           <div className={`auth-input ${errors.password ? "invalid" : ""}`}>
             <LockKeyhole size={18} aria-hidden="true" />
@@ -186,7 +198,7 @@ const Register = () => {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
-              placeholder="Ít nhất 8 ký tự"
+              placeholder={t("register.passwordPlaceholder", { min: 8 })}
               value={form.password}
               onChange={handleChange}
               disabled={loading}
@@ -201,7 +213,7 @@ const Register = () => {
               className="auth-password-toggle"
               onClick={() => setShowPassword((prev) => !prev)}
               disabled={loading}
-              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+              aria-label={t(showPassword ? "login.hidePassword" : "login.showPassword")}
               aria-controls="register-password"
             >
               {showPassword ? (
@@ -223,7 +235,7 @@ const Register = () => {
         </div>
         <div className="auth-field">
           <label htmlFor="register-confirmPassword">
-            Xác nhận mật khẩu <b>*</b>
+            {t("register.confirmPassword")} <b>*</b>
           </label>
           <div
             className={`auth-input ${errors.confirmPassword ? "invalid" : ""}`}
@@ -234,7 +246,7 @@ const Register = () => {
               name="confirmPassword"
               type={showConfirmPassword ? "text" : "password"}
               autoComplete="new-password"
-              placeholder="Nhập lại mật khẩu"
+              placeholder={t("register.confirmPasswordPlaceholder")}
               value={form.confirmPassword}
               onChange={handleChange}
               disabled={loading}
@@ -253,8 +265,8 @@ const Register = () => {
               disabled={loading}
               aria-label={
                 showConfirmPassword
-                  ? "Ẩn xác nhận mật khẩu"
-                  : "Hiện xác nhận mật khẩu"
+                  ? t("register.hideConfirmPassword")
+                  : t("register.showConfirmPassword")
               }
               aria-controls="register-confirmPassword"
             >
@@ -276,7 +288,7 @@ const Register = () => {
           )}
         </div>
         <div className="auth-field">
-          <label htmlFor="register-phone">Số điện thoại</label>
+          <label htmlFor="register-phone">{t("register.phone")}</label>
           <div className={`auth-input ${errors.phone ? "invalid" : ""}`}>
             <Phone size={18} aria-hidden="true" />
             <input
@@ -284,7 +296,7 @@ const Register = () => {
               name="phone"
               type="tel"
               autoComplete="tel"
-              placeholder="Không bắt buộc"
+              placeholder={t("register.phonePlaceholder")}
               value={form.phone}
               onChange={handleChange}
               disabled={loading}
@@ -312,12 +324,12 @@ const Register = () => {
         )}
         <button type="submit" className="auth-submit" disabled={loading}>
           <UserRoundPlus size={18} aria-hidden="true" />
-          {loading ? "Đang đăng ký..." : "Đăng ký tài khoản"}
+          <StableText t={t} id={loading ? "register.submitting" : "register.submit"} />
         </button>
       </form>
       <footer className="auth-footer">
         <p>
-          Đã có tài khoản?{" "}
+          <StableText t={t} id="register.hasAccount" />{" "}
           <Link
             className="auth-link"
             to="/login"
@@ -326,7 +338,7 @@ const Register = () => {
             }}
             aria-disabled={loading}
           >
-            Đăng nhập
+            <StableText t={t} id="common:login" />
           </Link>
         </p>
       </footer>

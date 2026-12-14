@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { apiErrorInfo, translateApiError } from "../i18n/apiErrors";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "./AuthContext";
@@ -52,6 +54,7 @@ function saveGuestFavorites(items) {
 // ========================================
 
 export function FavoriteProvider({ children }) {
+  useTranslation("errors");
   const { user, checkingAuth, authError } = useAuth();
 
   const [state, setState] = useState({
@@ -150,7 +153,7 @@ export function FavoriteProvider({ children }) {
             scope,
             items: [],
             loading: false,
-            error: error.response?.data?.message || error.message || "Không thể tải danh sách yêu thích",
+            error: apiErrorInfo(error, "", "favorites:favorites.unableToLoadFavorites"),
           });
         }
       }
@@ -201,7 +204,7 @@ export function FavoriteProvider({ children }) {
         const exists = current.some((old) => isSame(old, item));
 
         if (!exists && current.length >= 100) {
-          throw new Error("Danh sách yêu thích của khách đã đầy");
+          throw Object.assign(new Error("Danh sách yêu thích của khách đã đầy"), { code: "FAVORITE_GUEST_LIMIT" });
         }
 
         items = exists
@@ -244,7 +247,7 @@ export function FavoriteProvider({ children }) {
         allowed,
         ready,
         busy,
-        error: authError || (state.scope === scope ? state.error : ""),
+        error: authError || (state.scope === scope ? translateApiError(state.error) : ""),
         isFavorite,
         toggleFavorite,
         retry: () => setRevision((prev) => prev + 1),

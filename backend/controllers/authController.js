@@ -19,11 +19,11 @@ const { sendResetPasswordEmail } = require("../services/emailService");
 const register = async (req, res) => {
   try {
     //gọi service để kiểm tra dữ liệu đầu vào
-    const errorMessage = validateRegister(req.body);
+    const errorMessage = validateRegister(req.body, true);
     if (errorMessage) {
       return res.status(400).json({
         success: false,
-        message: errorMessage,
+        ...errorMessage,
       });
     }
     //1. Lấy data từ frontend
@@ -39,7 +39,7 @@ const register = async (req, res) => {
     if (existingUser) {
       return res.status(409).json({
         success: false,
-        message: "Email đã được đăng ký",
+        code: "EMAIL_EXISTS", message: "Email đã được đăng ký",
       });
     }
     //4. Mã hóa mật khẩu(hash password)
@@ -73,7 +73,7 @@ const register = async (req, res) => {
       // mongoose unique index
       return res.status(409).json({
         success: false,
-        message: "Email đã được đăng ký",
+        code: "EMAIL_EXISTS", message: "Email đã được đăng ký",
       });
     }
     if (error.name === "ValidationError") {
@@ -81,13 +81,13 @@ const register = async (req, res) => {
       console.log("Lỗi Validation:", error.message);
       return res.status(400).json({
         success: false,
-        message: "Dữ liệu đăng ký không hợp lệ",
+        code: "REGISTRATION_INVALID", message: "Dữ liệu đăng ký không hợp lệ",
       });
     }
     console.error("Register error:", error);
     return res.status(500).json({
       success: false,
-      message: "Lỗi server, vui lòng thử lại sau",
+      code: "SERVER_ERROR", message: "Lỗi server, vui lòng thử lại sau",
     });
   }
   //   console.log(req.body);
@@ -97,11 +97,11 @@ const register = async (req, res) => {
 const login = async (req, res) => {
   try {
     //gọi service để kiểm tra dữ liệu đầu vào
-    const errorMessage = validateLogin(req.body);
+    const errorMessage = validateLogin(req.body, true);
     if (errorMessage) {
       return res.status(400).json({
         success: false,
-        message: errorMessage,
+        ...errorMessage,
       });
     }
     //1. Lấy dữ liệu từ frontend
@@ -119,7 +119,7 @@ const login = async (req, res) => {
         success: false,
         //kiểm tra tồn tại nhưng ghi "Email hoặc mật khẩu không chính xác" vì
         //=> Ko muốn người lạ biết email nào đã đăng ký trên hệ thống hạn chế việc dò tìm tài khoản
-        message: "Email hoặc mật khẩu không chính xác",
+        code: "INVALID_CREDENTIALS", message: "Email hoặc mật khẩu không chính xác",
       });
     }
     //5. So sánh mật khẩu bằng bcrypt.compare
@@ -127,14 +127,14 @@ const login = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: "Email hoặc mật khẩu không chính xác",
+        code: "INVALID_CREDENTIALS", message: "Email hoặc mật khẩu không chính xác",
       });
     }
     //6. Kiểm tra trạng thái tài khoản(accountStatus:["ACTIVE","BLOCKED","DISABLED"])
     if (user.accountStatus !== "ACTIVE") {
       return res.status(403).json({
         success: false,
-        message: "Tài khoản không được phép đăng nhập",
+        code: "LOGIN_NOT_ALLOWED", message: "Tài khoản không được phép đăng nhập",
       });
     }
 
@@ -227,7 +227,7 @@ const login = async (req, res) => {
     console.error("Login error:", error);
     res.status(500).json({
       success: false,
-      message: "Lỗi server, vui lòng thử lại sau",
+      code: "SERVER_ERROR", message: "Lỗi server, vui lòng thử lại sau",
     });
   }
 };
@@ -242,7 +242,7 @@ const refreshAccessToken = async (req, res) => {
     //Lấy thuộc tính bên trong object mà ko sợ bị văng or sập server khi Object null or undefined(ở đây chính là kiểm tra req.cookies)
     if (!refreshToken) {
       return res.status(401).json({
-        message: "Không tìm thấy Refresh Token",
+        code: "REFRESH_TOKEN_MISSING", message: "Không tìm thấy Refresh Token",
       });
     }
     //2. Băm Refresh Token để đối chiếu trong MongoDB
@@ -258,7 +258,7 @@ const refreshAccessToken = async (req, res) => {
     }).select("_id userId authVersion");
     if (!storedToken) {
       return res.status(401).json({
-        message: "Refresh Token không hợp lệ hoặc hết hạn",
+        code: "REFRESH_TOKEN_INVALID", message: "Refresh Token không hợp lệ hoặc hết hạn",
       });
     }
     //4. Tìm user sở hữu Refresh Token
@@ -266,14 +266,14 @@ const refreshAccessToken = async (req, res) => {
     if (!user || user.accountStatus !== "ACTIVE") {
       // ko tồn tại or blocked or disabled
       return res.status(401).json({
-        message: "Tài khoản không hợp lệ",
+        code: "ACCOUNT_INVALID", message: "Tài khoản không hợp lệ",
       });
     }
     // Kiểm tra phiên bản xác thực của Refresh Token(liên quan đến forgotpassword)
     if ((storedToken.authVersion ?? 0) !== (user.authVersion ?? 0)) {
       return res.status(401).json({
         success: false,
-        message: "Phiên đăng nhập không còn hợp lệ",
+        code: "SESSION_INVALID", message: "Phiên đăng nhập không còn hợp lệ",
       });
     }
     // Kiểm tra Access Token cũ nếu Frontend gửi lên
@@ -328,7 +328,7 @@ const refreshAccessToken = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ message: "Lỗi Server" });
+    return res.status(500).json({ code: "SERVER_ERROR_GENERIC", message: "Lỗi Server" });
   }
 };
 
@@ -422,18 +422,18 @@ const logout = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ success: false, message: "Lỗi Server" });
+    return res.status(500).json({ success: false, code: "SERVER_ERROR_GENERIC", message: "Lỗi Server" });
   }
 }; // ko xóa Document khỏi MongoDB mà đánh dấu token đã bị thu hồi
 //V. Quên mật khẩu (Forgot Password)
 const forgotPassword = async (req, res) => {
   try {
     //1. Validate dữ liệu đầu vào
-    const errorMessage = validateForgotPassword(req.body);
+    const errorMessage = validateForgotPassword(req.body, true);
     if (errorMessage) {
       return res.status(400).json({
         success: false,
-        message: errorMessage,
+        ...errorMessage,
       });
     }
     //2. Chuẩn hóa email
@@ -525,7 +525,7 @@ const forgotPassword = async (req, res) => {
     console.error("Forgot password error:", error.message);
     return res.status(500).json({
       success: false,
-      message: "Lỗi server, vui lòng thử lại sau",
+      code: "SERVER_ERROR", message: "Lỗi server, vui lòng thử lại sau",
     });
   }
 };
@@ -533,11 +533,11 @@ const forgotPassword = async (req, res) => {
 const resetPassword = async (req, res) => {
   try {
     //1. Validate dữ liệu đầu vào
-    const errorMessage = validateResetPassword(req.body);
+    const errorMessage = validateResetPassword(req.body, true);
     if (errorMessage) {
       return res.status(400).json({
         success: false,
-        message: errorMessage,
+        ...errorMessage,
       });
     }
     //2. Lấy dữ liệu từ Frontend
@@ -624,7 +624,7 @@ const resetPassword = async (req, res) => {
     console.error("Reset password error:", error.name);
     return res.status(500).json({
       success: false,
-      message: "Lỗi server, vui lòng thử lại sau",
+      code: "SERVER_ERROR", message: "Lỗi server, vui lòng thử lại sau",
     });
   }
 };

@@ -58,10 +58,10 @@
 
 /* Trạng thái lỗi và hình ảnh */
 .ar-page:where(.ar-detail-page) .ar-error {
-    border: 1px solid #efb9b4;
+    border: 1px solid var(--cr-danger-border);
     border-radius: 10px;
-    color: #a1261c;
-    background: #fff4f2;
+    color: var(--cr-danger-a1261c);
+    background: var(--cr-danger-bg-fff4f2);
     padding: 12px 14px;
     margin-bottom: 14px;
     display: flex;
@@ -78,7 +78,7 @@
     overflow: hidden;
     display: grid;
     place-items: center;
-    background: #efe6da;
+    background: var(--image-bg);
 }
 
 .ar-page:where(.ar-detail-page) .ar-image img {
@@ -95,7 +95,7 @@
     justify-items: center;
     gap: 4px;
     font-size: 12px;
-    color: #92765e;
+    color: var(--text-muted-92765e);
     padding: 6px;
     text-align: center;
 }
@@ -115,7 +115,7 @@
 }
 
 .ar-page:where(.ar-detail-page) th {
-    background: #f5efe9;
+    background: var(--cr-surface-soft-f5efe9);
     font-size: 13px;
 }
 
@@ -268,10 +268,10 @@
     align-items: center;
     gap: 7px;
     padding: 8px 12px;
-    border: 1px solid #e5d5c5;
+    border: 1px solid var(--border-e5d5c5);
     border-radius: 999px;
-    background: #f7f1ea;
-    color: #78452b;
+    background: var(--cr-surface-soft-f7f1ea);
+    color: var(--primary-78452b);
     font: inherit;
     font-size: 13px;
     text-decoration: none;
@@ -281,9 +281,9 @@
 }
 
 .ar-page:where(.ar-detail-page) .ar-tag:hover,.ar-page:where(.ar-detail-page) .ar-tag:focus-visible {
-    background: #eadbc9;
-    border-color: #a64b2a;
-    color: #633c27;
+    background: var(--cr-surface-hover-eadbc9);
+    border-color: var(--primary);
+    color: var(--text-dark-633c27);
 }
 
 /* Khoảng cách và nguồn tư liệu (chuyển từ inline style). */

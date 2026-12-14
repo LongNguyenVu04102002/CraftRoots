@@ -11,12 +11,13 @@ const { sendContactReplyEmail } = require("../services/emailService");
 const createContact = async (req, res) => {
   try {
     //1. Validate
-    const errors = validateContact(req.body);
+    const errors = validateContact(req.body, true);
     if (Object.keys(errors).length > 0) {
       return res.status(400).json({
         success: false,
-        message: "Dữ liệu liên hệ không hợp lệ",
-        errors,
+        code: "CONTACT_INVALID", message: "Dữ liệu liên hệ không hợp lệ",
+        errors: Object.fromEntries(Object.entries(errors).map(([field, detail]) => [field, detail.message])),
+        errorDetails: errors,
       });
     }
     //2. Lấy dữ liệu từ Frontend
@@ -42,7 +43,7 @@ const createContact = async (req, res) => {
     console.error("Create Contact Error:", error);
     return res.status(500).json({
       success: false,
-      message: "Không thể gửi liên hệ. Vui lòng thử lại sau",
+      code: "CONTACT_SEND_FAILED", message: "Không thể gửi liên hệ. Vui lòng thử lại sau",
     });
   }
 };
@@ -58,13 +59,13 @@ const getContacts = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Trạng thái lọc không hợp lệ",
+        code: "STATUS_FILTER_INVALID", message: "Trạng thái lọc không hợp lệ",
       });
     }
     if (typeof search !== "string" || search.trim().length > 100) {
       return res.status(400).json({
         success: false,
-        message: "Từ khóa tìm kiếm không hợp lệ",
+        code: "SEARCH_INVALID", message: "Từ khóa tìm kiếm không hợp lệ",
       });
     }
     //3. Phân trang
@@ -75,7 +76,7 @@ const getContacts = async (req, res) => {
     if (!pagination) {
       return res.status(400).json({
         success: false,
-        message: "Tham số phân trang không hợp lệ.",
+        code: "PAGINATION_INVALID", message: "Tham số phân trang không hợp lệ.",
       });
     }
     const { page: requestedPage, limit } = pagination;
@@ -135,7 +136,7 @@ const getContacts = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Không thể lấy danh sách liên hệ",
+      code: "CONTACT_LIST_FAILED", message: "Không thể lấy danh sách liên hệ",
     });
   }
 };
@@ -148,16 +149,17 @@ const replyContact = async (req, res) => {
     if (!/^[0-9a-fA-F]{24}$/.test(id)) {
       return res.status(400).json({
         success: false,
-        message: "ID liên hệ không hợp lệ",
+        code: "CONTACT_ID_INVALID", message: "ID liên hệ không hợp lệ",
       });
     }
     //3. Validate nội dung phản hồi
-    const errors = validateContactReply(req.body);
+    const errors = validateContactReply(req.body, true);
     if (Object.keys(errors).length > 0) {
       return res.status(400).json({
         success: false,
-        message: "Dữ liệu phản hồi không hợp lệ",
-        errors,
+        code: "CONTACT_REPLY_INVALID", message: "Dữ liệu phản hồi không hợp lệ",
+        errors: Object.fromEntries(Object.entries(errors).map(([field, detail]) => [field, detail.message])),
+        errorDetails: errors,
       });
     }
 
@@ -182,12 +184,12 @@ const replyContact = async (req, res) => {
       if (!exists) {
         return res.status(404).json({
           success: false,
-          message: "Không tìm thấy liên hệ",
+          code: "CONTACT_NOT_FOUND", message: "Không tìm thấy liên hệ",
         });
       }
       return res.status(409).json({
         success: false,
-        message: "Liên hệ đang được xử lý hoặc đã được phản hồi",
+        code: "CONTACT_ALREADY_HANDLED", message: "Liên hệ đang được xử lý hoặc đã được phản hồi",
       });
     }
     //5. Gửi Email phản hồi
@@ -215,7 +217,7 @@ const replyContact = async (req, res) => {
 
       return res.status(502).json({
         success: false,
-        message:
+        code: "CONTACT_EMAIL_UNCERTAIN", message:
           "Không thể xác nhận gửi email. Vui lòng kiểm tra trước khi thử lại",
       });
     }
@@ -240,7 +242,7 @@ const replyContact = async (req, res) => {
     if (!updatedContact) {
       return res.status(409).json({
         success: false,
-        message: "Không thể đồng bộ trạng thái liên hệ. Vui lòng kiểm tra",
+        code: "CONTACT_SYNC_FAILED", message: "Không thể đồng bộ trạng thái liên hệ. Vui lòng kiểm tra",
       });
     }
 
@@ -257,7 +259,7 @@ const replyContact = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Không thể xử lý phản hồi liên hệ",
+      code: "CONTACT_REPLY_FAILED", message: "Không thể xử lý phản hồi liên hệ",
     });
   }
 };

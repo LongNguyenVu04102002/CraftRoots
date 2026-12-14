@@ -1,3 +1,5 @@
+import { createApiError, fetchAuth, readApiJson } from "./apiError";
+
 const API_URL = "http://localhost:5000/api/auth";
 
 // Quản lý request refresh đang thực hiện
@@ -7,7 +9,7 @@ let refreshInFlight = null;
 let lastRefresh = null;
 //1.Gọi API đăng nhập
 const loginUser = async (email, password, rememberMe = false) => {
-  const response = await fetch(`${API_URL}/login`, {
+  const response = await fetchAuth(`${API_URL}/login`, {
     method: "POST",
     credentials: "include", //cho phép trình duyệt nhận và gửi cookie trong request khác origin
     //VD localhost:5173 và backend ở localhost:5000, khi server cấu hình CORS phù hợp
@@ -21,26 +23,26 @@ const loginUser = async (email, password, rememberMe = false) => {
       rememberMe,
     }),
   });
-  const result = await response.json(); // đọc và chuyển chuỗi JSON thành object JS
+  const result = await readApiJson(response); // đọc và chuyển chuỗi JSON thành object JS
   if (!response.ok) {
-    throw new Error(result.message || "Đăng nhập thất bại");
+    throw createApiError(result, response.status, "Đăng nhập thất bại");
   }
   return result.data; // chính là bên backend user và token cho component React sử dụng
 };
 
 //2. Gọi API đăng ký
 const registerUser = async (values) => {
-  const response = await fetch(`${API_URL}/register`, {
+  const response = await fetchAuth(`${API_URL}/register`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(values),
   });
-  const result = await response.json();
+  const result = await readApiJson(response);
   if (!response.ok) {
     //backend sẽ trả về lỗi VD 400,409,500 ném lỗi về catch trong Register.jsx
-    throw new Error(result.message || "Đăng ký thất bại");
+    throw createApiError(result, response.status, "Đăng ký thất bại");
   }
 
   return result.data.user;
@@ -58,20 +60,16 @@ const requestNewAccessToken = async (
     throw error;
   }
 
-  const response = await fetch(`${API_URL}/refresh`, {
+  const response = await fetchAuth(`${API_URL}/refresh`, {
     method: "POST",
     credentials: "include",
     headers: oldToken ? { Authorization: `Bearer ${oldToken}` } : {},
   });
 
-  const result = await response.json();
+  const result = await readApiJson(response);
 
   if (!response.ok || !result.data?.token) {
-    const error = new Error(result.message || "Không thể làm mới Access Token");
-
-    error.status = response.status;
-    error.code = result.code;
-    throw error;
+    throw createApiError(result, response.status, "Không thể làm mới Access Token");
   }
 
   // Kiểm tra lại trước khi lưu Access Token mới
@@ -146,21 +144,16 @@ const refreshAccessToken = async (
 
 //4. Gọi API đăng xuất
 const logoutUser = async (token = sessionStorage.getItem("token")) => {
-  const response = await fetch(`${API_URL}/logout`, {
+  const response = await fetchAuth(`${API_URL}/logout`, {
     method: "POST",
     credentials: "include",
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
 
-  const result = await response.json();
+  const result = await readApiJson(response);
 
   if (!response.ok) {
-    const error = new Error(result.message || "Đăng xuất thất bại");
-
-    error.status = response.status;
-    error.code = result.code;
-
-    throw error;
+    throw createApiError(result, response.status, "Đăng xuất thất bại");
   }
 
   return result;
@@ -168,7 +161,7 @@ const logoutUser = async (token = sessionStorage.getItem("token")) => {
 
 //5. Gọi API quên mật khẩu
 const forgotPassword = async (email) => {
-  const response = await fetch(`${API_URL}/forgot-password`, {
+  const response = await fetchAuth(`${API_URL}/forgot-password`, {
     method: "POST",
 
     headers: {
@@ -180,17 +173,17 @@ const forgotPassword = async (email) => {
     }),
   });
 
-  const result = await response.json();
+  const result = await readApiJson(response);
 
   if (!response.ok) {
-    throw new Error(result.message || "Không thể gửi yêu cầu đặt lại mật khẩu");
+    throw createApiError(result, response.status, "Không thể gửi yêu cầu đặt lại mật khẩu");
   }
 
   return result;
 };
 //6. Gọi API đặt lại mật khẩu
 const resetPassword = async (values) => {
-  const response = await fetch(`${API_URL}/reset-password`, {
+  const response = await fetchAuth(`${API_URL}/reset-password`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -198,10 +191,10 @@ const resetPassword = async (values) => {
     body: JSON.stringify(values),
   });
 
-  const result = await response.json();
+  const result = await readApiJson(response);
 
   if (!response.ok) {
-    throw new Error(result.message || "Đặt lại mật khẩu thất bại");
+    throw createApiError(result, response.status, "Đặt lại mật khẩu thất bại");
   }
 
   return result;

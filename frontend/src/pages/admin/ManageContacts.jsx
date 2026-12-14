@@ -1,3 +1,7 @@
+import { apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
+import { getLocale } from "../../i18n/locale.js";
 import useDebounce from "../../hooks/useDebounce";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import useModalExit from "../../components/motion/useModalExit";
@@ -24,26 +28,28 @@ import { useToast } from "../../contexts/ToastContext";
 import "./ManageContacts.css";
 
 // I. TÊN TRẠNG THÁI
-const statusLabels = {
-  PENDING: "Chờ phản hồi",
-  RESOLVED: "Đã phản hồi",
-};
+const statusLabels = () => ({
+  PENDING: uiI18n.t("admin:dashboardSections.awaitingReply"),
+  RESOLVED: uiI18n.t("admin:manageContacts.replied"),
+});
 
 // II. ĐỊNH DẠNG NGÀY THÁNG
 const formatDate = (value) => {
-  if (!value) return "Chưa cập nhật";
+  if (!value) return uiI18n.t("admin:manageArtisanApplications.notUpdated");
 
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "Chưa cập nhật";
+    return uiI18n.t("admin:manageArtisanApplications.notUpdated");
   }
 
-  return date.toLocaleString("vi-VN");
+  return date.toLocaleString(getLocale());
 };
 
 // III. COMPONENT
 export default function ManageContacts() {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   // 1. Danh sách liên hệ
   const [contacts, setContacts] = useState([]);
 
@@ -62,7 +68,7 @@ export default function ManageContacts() {
 
   // 4. Trạng thái tải dữ liệu và lỗi
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
 
   // 5. Yêu cầu tải lại dữ liệu
   const [refreshKey, setRefreshKey] = useState(0);
@@ -92,8 +98,8 @@ export default function ManageContacts() {
 
   // 8. Trạng thái gửi phản hồi
   const [replying, setReplying] = useState(false);
-  const [replyError, setReplyError] = useState("");
-  const [replyFieldError, setReplyFieldError] = useState("");
+  const [replyError, setReplyError] = useApiErrorState("");
+  const [replyFieldError, setReplyFieldError] = useApiErrorState("");
   const [replyBlocked, setReplyBlocked] = useState(false);
 
   // 9. Thông báo thành công
@@ -128,7 +134,7 @@ export default function ManageContacts() {
       } catch (error) {
         if (controller.signal.aborted) return;
 
-        setError(error.message || "Không thể tải danh sách liên hệ");
+        setError(apiErrorInfo(error, "", "admin:manageContacts.unableToLoadContactMessages"));
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -216,11 +222,11 @@ export default function ManageContacts() {
     const content = adminReply.trim();
 
     if (!content) {
-      return "Vui lòng nhập nội dung phản hồi";
+      return uiI18n.t("admin:manageContacts.enterAReply");
     }
 
     if (content.length > 2000) {
-      return "Nội dung phản hồi không được vượt quá 2000 ký tự";
+      return uiI18n.t("admin:manageContacts.replyMustNotExceed2000Characters");
     }
 
     return "";
@@ -254,8 +260,8 @@ export default function ManageContacts() {
 
       // 5. Hiển thị thông báo thành công
       showToast({
-        title: "Gửi phản hồi thành công",
-        description: "Liên hệ đã được cập nhật trạng thái.",
+        title: uiI18n.t("admin:manageContacts.replySentSuccessfully"),
+        description: uiI18n.t("admin:manageContacts.contactStatusUpdated"),
       });
 
       // 6. Tải lại danh sách và thống kê
@@ -264,15 +270,14 @@ export default function ManageContacts() {
     } catch (error) {
       const status = error.response?.status ?? error.status;
 
-      const backendError = error.response?.data?.errors?.adminReply;
+      const backendError = error.response?.data?.errorDetails?.adminReply ?? error.response?.data?.errors?.adminReply;
 
       // 7. Lỗi validation từ Backend
       if (backendError) {
-        setReplyFieldError(backendError);
+        setReplyFieldError(typeof backendError === "object" ? apiErrorInfo(backendError) : backendError);
       } else {
         setReplyError(
-          error.response?.data?.message ||
-            "Không thể xác nhận kết quả phản hồi. Vui lòng kiểm tra lại.",
+          apiErrorInfo(error, "", "admin:manageContacts.unableToConfirmTheReplyResultPleaseCheckAgain"),
         );
       }
 
@@ -293,9 +298,9 @@ export default function ManageContacts() {
       {/* 1. Tiêu đề */}
       <div className="admin-page-heading manage-contacts-heading">
         <div>
-          <h1>Quản lý liên hệ</h1>
+          <h1>{tUI("admin:manageContacts.manageContacts")}</h1>
 
-          <p>Tiếp nhận và phản hồi các ý kiến từ cộng đồng CraftRoots.</p>
+          <p>{tUI("admin:manageContacts.receiveAndRespondToFeedbackFromTheCraftrootsCommunity")}</p>
         </div>
 
         <Mail size={28} />
@@ -303,9 +308,9 @@ export default function ManageContacts() {
 
       {/* 2. Thống kê tổng quan */}
       <div className="admin-stat-grid manage-contacts-summary">
-        <AdminStatCard label="Tổng số liên hệ" value={summary?.total} icon={Mail} selected={statusFilter === "ALL"} onClick={() => handleStatusChange("ALL")} />
-        <AdminStatCard label="Chờ phản hồi" value={summary?.pending} icon={Clock} tone="warning" selected={statusFilter === "PENDING"} onClick={() => handleStatusChange("PENDING")} />
-        <AdminStatCard label="Đã phản hồi" value={summary?.resolved} icon={CheckCircle2} tone="success" selected={statusFilter === "RESOLVED"} onClick={() => handleStatusChange("RESOLVED")} />
+        <AdminStatCard label={tUI("admin:manageContacts.totalContactMessages")} value={summary?.total} icon={Mail} selected={statusFilter === "ALL"} onClick={() => handleStatusChange("ALL")} />
+        <AdminStatCard label={tUI("admin:dashboardSections.awaitingReply")} value={summary?.pending} icon={Clock} tone="warning" selected={statusFilter === "PENDING"} onClick={() => handleStatusChange("PENDING")} />
+        <AdminStatCard label={tUI("admin:manageContacts.replied")} value={summary?.resolved} icon={CheckCircle2} tone="success" selected={statusFilter === "RESOLVED"} onClick={() => handleStatusChange("RESOLVED")} />
       </div>
       {/* 3. Bộ lọc và tìm kiếm */}
       <div className="admin-filter-card manage-contacts-filters">
@@ -315,8 +320,8 @@ export default function ManageContacts() {
 
           <input
             type="text"
-            placeholder="Tìm theo tên, email, tiêu đề..."
-            aria-label="Tìm kiếm liên hệ"
+            placeholder={tUI("admin:manageContacts.searchByNameEmailOrSubject")}
+            aria-label={tUI("admin:manageContacts.searchContacts")}
             maxLength={100}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
@@ -326,15 +331,15 @@ export default function ManageContacts() {
         <div className="admin-filter-row">
           {/* Lọc trạng thái */}
           <select
-            aria-label="Lọc trạng thái liên hệ"
+            aria-label={tUI("admin:manageContacts.filterContactStatus")}
             value={statusFilter}
             onChange={(e) => handleStatusChange(e.target.value)}
           >
-            <option value="ALL">Tất cả trạng thái</option>
+            <option value="ALL">{tUI("admin:manageArtifacts.allStatuses")}</option>
 
-            <option value="PENDING">Chờ phản hồi</option>
+            <option value="PENDING">{tUI("admin:dashboardSections.awaitingReply")}</option>
 
-            <option value="RESOLVED">Đã phản hồi</option>
+            <option value="RESOLVED">{tUI("admin:manageContacts.replied")}</option>
           </select>
 
           {/* Đặt lại bộ lọc */}
@@ -344,7 +349,7 @@ export default function ManageContacts() {
             onClick={handleResetFilters}
           >
             <RotateCcw size={16} />
-            Đặt lại
+            {tUI("admin:manageContacts.reset")}
           </button>
         </div>
       </div>
@@ -358,7 +363,7 @@ export default function ManageContacts() {
             type="button"
             onClick={() => setRefreshKey((prev) => prev + 1)}
           >
-            Thử lại
+            {tUI("common:retry")}
           </button>
         </div>
       )}
@@ -368,12 +373,12 @@ export default function ManageContacts() {
         <table role="table" data-responsive-table="true" className="admin-table manage-contacts-table">
           <thead role="rowgroup">
             <tr role="row">
-              <th role="columnheader" scope="col">STT</th>
-              <th role="columnheader" scope="col">Người gửi</th>
-              <th role="columnheader" scope="col">Tiêu đề</th>
-              <th role="columnheader" scope="col">Ngày gửi</th>
-              <th role="columnheader" scope="col">Trạng thái</th>
-              <th role="columnheader" scope="col">Thao tác</th>
+              <th role="columnheader" scope="col">{tUI("common:rowNumber")}</th>
+              <th role="columnheader" scope="col">{tUI("admin:manageContacts.sender")}</th>
+              <th role="columnheader" scope="col">{tUI("admin:manageContacts.subject")}</th>
+              <th role="columnheader" scope="col">{tUI("admin:manageArtisans.submissionDate_39318")}</th>
+              <th role="columnheader" scope="col">{tUI("admin:manageArtifacts.status")}</th>
+              <th role="columnheader" scope="col">{tUI("admin:manageArtifacts.actions")}</th>
             </tr>
           </thead>
 
@@ -381,10 +386,10 @@ export default function ManageContacts() {
             {contacts.map((contact, index) => (
               <tr role="row" key={contact._id}>
                 {/* Số thứ tự */}
-                <td role="cell" data-label="STT">{(pagination.page - 1) * pagination.limit + index + 1}</td>
+                <td role="cell" data-label={tUI("common:rowNumber")}>{(pagination.page - 1) * pagination.limit + index + 1}</td>
 
                 {/* Người gửi */}
-                <td role="cell" data-label="Người gửi">
+                <td role="cell" data-label={uiI18n.t("admin:manageContacts.sender")}>
                   <div className="manage-contacts-person">
                     <strong>{contact.fullName}</strong>
                     <span>{contact.email}</span>
@@ -392,21 +397,21 @@ export default function ManageContacts() {
                 </td>
 
                 {/* Tiêu đề */}
-                <td role="cell" data-label="Tiêu đề">{contact.subject || "Không có tiêu đề"}</td>
+                <td role="cell" data-label={uiI18n.t("admin:manageContacts.subject")}>{contact.subject || uiI18n.t("admin:manageContacts.noSubject")}</td>
 
                 {/* Ngày gửi */}
-                <td role="cell" data-label="Ngày gửi">{formatDate(contact.createdAt)}</td>
+                <td role="cell" data-label={uiI18n.t("admin:manageArtisans.submissionDate_39318")}>{formatDate(contact.createdAt)}</td>
 
                 {/* Trạng thái */}
-                <td role="cell" data-label="Trạng thái">
+                <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.status")}>
                   <span
                     className={`manage-contacts-badge ${contact.status.toLowerCase()}`}
                   >
-                    {statusLabels[contact.status] || "Không xác định"}
+                    {statusLabels()[contact.status] || uiI18n.t("admin:manageArtisanApplications.unknown")}
                   </span>
                 </td>
                 {/* Xem chi tiết liên hệ */}
-                <td role="cell" data-label="Thao tác" data-mobile-wide="true">
+                <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.actions")} data-mobile-wide="true">
                   <button
                     type="button"
                     className="manage-contacts-view"
@@ -414,7 +419,7 @@ export default function ManageContacts() {
                     onClick={() => handleOpenModal(contact)}
                   >
                     <Eye size={16} />
-                    Chi tiết
+                    {uiI18n.t("admin:manageArtisans.details")}
                   </button>
                 </td>
               </tr>
@@ -425,12 +430,12 @@ export default function ManageContacts() {
               <tr role="row">
                 <td role="cell" colSpan={6} className="admin-table-empty manage-contacts-empty">
                   {loading
-                    ? "Đang tải danh sách liên hệ..."
+                    ? tUI("admin:manageContacts.loadingContactMessages")
                     : error
-                      ? "Không thể tải dữ liệu"
+                      ? tUI("admin:manageContacts.unableToLoadData")
                       : search || statusFilter !== "ALL"
-                        ? "Không tìm thấy liên hệ phù hợp"
-                        : "Chưa có liên hệ nào"}
+                        ? tUI("admin:manageContacts.noMatchingContacts")
+                        : tUI("admin:manageContacts.noContactMessagesYet")}
                 </td>
               </tr>
             )}
@@ -460,8 +465,8 @@ export default function ManageContacts() {
             {/* A. Tiêu đề Modal */}
             <div className="manage-contacts-dialog-header">
               <div>
-                <h2 id="contact-dialog-title">Chi tiết liên hệ</h2>
-                <p>Xem thông tin và nội dung lời nhắn</p>
+                <h2 id="contact-dialog-title">{tUI("admin:manageContacts.contactDetails")}</h2>
+                <p>{tUI("admin:manageContacts.viewSenderInformationAndMessage")}</p>
               </div>
 
               <button
@@ -469,7 +474,7 @@ export default function ManageContacts() {
                 className="manage-contacts-dialog-close"
                 onClick={handleCloseModal}
                 disabled={replying}
-                aria-label="Đóng chi tiết liên hệ"
+                aria-label={tUI("admin:manageContacts.closeContactDetails")}
               >
                 <X size={22} />
               </button>
@@ -479,18 +484,18 @@ export default function ManageContacts() {
               {/* B. Thông tin người gửi */}
               <section className="manage-contacts-detail-section">
                 <div className="manage-contacts-section-heading">
-                  <h3>Thông tin người gửi</h3>
+                  <h3>{tUI("admin:manageContacts.senderInformation")}</h3>
 
                   <span
                     className={`manage-contacts-badge ${selectedContact.status.toLowerCase()}`}
                   >
-                    {statusLabels[selectedContact.status] || "Không xác định"}
+                    {statusLabels()[selectedContact.status] || tUI("admin:manageArtisanApplications.unknown")}
                   </span>
                 </div>
 
                 <div className="manage-contacts-detail-grid">
                   <div>
-                    <span>Họ và tên</span>
+                    <span>{tUI("admin:manageContacts.fullName")}</span>
                     <strong>{selectedContact.fullName}</strong>
                   </div>
 
@@ -500,14 +505,14 @@ export default function ManageContacts() {
                   </div>
 
                   <div>
-                    <span>Ngày gửi</span>
+                    <span>{tUI("admin:manageArtisans.submissionDate_39318")}</span>
                     <strong>{formatDate(selectedContact.createdAt)}</strong>
                   </div>
 
                   <div>
-                    <span>Tiêu đề</span>
+                    <span>{tUI("admin:manageContacts.subject")}</span>
                     <strong>
-                      {selectedContact.subject || "Không có tiêu đề"}
+                      {selectedContact.subject || tUI("admin:manageContacts.noSubject")}
                     </strong>
                   </div>
                 </div>
@@ -515,7 +520,7 @@ export default function ManageContacts() {
 
               {/* C. Nội dung liên hệ */}
               <section className="manage-contacts-detail-section">
-                <h3>Nội dung liên hệ</h3>
+                <h3>{tUI("admin:manageContacts.message")}</h3>
 
                 <div className="manage-contacts-message">
                   {selectedContact.message}
@@ -529,23 +534,23 @@ export default function ManageContacts() {
                   onSubmit={handleReplyContact}
                   noValidate
                 >
-                  <h3>Phản hồi liên hệ</h3>
+                  <h3>{tUI("admin:manageContacts.replyToContact")}</h3>
 
                   <div className="manage-contacts-reply-notice">
                     <Info size={18} />
 
                     <span>
-                      Nội dung phản hồi sẽ được gửi đến email của người liên hệ.
+                      {tUI("admin:manageContacts.theReplyWillBeSentToTheSenderSEmail")}
                     </span>
                   </div>
 
                   {selectedContact.replyInProgress && (
                     <div className="manage-contacts-reply-notice">
-                      Liên hệ đang được xử lý. Vui lòng kiểm tra lại sau.
+                      {tUI("admin:manageContacts.thisContactIsBeingProcessedPleaseCheckAgainLater")}
                     </div>
                   )}
 
-                  <label htmlFor="adminReply">Nội dung phản hồi *</label>
+                  <label htmlFor="adminReply">{tUI("admin:manageContacts.reply")}</label>
 
                   <textarea
                     id="adminReply"
@@ -558,7 +563,7 @@ export default function ManageContacts() {
                       setReplyFieldError("");
                       setReplyError("");
                     }}
-                    placeholder="Nhập nội dung phản hồi..."
+                    placeholder={tUI("admin:manageContacts.enterYourReply")}
                     disabled={replying || !canReply}
                     required
                     aria-invalid={Boolean(replyFieldError)}
@@ -579,7 +584,7 @@ export default function ManageContacts() {
                   )}
 
                   <small className="manage-contacts-counter">
-                    {adminReply.length}/2000 ký tự
+                    {adminReply.length}{tUI("common:limits.chars", { max: 2000 })}
                   </small>
 
                   {/* Lỗi API */}
@@ -591,8 +596,7 @@ export default function ManageContacts() {
 
                   {replyBlocked && (
                     <div className="manage-contacts-reply-notice">
-                      Hãy đóng cửa sổ và kiểm tra lại trạng thái liên hệ, kết
-                      quả gửi email trước khi thực hiện phản hồi tiếp.
+                      {tUI("admin:manageContacts.closeTheWindowAndCheckTheContactStatusAndEmail")}
                     </div>
                   )}
 
@@ -604,7 +608,7 @@ export default function ManageContacts() {
                       onClick={handleCloseModal}
                       disabled={replying}
                     >
-                      Đóng
+                      {tUI("admin:manageArtisanApplications.close")}
                     </button>
 
                     <button
@@ -614,7 +618,7 @@ export default function ManageContacts() {
                     >
                       <Send size={17} />
 
-                      {replying ? "Đang gửi phản hồi..." : "Gửi phản hồi"}
+                      {replying ? tUI("admin:manageContacts.sendingReply") : tUI("admin:manageContacts.sendReply")}
                     </button>
                   </div>
                 </form>
@@ -623,25 +627,25 @@ export default function ManageContacts() {
               {/* E. Liên hệ đã được phản hồi */}
               {selectedContact.status === "RESOLVED" && (
                 <section className="manage-contacts-resolved">
-                  <h3>Thông tin phản hồi</h3>
+                  <h3>{tUI("admin:manageContacts.replyInformation")}</h3>
 
                   <div className="manage-contacts-detail-grid">
                     <div>
-                      <span>Người phản hồi</span>
+                      <span>{tUI("admin:manageContacts.repliedBy")}</span>
                       <strong>
                         {selectedContact.resolvedBy?.fullName ||
-                          "Không xác định"}
+                          tUI("admin:manageArtisanApplications.unknown")}
                       </strong>
                     </div>
 
                     <div>
-                      <span>Thời gian phản hồi</span>
+                      <span>{tUI("admin:manageContacts.replyTime")}</span>
                       <strong>{formatDate(selectedContact.resolvedAt)}</strong>
                     </div>
                   </div>
 
                   <div className="manage-contacts-message">
-                    {selectedContact.adminReply || "Không có nội dung phản hồi"}
+                    {selectedContact.adminReply || tUI("admin:manageContacts.noReplyContent")}
                   </div>
 
                   <div className="manage-contacts-dialog-actions">
@@ -650,7 +654,7 @@ export default function ManageContacts() {
                       className="btn-outline"
                       onClick={handleCloseModal}
                     >
-                      Đóng
+                      {tUI("admin:manageArtisanApplications.close")}
                     </button>
                   </div>
                 </section>

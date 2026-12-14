@@ -1,3 +1,7 @@
+import { useLocalizedHeritage } from "../../i18n/heritageData";
+import { translateApiError, apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import FavoriteButton from "../../components/FavoriteButton";
 import RichTextContent from "../../components/richtext/RichTextContent";
 // CHI TIẾT HIỆN VẬT CÔNG KHAI
@@ -17,9 +21,11 @@ import "./ArtifactDetail.css";
 const idOf = (value) => String(value?._id ?? value ?? "");
 const errorText = (
   error,
-  fallback = "Không thể tải dữ liệu. Vui lòng thử lại.",
-) => error?.response?.data?.message || error?.message || fallback;
+  fallback = uiI18n.t("public:artifactDetail.unableToLoadDataPleaseTryAgain"),
+) => translateApiError(error, fallback, "");
 function ArtifactImage({ image, alt, className = "" }) {
+  const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
+
   const [url, setUrl] = useState("");
   const [broken, setBroken] = useState(false);
   useEffect(() => {
@@ -37,26 +43,28 @@ function ArtifactImage({ image, alt, className = "" }) {
       {url && !broken ? (
         <img
           src={url}
-          alt={alt || "Hiện vật thủ công"}
+          alt={alt || tUI("public:artifactDetail.handcraftedArtifact")}
           onError={() => setBroken(true)}
           loading="lazy"
         />
       ) : (
         <span className="ar-no-image">
           <ImageOff size={26} aria-hidden="true" />
-          Chưa có ảnh
+          {tUI("public:artifactDetail.noImageAvailable")}
         </span>
       )}
     </div>
   );
 }
 function ErrorNotice({ message, onRetry }) {
+  const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
+
   return message ? (
     <div className="ar-error" role="alert">
       {message}
       {onRetry && (
         <button className="btn-outline" type="button" onClick={onRetry}>
-          Thử lại
+          {tUI("common:retry")}
         </button>
       )}
     </div>
@@ -67,6 +75,8 @@ export default function ArtifactDetail({
   craftPath = "/crafts",
   villagePath = "/user/villages",
 }) {
+  useTranslation(["public", "common", "auth", "navbar"]);
+
   const { id, slug } = useParams();
   const key = id || slug;
   return (
@@ -80,13 +90,17 @@ export default function ArtifactDetail({
   );
 }
 function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
+  const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
+
   const pageRef = useRef(null);
   const location = useLocation();
-  const [item, setItem] = useState(null),
-    [related, setRelated] = useState([]),
+  const [rawItem, setItem] = useState(null),
+    [rawRelated, setRelated] = useState([]),
     [index, setIndex] = useState(0),
-    [error, setError] = useState(""),
+    [error, setError] = useApiErrorState(""),
     [loading, setLoading] = useState(true);
+  const item = useLocalizedHeritage(rawItem);
+  const related = useLocalizedHeritage(rawRelated);
   const load = async () => {
     setLoading(true);
     setError("");
@@ -111,7 +125,7 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
       }
     } catch (e) {
       setItem(null);
-      setError(errorText(e));
+      setError(apiErrorInfo(e, "", ""));
     } finally {
       setLoading(false);
     }
@@ -136,14 +150,14 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
   const textSection = (title, value) =>
     value ? (
       <MotionAccordion className="form-card ar-panel" title={title}>
-        <p className="ar-text">{value}</p>
+        <RichTextContent className="ar-text" value={value}/>
       </MotionAccordion>
     ) : null;
   const refLink = (s) => /^https?:\/\/[^\s]+$/i.test(s);
   return (
     <main ref={pageRef} className="container page-wrap ar-page ar-detail-page">
       <Link className="ar-row ar-link" to={artifactPath}>
-        <ArrowLeft size={17} /> Quay lại phòng trưng bày
+        <ArrowLeft size={17} />{" "}{tUI("public:artifactDetail.backToTheGallery")}
       </Link>
       <ErrorNotice message={error} onRetry={load} />
       {item && (
@@ -151,7 +165,7 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
           <ScrollProgress targetRef={pageRef} />
           <div className="ar-heading ar-detail-heading">
             <div>
-              <p className="ar-link">{item.craftName || "Hiện vật thủ công"}</p>
+              <p className="ar-link">{item.craftName || tUI("public:artifactDetail.handcraftedArtifact")}</p>
               <h1>{item.name}</h1>
               <p className="ar-muted">
                 {[item.artisanName, item.period, item.villageId?.name]
@@ -166,11 +180,11 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
                 <div className="ar-image ar-hero-image">
                   <CrossfadeImage
                     src={artifactImageUrl(item.images?.[index])}
-                    alt={`${item.name} – ảnh ${index + 1}`}
+                    alt={tUI("public:artifactDetail.v1ImageV2", { v1: item.name, v2: index + 1 })}
                     fallback={
                       <span className="ar-no-image">
                         <ImageOff size={26} aria-hidden="true" />
-                        Chưa có ảnh
+                        {tUI("public:artifactDetail.noImageAvailable")}
                       </span>
                     }
                   />
@@ -182,26 +196,26 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
                         key={i}
                         type="button"
                         className="ar-thumb-btn"
-                        aria-label={`Xem ảnh ${i + 1}`}
+                        aria-label={uiI18n.t("public:artifactDetail.viewImageV1", { v1: i + 1 })}
                         aria-pressed={i === index}
                         onClick={() => setIndex(i)}
                       >
                         <ArtifactImage
                           image={image}
-                          alt={`${item.name} – ảnh ${i + 1}`}
+                          alt={uiI18n.t("public:artifactDetail.v1ImageV2", { v1: item.name, v2: i + 1 })}
                         />
                       </button>
                     ))}
                   </div>
                 )}
               </section>
-              {textSection("Giới thiệu hiện vật", item.description)}
-              {textSection("Ý nghĩa văn hóa", item.culturalMeaning)}
-              {textSection("Kỹ thuật chế tác", item.technique)}
+              {textSection(tUI("public:artifactDetail.aboutTheArtifact"), item.description)}
+              {textSection(tUI("public:artifactDetail.culturalSignificance"), item.culturalMeaning)}
+              {textSection(tUI("public:artifactDetail.craftingTechniques"), item.technique)}
               {item.sourceReferences?.length > 0 && (
                 <MotionAccordion
                   className="form-card ar-panel"
-                  title="Nguồn tư liệu tham khảo"
+                  title={tUI("public:artifactDetail.references")}
                 >
                   <ul>
                     {item.sourceReferences.map((s, i) => (
@@ -226,26 +240,26 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
             </div>
             <aside>
               <section className="form-card ar-panel">
-                <h2>Hồ sơ hiện vật</h2>
+                <h2>{tUI("public:artifactDetail.artifactProfile")}</h2>
                 <dl className="ar-facts">
                   {[
-                    ["Nghệ nhân", item.artisanName],
-                    ["Niên đại / thời kỳ", item.period],
-                    ["Kích thước", item.dimensions],
+                    [tUI("common:roles.ARTISAN"), item.artisanName],
+                    [tUI("public:artifactDetail.datePeriod"), item.period],
+                    [tUI("public:artifactDetail.dimensions"), item.dimensions],
                   ].map(([label, value]) => (
                     <div key={label}>
                       <dt>{label}</dt>
-                      <dd>{value || "Chưa có thông tin"}</dd>
+                      <dd>{value || uiI18n.t("public:artifactDetail.noInformationAvailable")}</dd>
                     </div>
                   ))}
                 </dl>
               </section>
               <section className="form-card ar-panel">
-                <h2>Nguyên liệu</h2>
+                <h2>{tUI("public:artifactDetail.materials")}</h2>
                 {item.materials?.length ? (
                   <>
                     <p className="ar-muted">
-                      Chọn nguyên liệu để xem các hiện vật cùng sử dụng.
+                      {tUI("public:artifactDetail.selectAMaterialToSeeArtifactsMadeWithIt")}
                     </p>
                     <div className="ar-row">
                       {[...new Set(item.materials)].map((value) => (
@@ -261,12 +275,12 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
                     </div>
                   </>
                 ) : (
-                  <p className="ar-muted">Chưa có thông tin.</p>
+                  <p className="ar-muted">{tUI("public:artifactDetail.noInformationAvailable_37d47")}</p>
                 )}
               </section>
               {item.craftId?._id && (
                 <section className="form-card ar-panel">
-                  <h3>Nghề thủ công liên quan</h3>
+                  <h3>{tUI("public:artifactDetail.relatedCraft")}</h3>
                   <p>{item.craftId.name}</p>
                   <Link
                     className="ar-row ar-link"
@@ -274,19 +288,19 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
                       item.craftId.slug || item.craftId._id,
                     )}`}
                   >
-                    Khám phá nghề <ArrowRight size={15} />
+                    {tUI("public:artifactDetail.exploreTheCraft")}{" "}<ArrowRight size={15} />
                   </Link>
                 </section>
               )}
               {item.villageId?.slug && (
                 <section className="form-card ar-panel">
-                  <h3>Làng nghề liên quan</h3>
+                  <h3>{tUI("public:artifactDetail.relatedCraftVillage")}</h3>
                   <p>{item.villageId.name}</p>
                   <Link
                     className="ar-row ar-link"
                     to={`${villagePath}/${item.villageId.slug}`}
                   >
-                    Khám phá làng nghề <ArrowRight size={15} />
+                    {tUI("public:artifactDetail.exploreTheVillage")}{" "}<ArrowRight size={15} />
                   </Link>
                 </section>
               )}
@@ -294,7 +308,7 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
           </div>
           {related.length > 0 && (
             <section className="ar-related-section">
-              <h2 className="ar-related-heading">Hiện vật cùng nghề</h2>
+              <h2 className="ar-related-heading">{tUI("public:artifactDetail.artifactsFromTheSameCraft")}</h2>
               <div className="cards-grid ar-gallery">
                 {related.map((x) => (
                   <Link
@@ -309,7 +323,7 @@ function ArtifactProfile({ id, artifactPath, craftPath, villagePath }) {
                     />
                     <div className="card-body ar-card-body">
                       <h3>{x.name}</h3>
-                      <span className="ar-link">Tìm hiểu thêm →</span>
+                      <span className="ar-link">{uiI18n.t("public:artifactDetail.learnMore")}</span>
                     </div>
                   </Link>
                 ))}

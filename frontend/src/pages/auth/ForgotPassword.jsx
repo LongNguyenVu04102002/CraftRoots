@@ -1,26 +1,32 @@
+import StableText from "../../components/StableText";
+import { apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Mail, Send, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
 import { forgotPassword } from "../../services/authService";
 import { useAuth } from "../../contexts/AuthContext";
 
-const validateForm = (values) => {
+const validateForm = (values, t) => {
   const errors = {};
   const email = values.email.trim();
-  if (!email) errors.email = "Vui lòng nhập email";
+  if (!email) errors.email = t("validation.emailRequired");
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = "Email không hợp lệ";
+    errors.email = t("validation.emailInvalid");
   }
   return errors;
 };
 
 const ForgotPassword = () => {
+  const { t: tUI } = useTranslation(["auth", "common", "navbar"]);
+
   const { showAuthSuccess } = useAuth();
   const [form, setForm] = useState({ email: "" });
   const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
-  const [submitError, setSubmitError] = useState("");
+  const [submitError, setSubmitError] = useApiErrorState("");
 
   // Cập nhật input; lỗi API cũ không còn phù hợp sau khi sửa dữ liệu.
   const handleChange = (e) => {
@@ -30,7 +36,7 @@ const ForgotPassword = () => {
     setSuccessMessage("");
   };
 
-  const errors = hasAttemptedSubmit ? validateForm(form) : {};
+  const errors = hasAttemptedSubmit ? validateForm(form, tUI) : {};
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -38,21 +44,20 @@ const ForgotPassword = () => {
     setHasAttemptedSubmit(true);
     setSubmitError("");
     setSuccessMessage("");
-    if (Object.keys(validateForm(form)).length > 0) return;
+    if (Object.keys(validateForm(form, tUI)).length > 0) return;
 
     try {
       setLoading(true);
-      const result = await forgotPassword(form.email.trim().toLowerCase());
+      await forgotPassword(form.email.trim().toLowerCase());
       // Không khẳng định email đã được gửi; Backend dùng thông báo chung.
       setSuccessMessage(
-        result.message ||
-          "Nếu email đủ điều kiện, bạn sẽ nhận được đường dẫn đặt lại mật khẩu.",
+        "auth:forgotPassword.ifYourEmailIsEligibleYouWillReceiveAPassword",
       );
-      showAuthSuccess("Đã tiếp nhận yêu cầu");
+      showAuthSuccess(uiI18n.t("auth:forgotPassword.requestReceived"));
       setHasAttemptedSubmit(false);
     } catch (error) {
       setSubmitError(
-        error.message || "Không thể gửi yêu cầu. Vui lòng thử lại.",
+        apiErrorInfo(error, "", "auth:forgotPassword.unableToSendTheRequestPleaseTryAgain"),
       );
     } finally {
       setLoading(false);
@@ -62,9 +67,9 @@ const ForgotPassword = () => {
   return (
     <section aria-labelledby="auth-page-title">
       <header className="auth-heading">
-        <p className="auth-eyebrow">Tài khoản CraftRoots</p>
-        <h1 id="auth-page-title">Quên mật khẩu?</h1>
-        <p>Nhập email đã đăng ký để nhận đường dẫn đặt lại mật khẩu.</p>
+        <p className="auth-eyebrow"><StableText t={tUI} id="auth:login.eyebrow" /></p>
+        <h1 id="auth-page-title"><StableText t={tUI} id="auth:login.forgotPassword" /></h1>
+        <p><StableText t={tUI} id="auth:forgotPassword.enterYourRegisteredEmailToRequestAPasswordResetLink" /></p>
       </header>
       <form
         className="auth-form"
@@ -74,7 +79,7 @@ const ForgotPassword = () => {
       >
         <div className="auth-field">
           <label htmlFor="forgot-email">
-            Địa chỉ email <b>*</b>
+            {tUI("auth:forgotPassword.emailAddress")}{" "}<b>*</b>
           </label>
           <div className={`auth-input ${errors.email ? "invalid" : ""}`}>
             <Mail size={18} aria-hidden="true" />
@@ -83,7 +88,7 @@ const ForgotPassword = () => {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="Nhập email đã đăng ký"
+              placeholder={tUI("auth:forgotPassword.enterYourRegisteredEmail")}
               value={form.email}
               onChange={handleChange}
               disabled={loading}
@@ -106,9 +111,9 @@ const ForgotPassword = () => {
           <div className="auth-success" role="status">
             <CheckCircle2 size={20} aria-hidden="true" />
             <div>
-              <strong>Yêu cầu đã được tiếp nhận</strong>
-              <p>{successMessage}</p>
-              <p>Vui lòng kiểm tra hộp thư đến và thư rác.</p>
+              <strong>{tUI("auth:forgotPassword.yourRequestHasBeenReceived")}</strong>
+              <p>{tUI(successMessage)}</p>
+              <p>{tUI("auth:forgotPassword.pleaseCheckYourInboxAndSpamFolder")}</p>
             </div>
           </div>
         )}
@@ -120,12 +125,12 @@ const ForgotPassword = () => {
         )}
         <button type="submit" className="auth-submit" disabled={loading}>
           <Send size={18} aria-hidden="true" />
-          {loading ? "Đang gửi yêu cầu..." : "Gửi yêu cầu đặt lại mật khẩu"}
+          <StableText t={tUI} id={loading ? "auth:forgotPassword.sendingRequest" : "auth:forgotPassword.requestAPasswordReset"} />
         </button>
       </form>
       <footer className="auth-footer">
         <Link className="auth-link" to="/login">
-          <ArrowLeft size={17} aria-hidden="true" /> Quay lại đăng nhập
+          <ArrowLeft size={17} aria-hidden="true" />{" "}<StableText t={tUI} id="auth:forgotPassword.backToLogin" />
         </Link>
       </footer>
     </section>

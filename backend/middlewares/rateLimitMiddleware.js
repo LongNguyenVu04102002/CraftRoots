@@ -12,6 +12,7 @@ const registerLimiter = rateLimit({
   //Thông báo khi vượt giới hạn
   message: {
     success: false,
+    code: "REGISTER_RATE_LIMIT",
     message: "Đăng ký quá nhiều lần, vui lòng thử lại sau ít phút",
   },
 });
@@ -28,6 +29,7 @@ const loginLimiter = rateLimit({
 
   message: {
     success: false,
+    code: "LOGIN_RATE_LIMIT",
     message: "Đăng nhập thất bại quá nhiều lần. Vui lòng thử lại sau.",
   },
 });
@@ -41,6 +43,7 @@ const forgotPasswordLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
+    code: "RATE_LIMIT",
     message: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
   },
 });
@@ -55,6 +58,7 @@ const resetPasswordLimiter = rateLimit({
 
   message: {
     success: false,
+    code: "RATE_LIMIT",
     message: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
   },
 });
@@ -68,6 +72,7 @@ const contactLimiter = rateLimit({
 
   message: {
     success: false,
+    code: "CONTACT_RATE_LIMIT",
     message: "Bạn đã gửi quá nhiều liên hệ. Vui lòng thử lại sau.",
   },
 });
@@ -82,6 +87,7 @@ const avatarUploadLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
+    code: "AVATAR_RATE_LIMIT",
     message: "Bạn đã đổi ảnh đại diện quá nhiều lần. Vui lòng thử lại sau.",
   },
 });
@@ -94,6 +100,7 @@ const adminImageUploadLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
+    code: "UPLOAD_RATE_LIMIT",
     message: "Bạn đã tải quá nhiều ảnh. Vui lòng thử lại sau.",
   },
 });

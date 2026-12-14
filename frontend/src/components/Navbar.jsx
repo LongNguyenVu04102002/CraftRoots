@@ -1,3 +1,4 @@
+import { translateApiError } from "../i18n/apiErrors";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { Dropdown, message as antdMessage } from "antd";
@@ -14,11 +15,12 @@ import {
 } from "lucide-react";
 import { useFavorites } from "../contexts/FavoriteContext";
 import BrandLogo from "./BrandLogo";
+import { SMOOTH_SCROLL_STATE } from "./motion/NavigationScroll";
 import { useAuth } from "../contexts/AuthContext";
 import { getPortalNavigation } from "../utils/portalNavigation";
 
 import ResponsiveDrawer, {
-  useMobileNavigation,
+  usePublicMobileNavigation,
 } from "./responsive/ResponsiveDrawer";
 
 import { useTranslation } from "react-i18next";
@@ -27,7 +29,7 @@ export default function Navbar() {
   const [message, messageHolder] = antdMessage.useMessage();
   const navigate = useNavigate();
   const location = useLocation();
-  const mobile = useMobileNavigation();
+  const mobile = usePublicMobileNavigation();
   const [menuOpen, setMenuOpen] = useState(false);
   const { favorites, allowed } = useFavorites();
   const { t } = useTranslation(["navbar", "common"]);
@@ -60,7 +62,7 @@ export default function Navbar() {
 
       navigate("/login", { replace: true });
     } catch (error) {
-      message.error(error.message || t("logoutFailed"));
+      message.error(translateApiError(error, "", "navbar:logoutFailed"));
     }
   };
 
@@ -113,7 +115,7 @@ export default function Navbar() {
       return;
     }
     const item = accountLinks.find((link) => link.key === key);
-    if (item) navigate(item.to);
+    if (item) navigate(item.to, { state: SMOOTH_SCROLL_STATE });
   };
 
   return (
@@ -130,23 +132,23 @@ export default function Navbar() {
         <Menu size={24} />
       </button>
       {/* LOGO */}
-      <Link to={basePath} className="brand" aria-label={t("common:brandHome")}>
+      <Link state={SMOOTH_SCROLL_STATE} to={basePath} className="brand" aria-label={t("common:brandHome")}>
         <BrandLogo />
       </Link>
 
       {/* CÁC LIÊN KẾT */}
       <div className="nav-links">
-        <NavLink to={basePath} end>
+        <NavLink state={SMOOTH_SCROLL_STATE} to={basePath} end>
           {t("home")}
         </NavLink>
 
-        <NavLink to="/crafts">{t("crafts")}</NavLink>
+        <NavLink state={SMOOTH_SCROLL_STATE} to="/crafts">{t("crafts")}</NavLink>
 
-        <NavLink to={villagePath}>{t("villages")}</NavLink>
+        <NavLink state={SMOOTH_SCROLL_STATE} to={villagePath}>{t("villages")}</NavLink>
 
-        <NavLink to="/artifacts">{t("artifacts")}</NavLink>
+        <NavLink state={SMOOTH_SCROLL_STATE} to="/artifacts">{t("artifacts")}</NavLink>
 
-        <NavLink to="/contact">{t("contact")}</NavLink>
+        <NavLink state={SMOOTH_SCROLL_STATE} to="/contact">{t("contact")}</NavLink>
       </div>
 
       {/* TÀI KHOẢN */}
@@ -154,7 +156,7 @@ export default function Navbar() {
         {!mobile && <LanguageSwitcher />}
         {!mobile && <ThemeToggle />}
         {allowed && (
-          <Link
+          <Link state={SMOOTH_SCROLL_STATE}
             to="/favorites"
             className="btn-outline favorite-nav"
             aria-label={t("favoriteCount", { count: favorites.length })}
@@ -165,12 +167,14 @@ export default function Navbar() {
             </span>
 
             {favorites.length > 0 && (
-              <span className="favorite-nav-count">{favorites.length}</span>
+              <span className="favorite-nav-count" aria-hidden="true">
+                {favorites.length > 99 ? "99+" : favorites.length}
+              </span>
             )}
           </Link>
         )}
         {role === "ADMIN" && (
-          <Link to="/admin" className="btn-badge-admin">
+          <Link state={SMOOTH_SCROLL_STATE} to="/admin" className="btn-badge-admin">
             <ShieldCheck size={15} />
             {t("adminPortal")}
           </Link>
@@ -198,22 +202,18 @@ export default function Navbar() {
                 }}
               >
                 {avatarSrc ? (
-                  <img
-                    src={avatarSrc}
-                    alt={t("common:avatar")}
-                    className="navbar-avatar"
-                  />
+                  <img src={avatarSrc} alt={t("common:avatar")} className="navbar-avatar" />
                 ) : (
                   <User size={18} />
                 )}
 
-                <span className="navbar-user-name">{displayName}</span>
+                <span className="navbar-user-name" title={displayName}>{displayName}</span>
 
                 <ChevronDown size={14} />
               </button>
             </Dropdown>
           ) : (
-            <Link to="/login" className="btn-outline nav-login-link">
+            <Link state={SMOOTH_SCROLL_STATE} to="/login" className="btn-outline nav-login-link">
               {t("common:login")}
             </Link>
           ))}
@@ -222,6 +222,7 @@ export default function Navbar() {
         <ResponsiveDrawer
           id="cr-public-drawer"
           title="CraftRoots"
+          titleTo={basePath}
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
         >
@@ -235,7 +236,7 @@ export default function Navbar() {
               ["/artifacts", t("artifacts")],
               ["/contact", t("contact")],
             ].map(([to, label], index) => (
-              <NavLink
+              <NavLink state={SMOOTH_SCROLL_STATE}
                 key={to}
                 to={to}
                 end={index === 0}
@@ -245,7 +246,7 @@ export default function Navbar() {
               </NavLink>
             ))}
             {allowed && !user && (
-              <NavLink to="/favorites" onClick={() => setMenuOpen(false)}>
+              <NavLink state={SMOOTH_SCROLL_STATE} to="/favorites" onClick={() => setMenuOpen(false)}>
                 <Heart size={17} /> {t("common:favorites")}
               </NavLink>
             )}
@@ -257,7 +258,7 @@ export default function Navbar() {
                     <small>{roleName}</small>
                   </div>
                   {accountLinks.map(({ key, to }) => (
-                    <NavLink
+                    <NavLink state={SMOOTH_SCROLL_STATE}
                       key={key}
                       to={to}
                       onClick={() => setMenuOpen(false)}
@@ -276,7 +277,7 @@ export default function Navbar() {
                   </button>
                 </>
               ) : (
-                <NavLink to="/login" onClick={() => setMenuOpen(false)}>
+                <NavLink state={SMOOTH_SCROLL_STATE} to="/login" onClick={() => setMenuOpen(false)}>
                   {t("common:login")}
                 </NavLink>
               ))}

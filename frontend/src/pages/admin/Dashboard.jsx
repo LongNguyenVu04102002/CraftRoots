@@ -1,3 +1,6 @@
+import { apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
@@ -10,11 +13,13 @@ import {
 import "./Dashboard.css";
 
 export default function Dashboard() {
+  useTranslation(["admin", "common", "auth", "navbar"]);
+
   const { user } = useAuth();
   const { showToast } = useToast();
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -27,10 +32,10 @@ export default function Dashboard() {
         const data = await getDashboardOverview({ signal: controller.signal });
         if (!active) return;
         setOverview(data);
-        if (refreshKey > 0) showToast({ type: "success", title: "Đã cập nhật tổng quan" });
+        if (refreshKey > 0) showToast({ type: "success", title: uiI18n.t("admin:dashboard.overviewUpdated") });
       } catch (err) {
         if (!active || controller.signal.aborted) return;
-        setError(err.message || "Vui lòng thử lại.");
+        setError(apiErrorInfo(err, "", "admin:dashboard.pleaseTryAgain"));
       } finally {
         if (active) setLoading(false);
       }

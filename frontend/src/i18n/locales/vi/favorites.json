@@ -1,0 +1,17 @@
+{
+  "favorites": {
+    "all": "Tất cả",
+    "unableToLoadFavorites": "Không thể tải nội dung yêu thích",
+    "checkingAccount": "Đang kiểm tra tài khoản...",
+    "saveTheHeritageYouCareAbout": "Lưu giữ những giá trị di sản bạn quan tâm.",
+    "yourListIsSavedInThisBrowser": "Danh sách được lưu trên trình duyệt này.",
+    "toSyncAcrossDevices": "để đồng bộ trên nhiều thiết bị.",
+    "loadingFavorites": "Đang tải danh sách yêu thích...",
+    "noFavoritesYet": "Chưa có nội dung yêu thích",
+    "discoverAndSaveTheContentThatInterestsYou": "Khám phá và lưu lại nội dung bạn quan tâm.",
+    "exploreNow": "Khám phá ngay",
+    "contentIsNoLongerPublic": "Nội dung không còn công khai",
+    "viewDetails": "Xem chi tiết →"
+  },
+  "guestNotice": "Danh sách được lưu trên trình duyệt này. <login>Đăng nhập</login> để đồng bộ trên nhiều thiết bị."
+}

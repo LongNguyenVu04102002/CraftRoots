@@ -1,3 +1,8 @@
+import TranslationFields from "../../components/heritage/TranslationFields";
+import { translationFormData, prepareTranslationForm, heritageSearchText } from "../../i18n/heritageData";
+import { translateApiError, apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import RichTextEditor from "../../components/richtext/RichTextEditor";
 import { richTextError } from "../../components/richtext/richText";
 import useModalExit from "../../components/motion/useModalExit";
@@ -32,8 +37,8 @@ import "./ManageArtifacts.css";
 const idOf = (value) => String(value?._id ?? value ?? "");
 const errorText = (
   error,
-  fallback = "Không thể tải dữ liệu. Vui lòng thử lại.",
-) => error?.response?.data?.message || error?.message || fallback;
+  fallback = uiI18n.t("admin:manageArtifacts.unableToLoadDataPleaseTryAgain"),
+) => translateApiError(error, fallback, "");
 const fold = (value) =>
   String(value ?? "")
     .normalize("NFD")
@@ -51,6 +56,8 @@ const splitLines = (value) => [
   ),
 ];
 function ArtifactImage({ image, alt, className = "" }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const [url, setUrl] = useState("");
   const [broken, setBroken] = useState(false);
   useEffect(() => {
@@ -68,32 +75,36 @@ function ArtifactImage({ image, alt, className = "" }) {
       {url && !broken ? (
         <img
           src={url}
-          alt={alt || "Hiện vật thủ công"}
+          alt={alt || tUI("admin:manageArtifacts.handcraftedArtifact")}
           onError={() => setBroken(true)}
           loading="lazy"
         />
       ) : (
         <span className="ar-no-image">
           <ImageOff size={26} aria-hidden="true" />
-          Chưa có ảnh
+          {tUI("admin:manageArtifacts.noImageAvailable")}
         </span>
       )}
     </div>
   );
 }
 function ErrorNotice({ message, onRetry }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   return message ? (
     <div className="ar-error" role="alert">
       {message}
       {onRetry && (
         <button className="btn-outline" type="button" onClick={onRetry}>
-          Thử lại
+          {tUI("common:retry")}
         </button>
       )}
     </div>
   ) : null;
 }
 function Pagination({ page, pageSize, total, onPage, onSize }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.max(1, Math.min(page, pages));
   const start = Math.max(1, Math.min(current - 2, pages - 4));
@@ -105,12 +116,12 @@ function Pagination({ page, pageSize, total, onPage, onSize }) {
     <div className="ar-pagination admin-pagination admin-heritage-pagination">
       <span aria-live="polite">
         {total
-          ? `Hiển thị ${(current - 1) * pageSize + 1}–${Math.min(current * pageSize, total)} / ${total}`
-          : "Hiển thị 0 hiện vật"}
+          ? tUI("admin:manageArtifacts.showingV1V2V3", { v1: (current - 1) * pageSize + 1, v2: Math.min(current * pageSize, total), v3: total })
+          : tUI("admin:manageArtifacts.showing0Artifacts")}
       </span>
       {onSize && (
         <label className="ar-page-size">
-          Số hiện vật/trang{" "}
+          {tUI("admin:manageArtifacts.artifactsPerPage")}{" "}
           <select
             value={pageSize}
             onChange={(e) => onSize(Number(e.target.value))}
@@ -124,13 +135,13 @@ function Pagination({ page, pageSize, total, onPage, onSize }) {
       {pages > 1 && (
         <nav
           className="admin-pagination-buttons"
-          aria-label="Phân trang hiện vật"
+          aria-label={tUI("admin:manageArtifacts.artifactPagination")}
         >
           <button
             type="button"
             className="btn-outline"
             disabled={current === 1}
-            aria-label="Trang trước"
+            aria-label={tUI("common:pagination.previousPage")}
             onClick={() => onPage(current - 1)}
           >
             <ChevronLeft size={16} />
@@ -204,10 +215,12 @@ const empty = () => ({
   isPublished: false,
 });
 const requireArray = (data) => {
-  if (!Array.isArray(data)) throw new Error("Dữ liệu danh sách không hợp lệ.");
+  if (!Array.isArray(data)) throw new Error(uiI18n.t("admin:manageArtifacts.invalidListData"));
   return data;
 };
 export default function ManageArtifacts({ mode = "list" }) {
+  useTranslation(["admin", "common", "auth", "navbar"]);
+
   const { id } = useParams();
   return mode === "list" ? (
     <ArtifactAdminList />
@@ -216,6 +229,8 @@ export default function ManageArtifacts({ mode = "list" }) {
   );
 }
 function DeleteDialog({ item, busy, onClose, onConfirm, dialogRef: ref }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
@@ -233,13 +248,12 @@ function DeleteDialog({ item, busy, onClose, onConfirm, dialogRef: ref }) {
         if (!busy) onClose();
       }}
     >
-      <h3 id="ar-delete-title">Xác nhận xóa hiện vật?</h3>
+      <h3 id="ar-delete-title">{tUI("admin:manageArtifacts.confirmArtifactDeletion")}</h3>
       <p>
-        Bạn có chắc chắn muốn xóa <strong>{item.name}</strong>? Hiện vật sẽ
-        không còn hiển thị trên website.
+        {tUI("admin:manageArtifacts.areYouSureYouWantToDelete")}{" "}<strong>{item.name}</strong>{tUI("admin:manageArtifacts.theArtifactWillNoLongerAppearOnTheWebsite")}
       </p>
       <p className="ar-muted">
-        Hệ thống sử dụng xóa mềm, không xóa file ảnh vật lý.
+        {tUI("admin:manageArtifacts.theSystemUsesSoftDeletionAndRetainsPhysicalImageFiles")}
       </p>
       <div className="ar-row ar-delete-actions">
         <button
@@ -248,7 +262,7 @@ function DeleteDialog({ item, busy, onClose, onConfirm, dialogRef: ref }) {
           disabled={busy}
           onClick={onClose}
         >
-          Hủy
+          {tUI("common:cancel")}
         </button>
         <button
           type="button"
@@ -257,7 +271,7 @@ function DeleteDialog({ item, busy, onClose, onConfirm, dialogRef: ref }) {
           onClick={onConfirm}
         >
           <Trash2 size={16} />
-          {busy ? "Đang xóa…" : "Xác nhận xóa"}
+          {busy ? tUI("admin:manageArtifacts.deleting") : tUI("admin:manageArtifacts.confirmDeletion")}
         </button>
       </div>
     </dialog>
@@ -272,6 +286,8 @@ function ArtifactFilterPicker({
   onChange,
   disabled = false,
 }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef(null);
@@ -280,7 +296,7 @@ function ArtifactFilterPicker({
   const isOpen = open && !disabled;
   const selected = options.find((item) => item.value === value);
   const selectedLabel =
-    selected?.label || (value ? "Lựa chọn không khả dụng" : allLabel);
+    selected?.label || (value ? tUI("admin:manageArtifacts.selectionUnavailable") : allLabel);
   const filtered = options.filter((item) =>
     fold(item.label).includes(fold(query)),
   );
@@ -381,8 +397,8 @@ function ArtifactFilterPicker({
               ref={searchRef}
               type="search"
               className="ar-filter-search"
-              aria-label={`Tìm ${label.toLowerCase()}`}
-              placeholder={`Tìm ${label.toLowerCase()}...`}
+              aria-label={tUI("admin:manageArtifacts.findV1", { v1: label.toLowerCase() })}
+              placeholder={tUI("admin:manageArtifacts.searchV1", { v1: label.toLowerCase() })}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -396,13 +412,13 @@ function ArtifactFilterPicker({
           <div
             className="ar-filter-options"
             role="group"
-            aria-label={`Danh sách ${label.toLowerCase()}`}
+            aria-label={tUI("admin:manageArtifacts.v1List", { v1: label.toLowerCase() })}
           >
             {filtered.length ? (
               filtered.map(renderOption)
             ) : (
               <p className="ar-filter-empty" role="status">
-                Không tìm thấy {label.toLowerCase()}.
+                {tUI("admin:manageArtifacts.notFound")}{" "}{label.toLowerCase()}.
               </p>
             )}
           </div>
@@ -413,11 +429,13 @@ function ArtifactFilterPicker({
 }
 
 function ArtifactAdminList() {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useApiErrorState("");
   const [search, setSearch] = useState("");
   const [craft, setCraft] = useState("");
   const [village, setVillage] = useState("");
@@ -436,7 +454,7 @@ function ArtifactAdminList() {
     try {
       setItems(requireArray(await artifactService.getAll()));
     } catch (e) {
-      setError(errorText(e));
+      setError(apiErrorInfo(e, "", ""));
     } finally {
       setLoading(false);
     }
@@ -461,7 +479,7 @@ function ArtifactAdminList() {
   const filtered = items.filter(
     (x) =>
       fold(
-        [x.name, x.artisanName, x.craftName, x.villageId?.name]
+        [heritageSearchText(x), x.artisanName, x.craftName, x.villageId?.name, heritageSearchText(x.craftId), heritageSearchText(x.villageId)]
           .filter(Boolean)
           .join(" "),
       ).includes(fold(search)) &&
@@ -508,9 +526,9 @@ function ArtifactAdminList() {
     <div className="admin-page admin-heritage-page ar-page ar-admin-page">
       <div className="ar-heading admin-page-heading">
         <div>
-          <h1>Quản lý hiện vật</h1>
+          <h1>{tUI("admin:manageArtifacts.manageArtifacts")}</h1>
           <p className="ar-muted">
-            Quản lý hồ sơ, hình ảnh và tác phẩm thủ công.
+            {tUI("admin:manageArtifacts.manageArtifactProfilesImagesAndHandcraftedWorks")}
           </p>
         </div>
         <button
@@ -519,13 +537,13 @@ function ArtifactAdminList() {
           disabled={busy}
           onClick={() => navigate(`${LIST}/create`)}
         >
-          <Plus size={17} /> Thêm hiện vật
+          <Plus size={17} />{" "}{tUI("admin:manageArtifacts.addArtifact")}
         </button>
       </div>
       <ErrorNotice message={error} onRetry={load} />
       <div className="admin-stat-grid">
         <AdminStatCard
-          label="Tổng hiện vật"
+          label={tUI("admin:manageArtifacts.totalArtifacts")}
           value={loading ? "…" : error && !items.length ? "—" : items.length}
           icon={Package}
           selected={status === ""}
@@ -535,7 +553,7 @@ function ArtifactAdminList() {
           }}
         />
         <AdminStatCard
-          label="Đã bật công khai"
+          label={tUI("admin:manageArtifacts.published")}
           value={
             loading
               ? "…"
@@ -552,7 +570,7 @@ function ArtifactAdminList() {
           }}
         />
         <AdminStatCard
-          label="Chưa công khai"
+          label={tUI("admin:manageArtifacts.unpublished")}
           value={
             loading
               ? "…"
@@ -575,47 +593,47 @@ function ArtifactAdminList() {
           <input
             value={search}
             onChange={change(setSearch)}
-            placeholder="Tìm tên hiện vật, nghề, nghệ nhân…"
-            aria-label="Tìm hiện vật"
+            placeholder={tUI("admin:manageArtifacts.searchArtifactsCraftsOrArtisans")}
+            aria-label={tUI("admin:manageArtifacts.findArtifacts")}
           />
         </label>
         <div className="ar-grid">
           <div className="ar-field">
-            <label htmlFor="ar-admin-filter-craft">Nghề thủ công</label>
+            <label htmlFor="ar-admin-filter-craft">{tUI("navbar:crafts")}</label>
             <ArtifactFilterPicker
               id="ar-admin-filter-craft"
-              label="Nghề thủ công"
+              label={tUI("navbar:crafts")}
               value={craft}
               options={crafts.map((x) => ({ value: idOf(x), label: x.name }))}
-              allLabel="Tất cả nghề"
+              allLabel={tUI("admin:manageArtifacts.allCrafts")}
               onChange={change(setCraft)}
               disabled={loading || busy}
             />
           </div>
           <div className="ar-field">
-            <label htmlFor="ar-admin-filter-village">Làng nghề</label>
+            <label htmlFor="ar-admin-filter-village">{tUI("navbar:villages")}</label>
             <ArtifactFilterPicker
               id="ar-admin-filter-village"
-              label="Làng nghề"
+              label={tUI("navbar:villages")}
               value={village}
               options={villages.map((x) => ({ value: idOf(x), label: x.name }))}
-              allLabel="Tất cả làng nghề"
+              allLabel={tUI("admin:manageArtifacts.allCraftVillages")}
               onChange={change(setVillage)}
               disabled={loading || busy}
             />
           </div>
           <label className="ar-field">
-            Trạng thái
+            {tUI("admin:manageArtifacts.status")}
             <select value={status} onChange={change(setStatus)}>
-              <option value="">Tất cả trạng thái</option>
-              <option value="published">Đang công khai</option>
-              <option value="hidden">Chưa công khai</option>
+              <option value="">{tUI("admin:manageArtifacts.allStatuses")}</option>
+              <option value="published">{tUI("admin:manageArtifacts.published_f9887")}</option>
+              <option value="hidden">{tUI("admin:manageArtifacts.unpublished")}</option>
             </select>
           </label>
         </div>
         <div className="ar-row ar-filter-actions">
           <button type="button" className="btn-outline" onClick={reset}>
-            <RotateCcw size={15} /> Đặt lại bộ lọc
+            <RotateCcw size={15} />{" "}{tUI("admin:manageArtifacts.resetFilters")}
           </button>
           <button
             type="button"
@@ -623,10 +641,10 @@ function ArtifactAdminList() {
             onClick={load}
             disabled={loading || busy}
           >
-            Tải lại
+            {tUI("admin:manageArtifacts.reload")}
           </button>
           <span className="ar-muted">
-            Tìm thấy {filtered.length}/{items.length} hiện vật
+            {tUI("admin:manageArtifacts.found")}{" "}{filtered.length}/{items.length}{" "}{tUI("common:items.artifact")}
           </span>
         </div>
       </div>
@@ -639,12 +657,12 @@ function ArtifactAdminList() {
           <thead role="rowgroup">
             <tr role="row">
               {[
-                "Hình ảnh",
-                "Tên hiện vật",
-                "Nghề thủ công",
-                "Làng nghề",
-                "Trạng thái",
-                "Thao tác",
+                tUI("admin:manageArtifacts.images"),
+                tUI("admin:manageArtifacts.artifactName"),
+                tUI("navbar:crafts"),
+                tUI("navbar:villages"),
+                tUI("admin:manageArtifacts.status"),
+                tUI("admin:manageArtifacts.actions"),
               ].map((x) => (
                 <th role="columnheader" scope="col" key={x}>
                   {x}
@@ -657,38 +675,38 @@ function ArtifactAdminList() {
               .slice((current - 1) * pageSize, current * pageSize)
               .map((x) => (
                 <tr role="row" key={x._id}>
-                  <td role="cell" data-label="Hình ảnh">
+                  <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.images")}>
                     <ArtifactImage
                       image={x.images?.[0]}
                       alt={x.name}
                       className="ar-table-image"
                     />
-                    <small>{x.images?.length || 0} ảnh</small>
+                    <small>{x.images?.length || 0}{" "}{uiI18n.t("admin:manageArtifacts.images_df5b4")}</small>
                   </td>
-                  <td role="cell" data-label="Tên hiện vật">
+                  <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.artifactName")}>
                     <strong>{x.name}</strong>
                     <div className="ar-muted">
-                      {x.artisanName || "Chưa rõ nghệ nhân"}
+                      {x.artisanName || uiI18n.t("admin:manageArtifacts.unknownArtisan")}
                     </div>
                   </td>
-                  <td role="cell" data-label="Nghề thủ công">
-                    {x.craftName || "Nghề không còn tồn tại"}
+                  <td role="cell" data-label={uiI18n.t("navbar:crafts")}>
+                    {x.craftName || uiI18n.t("admin:manageArtifacts.craftNoLongerExists")}
                   </td>
-                  <td role="cell" data-label="Làng nghề">
+                  <td role="cell" data-label={uiI18n.t("navbar:villages")}>
                     {x.villageId?.name || "—"}
                   </td>
-                  <td role="cell" data-label="Trạng thái">
+                  <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.status")}>
                     <span
                       className={`admin-publication-badge ${x.isPublished && x.isVisiblePublicly !== false ? "is-published" : ""}`}
                     >
                       {x.isPublished
                         ? x.isVisiblePublicly === false
-                          ? "Liên kết đã ẩn"
-                          : "Công khai"
-                        : "Đã ẩn"}
+                          ? uiI18n.t("admin:manageArtifacts.linkedItemIsHidden")
+                          : uiI18n.t("admin:manageArtifacts.published_cde25")
+                        : uiI18n.t("admin:manageArtifacts.hidden")}
                     </span>
                   </td>
-                  <td role="cell" data-label="Thao tác" data-mobile-wide="true">
+                  <td role="cell" data-label={uiI18n.t("admin:manageArtifacts.actions")} data-mobile-wide="true">
                     <div className="ar-row">
                       <button
                         type="button"
@@ -696,7 +714,7 @@ function ArtifactAdminList() {
                         disabled={busy}
                         onClick={() => navigate(`${LIST}/${x._id}/update`)}
                       >
-                        <Pencil size={14} /> Sửa
+                        <Pencil size={14} />{" "}{uiI18n.t("admin:manageArtifacts.edit")}
                       </button>
                       <button
                         type="button"
@@ -708,11 +726,11 @@ function ArtifactAdminList() {
                               artifactService.update(x._id, {
                                 isPublished: !x.isPublished,
                               }),
-                            "Đã cập nhật trạng thái.",
+                            uiI18n.t("admin:manageArtifacts.statusUpdated"),
                           )
                         }
                       >
-                        {x.isPublished ? "Ẩn" : "Công khai"}
+                        {x.isPublished ? uiI18n.t("admin:manageArtifacts.hide") : uiI18n.t("admin:manageArtifacts.published_cde25")}
                       </button>
                       <button
                         type="button"
@@ -720,7 +738,7 @@ function ArtifactAdminList() {
                         disabled={busy}
                         onClick={() => setToDelete(x)}
                       >
-                        <Trash2 size={14} /> Xóa
+                        <Trash2 size={14} />{" "}{uiI18n.t("common:delete")}
                       </button>
                     </div>
                   </td>
@@ -729,7 +747,7 @@ function ArtifactAdminList() {
           </tbody>
         </table>
         {!filtered.length && (
-          <p className="ar-empty">Không có hiện vật phù hợp.</p>
+          <p className="ar-empty">{tUI("admin:manageArtifacts.noMatchingArtifacts")}</p>
         )}
       </div>
       <Pagination
@@ -751,7 +769,7 @@ function ArtifactAdminList() {
           onConfirm={() =>
             mutate(
               () => artifactService.remove(toDelete._id),
-              "Đã xóa hiện vật.",
+              uiI18n.t("admin:manageArtifacts.artifactDeleted"),
             )
           }
         />
@@ -760,6 +778,8 @@ function ArtifactAdminList() {
   );
 }
 function ArtifactForm({ id, mode }) {
+  const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
+
   const { showToast } = useToast();
   const navigate = useNavigate();
   const edit = mode === "update";
@@ -767,8 +787,8 @@ function ArtifactForm({ id, mode }) {
   const [crafts, setCrafts] = useState([]);
   const [villages, setVillages] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useApiErrorState("");
+  const [error, setError] = useApiErrorState("");
   const [imageError, setImageError] = useState("");
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState("");
@@ -788,6 +808,7 @@ function ArtifactForm({ id, mode }) {
       if (a)
         setForm({
           ...empty(),
+          ...translationFormData("Artifact", a),
           ...Object.fromEntries(
             [
               "name",
@@ -812,7 +833,7 @@ function ArtifactForm({ id, mode }) {
           isPublished: Boolean(a.isPublished),
         });
     } catch (e) {
-      setLoadError(errorText(e));
+      setLoadError(apiErrorInfo(e, "", ""));
     } finally {
       setLoading(false);
     }
@@ -838,12 +859,12 @@ function ArtifactForm({ id, mode }) {
         file.size > 5 * 1024 * 1024
       ) {
         errors.push(
-          `${file.name}: chỉ nhận JPG, PNG, WEBP, GIF từ 1 byte đến 5 MB.`,
+          uiI18n.t("admin:manageArtifacts.v1OnlyJpgPngWebpOrGifFilesFrom1", { v1: file.name }),
         );
         continue;
       }
       if (form.images.length + accepted.length >= MAX_IMAGES) {
-        errors.push("Tối đa 8 ảnh.");
+        errors.push(uiI18n.t("admin:manageArtifacts.maximum8Images"));
         break;
       }
       accepted.push(file);
@@ -866,7 +887,7 @@ function ArtifactForm({ id, mode }) {
     setError("");
     setImageError("");
     if (!form.name.trim() || !form.craftId) {
-      setError("Vui lòng nhập tên và chọn nghề thủ công.");
+      setError(uiI18n.t("admin:manageArtifacts.enterANameAndSelectACraft"));
       return;
     }
     if (
@@ -874,7 +895,7 @@ function ArtifactForm({ id, mode }) {
       (form.villageId && !villages.some((x) => idOf(x._id) === form.villageId))
     ) {
       setError(
-        "Liên kết nghề hoặc làng nghề không còn khả dụng. Hãy chọn lại.",
+        uiI18n.t("admin:manageArtifacts.theLinkedCraftOrVillageIsNoLongerAvailablePlease"),
       );
       return;
     }
@@ -889,9 +910,11 @@ function ArtifactForm({ id, mode }) {
       sourceReferences.some((x) => x.length > 2048) ||
       form.images.length > MAX_IMAGES
     ) {
-      setError("Nguyên liệu, nguồn tư liệu hoặc số ảnh vượt giới hạn.");
+      setError(uiI18n.t("admin:manageArtifacts.materialsReferencesOrImageCountExceedTheLimit"));
       return;
     }
+    const payload = prepareTranslationForm("Artifact", form, tUI);
+    if (!payload) return;
     savingRef.current = true;
     setSaving(true);
     try {
@@ -900,14 +923,14 @@ function ArtifactForm({ id, mode }) {
       let done = 0;
       for (let i = 0; i < images.length; i++) {
         if (typeof images[i] === "string") continue;
-        setProgress(`Đang tải ảnh ${done + 1}/${pending}…`);
+        setProgress(uiI18n.t("admin:manageArtifacts.uploadingImageV1V2", { v1: done + 1, v2: pending }));
         images[i] = await artifactService.upload(images[i]);
         done++;
         setForm((prev) => ({ ...prev, images: [...images] }));
       }
-      setProgress("Đang lưu hiện vật…");
+      setProgress(uiI18n.t("admin:manageArtifacts.savingArtifact"));
       const data = {
-        ...form,
+        ...payload,
         name: form.name.trim(),
         villageId: form.villageId || null,
         materials,
@@ -918,12 +941,12 @@ function ArtifactForm({ id, mode }) {
       else await artifactService.create(data);
       showToast({
         title: edit
-          ? "Cập nhật hiện vật thành công."
-          : "Thêm hiện vật thành công.",
+          ? uiI18n.t("admin:manageArtifacts.artifactUpdatedSuccessfully")
+          : uiI18n.t("admin:manageArtifacts.artifactAddedSuccessfully"),
       });
       navigate(LIST, { replace: true });
     } catch (e) {
-      setError(errorText(e, "Không lưu được hiện vật."));
+      setError(apiErrorInfo(e, "", "admin:manageArtifacts.unableToSaveArtifact"));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -957,9 +980,9 @@ function ArtifactForm({ id, mode }) {
     <div className="admin-page admin-heritage-page ar-page ar-admin-page">
       <div className="ar-heading admin-page-heading">
         <div>
-          <h1>{edit ? "Cập nhật hiện vật" : "Thêm hiện vật"}</h1>
+          <h1>{edit ? tUI("admin:manageArtifacts.updateArtifact") : tUI("admin:manageArtifacts.addArtifact")}</h1>
           <p className="ar-muted">
-            Nhập thông tin, hình ảnh và giá trị văn hóa của hiện vật.
+            {tUI("admin:manageArtifacts.enterTheArtifactSInformationImagesAndCulturalSignificance")}
           </p>
         </div>
         <button
@@ -968,7 +991,7 @@ function ArtifactForm({ id, mode }) {
           disabled={saving}
           onClick={back}
         >
-          <ArrowLeft size={16} /> Quay lại danh sách
+          <ArrowLeft size={16} />{" "}{tUI("admin:manageArtifacts.backToList")}
         </button>
       </div>
       <ErrorNotice message={loadError} onRetry={load} />
@@ -977,67 +1000,67 @@ function ArtifactForm({ id, mode }) {
         <form onSubmit={save}>
           <fieldset disabled={saving}>
             <section className="form-card ar-panel">
-              <h3>Thông tin cơ bản</h3>
+              <h3>{tUI("admin:manageArtifacts.basicInformation")}</h3>
               <div className="ar-grid ar-form-grid">
-                {input("name", "Tên hiện vật *", true)}
-                {input("slug", "Đường dẫn (tự tạo nếu trống)", false, 200)}
+                {input("name", tUI("admin:manageArtifacts.artifactName_ee08b"), true)}
+                {input("slug", tUI("admin:manageArtifacts.slugGeneratedIfBlank"), false, 200)}
                 <label className="ar-field">
-                  Nghề thủ công *
+                  {tUI("admin:manageArtifacts.craft")}
                   <select
                     required
                     value={form.craftId}
                     onChange={(e) => set("craftId", e.target.value)}
                   >
-                    <option value="">Chọn nghề thủ công</option>
+                    <option value="">{tUI("admin:manageArtifacts.selectCraft")}</option>
                     {form.craftId &&
                       !crafts.some((x) => idOf(x._id) === form.craftId) && (
                         <option value={form.craftId} disabled>
-                          Nghề không còn khả dụng
+                          {tUI("admin:manageArtifacts.craftUnavailable")}
                         </option>
                       )}
                     {crafts.map((x) => (
                       <option key={x._id} value={x._id}>
                         {x.name}
-                        {!x.isPublished ? " (Đã ẩn)" : ""}
+                        {!x.isPublished ? uiI18n.t("admin:manageArtifacts.hidden_b0341") : ""}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="ar-field">
-                  Làng nghề (không bắt buộc)
+                  {tUI("admin:manageArtifacts.craftVillageOptional")}
                   <select
                     value={form.villageId}
                     onChange={(e) => set("villageId", e.target.value)}
                   >
-                    <option value="">Chưa xác định</option>
+                    <option value="">{tUI("admin:dashboardSections.unknown")}</option>
                     {form.villageId &&
                       !villages.some((x) => idOf(x._id) === form.villageId) && (
                         <option value={form.villageId} disabled>
-                          Làng nghề không còn khả dụng
+                          {tUI("admin:manageArtifacts.craftVillageUnavailable")}
                         </option>
                       )}
                     {villages.map((x) => (
                       <option key={x._id} value={x._id}>
                         {x.name}
-                        {!x.isPublished ? " (Đã ẩn)" : ""}
+                        {!x.isPublished ? uiI18n.t("admin:manageArtifacts.hidden_b0341") : ""}
                       </option>
                     ))}
                   </select>
                 </label>
-                {input("artisanName", "Tên nghệ nhân")}
-                {input("period", "Niên đại / thời kỳ")}
-                {input("dimensions", "Kích thước")}
+                {input("artisanName", tUI("admin:manageArtifacts.artisanName"))}
+                {input("period", tUI("admin:manageArtifacts.datePeriod"))}
+                {input("dimensions", tUI("admin:manageArtifacts.dimensions"))}
               </div>
             </section>
             <section className="form-card ar-panel">
-              <h3>Nội dung hồ sơ</h3>
+              <h3>{tUI("admin:manageArtifacts.profileContent")}</h3>
               <div className="ar-grid ar-form-grid">
-                {area("description", "Giới thiệu hiện vật")}
-                {area("culturalMeaning", "Ý nghĩa văn hóa")}
-                {area("technique", "Kỹ thuật chế tác")}
+                <div className="ar-field" style={{gridColumn:"1 / -1"}}><strong>{tUI("admin:manageArtifacts.aboutTheArtifact")}</strong><RichTextEditor label={tUI("admin:manageArtifacts.aboutTheArtifact")} disabled={saving} value={form.description} onChange={html => set("description", html)}/></div>
+                <div className="ar-field" style={{gridColumn:"1 / -1"}}><strong>{tUI("admin:manageArtifacts.culturalSignificance")}</strong><RichTextEditor label={tUI("admin:manageArtifacts.culturalSignificance")} disabled={saving} value={form.culturalMeaning} onChange={html => set("culturalMeaning", html)}/></div>
+                <div className="ar-field" style={{gridColumn:"1 / -1"}}><strong>{tUI("admin:manageArtifacts.craftingTechniques")}</strong><RichTextEditor label={tUI("admin:manageArtifacts.craftingTechniques")} disabled={saving} value={form.technique} onChange={html => set("technique", html)}/></div>
                 {area(
                   "sourceReferences",
-                  "Nguồn tư liệu (mỗi dòng một mục)",
+                  tUI("admin:manageArtifacts.referencesOnePerLine"),
                   4,
                   61500,
                 )}
@@ -1046,27 +1069,26 @@ function ArtifactForm({ id, mode }) {
             {/* NGUYÊN LIỆU HIỆN VẬT */}
             <section className="form-card ar-panel">
               <div className="ar-heading ar-section-heading">
-                <h3>Nguyên liệu</h3>
-                <span className="ar-muted">{form.materials.length}/50 mục</span>
+                <h3>{tUI("admin:manageArtifacts.materials")}</h3>
+                <span className="ar-muted">{form.materials.length}{tUI("common:limits.entries", { max: 50 })}</span>
               </div>
               <p className="ar-muted ar-material-help">
-                Nhập từng nguyên liệu tạo nên hiện vật. Người dùng có thể nhấn
-                vào nguyên liệu để tìm hiện vật cùng sử dụng.
+                {tUI("admin:manageArtifacts.enterEachMaterialUsedToMakeTheArtifactUsersCan")}
               </p>
               <div className="ar-material-list">
                 {form.materials.length === 0 && (
                   <p className="ar-muted ar-material-empty">
-                    Chưa có nguyên liệu. Nhấn nút bên dưới để thêm.
+                    {tUI("admin:manageArtifacts.noMaterialsYetUseTheButtonBelowToAddOne")}
                   </p>
                 )}
                 {form.materials.map((value, index) => (
                   <div key={index} className="ar-material-row">
                     <label className="ar-field ar-material-field">
                       <input
-                        aria-label={`Nguyên liệu ${index + 1}`}
+                        aria-label={uiI18n.t("admin:manageArtifacts.materialV1", { v1: index + 1 })}
                         value={value}
                         maxLength={200}
-                        placeholder="Ví dụ: Đất sét, men gốm..."
+                        placeholder={uiI18n.t("admin:manageArtifacts.eGClayCeramicGlaze")}
                         onChange={(event) => {
                           const next = event.target.value;
                           setForm((prev) => ({
@@ -1081,7 +1103,7 @@ function ArtifactForm({ id, mode }) {
                     <button
                       type="button"
                       className="btn-outline ar-delete"
-                      aria-label={`Xóa nguyên liệu ${index + 1}`}
+                      aria-label={uiI18n.t("admin:manageArtifacts.removeMaterialV1", { v1: index + 1 })}
                       onClick={() =>
                         setForm((prev) => ({
                           ...prev,
@@ -1091,7 +1113,7 @@ function ArtifactForm({ id, mode }) {
                         }))
                       }
                     >
-                      <Trash2 size={15} /> Xóa
+                      <Trash2 size={15} />{" "}{uiI18n.t("common:delete")}
                     </button>
                   </div>
                 ))}
@@ -1108,19 +1130,18 @@ function ArtifactForm({ id, mode }) {
                   )
                 }
               >
-                <Plus size={16} /> Thêm nguyên liệu
+                <Plus size={16} />{" "}{tUI("admin:manageArtifacts.addMaterial")}
               </button>
             </section>
             <section className="form-card ar-panel">
               <div className="ar-heading ar-section-heading">
-                <h3>Hình ảnh hiện vật</h3>
+                <h3>{tUI("admin:manageArtifacts.artifactImages")}</h3>
                 <span className="ar-muted">
-                  {form.images.length}/{MAX_IMAGES} ảnh
+                  {form.images.length}/{MAX_IMAGES}{" "}{tUI("admin:manageArtifacts.images_df5b4")}
                 </span>
               </div>
               <p className="ar-muted">
-                Ảnh đầu tiên là ảnh đại diện. JPG, PNG, WEBP, GIF, tối đa 5
-                MB/ảnh.
+                {tUI("admin:manageArtifacts.theFirstImageIsTheCoverImageJpgPngWebp")}
               </p>
               <input
                 type="file"
@@ -1135,12 +1156,12 @@ function ArtifactForm({ id, mode }) {
                   <div key={i} className="ar-image-tile">
                     <ArtifactImage
                       image={image}
-                      alt={`Ảnh hiện vật ${i + 1}`}
+                      alt={uiI18n.t("admin:manageArtifacts.artifactImageV1", { v1: i + 1 })}
                     />
                     <div className="ar-image-actions">
                       {i === 0 ? (
                         <strong>
-                          <Star size={12} /> Ảnh đại diện
+                          <Star size={12} />{" "}{uiI18n.t("common:avatar")}
                         </strong>
                       ) : (
                         <button
@@ -1156,13 +1177,13 @@ function ArtifactForm({ id, mode }) {
                             }))
                           }
                         >
-                          <Star size={13} /> Đặt đại diện
+                          <Star size={13} />{" "}{uiI18n.t("admin:manageArtifacts.setAsCover")}
                         </button>
                       )}
                       <button
                         type="button"
                         className="btn-outline ar-delete"
-                        aria-label={`Bỏ ảnh ${i + 1}`}
+                        aria-label={uiI18n.t("admin:manageArtifacts.removeImageV1", { v1: i + 1 })}
                         onClick={() =>
                           setForm((p) => ({
                             ...p,
@@ -1182,13 +1203,13 @@ function ArtifactForm({ id, mode }) {
                     onClick={() => inputRef.current?.click()}
                   >
                     <ImagePlus size={28} />
-                    <strong>Thêm hình ảnh</strong>
-                    <small>Chọn ảnh từ máy</small>
+                    <strong>{tUI("admin:manageArtifacts.addImages")}</strong>
+                    <small>{tUI("admin:manageArtifacts.chooseImagesFromDevice")}</small>
                   </button>
                 )}
               </div>
               <ErrorNotice message={imageError} />
-              <p className="ar-muted">Ảnh mới chỉ tải lên khi nhấn lưu.</p>
+              <p className="ar-muted">{tUI("admin:manageArtifacts.newImagesAreUploadedWhenYouSave")}</p>
             </section>
             <section className="form-card ar-panel">
               <label className="ar-row">
@@ -1197,19 +1218,19 @@ function ArtifactForm({ id, mode }) {
                   checked={form.isPublished}
                   onChange={(e) => set("isPublished", e.target.checked)}
                 />{" "}
-                Cho phép công khai hiện vật
+                {tUI("admin:manageArtifacts.publishArtifact")}
               </label>
               <p className="ar-muted">
-                Nghề, nhóm nghề và làng nghề liên quan (nếu có) phải đang hiển
-                thị để công khai.
+                {tUI("admin:manageArtifacts.theLinkedCraftCraftGroupAndVillageIfAnyMust")}
               </p>
             </section>
+      <TranslationFields kind="Artifact" form={form} setForm={setForm} disabled={saving}/>
             <div className="ar-row ar-form-actions">
               <button className="btn-outline" type="button" onClick={back}>
-                Hủy
+                {tUI("common:cancel")}
               </button>
               <button className="btn-primary" type="submit">
-                {saving ? "Đang lưu…" : edit ? "Lưu cập nhật" : "Tạo hiện vật"}
+                {saving ? tUI("admin:manageArtifacts.saving") : edit ? tUI("admin:manageArtifacts.saveUpdates") : tUI("admin:manageArtifacts.createArtifact")}
               </button>
             </div>
           </fieldset>

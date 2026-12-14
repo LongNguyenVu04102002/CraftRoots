@@ -92,7 +92,7 @@ exports.getProvinces = async (req, res, next) => {
       if (!mongoose.Types.ObjectId.isValid(regionId)) {
         return res
           .status(400)
-          .json({ success: false, message: "Invalid regionId" });
+          .json({ success: false, code: "REGION_ID_INVALID_PARAM", message: "Invalid regionId" });
       }
       const region = await Region.findOne({
         _id: regionId,

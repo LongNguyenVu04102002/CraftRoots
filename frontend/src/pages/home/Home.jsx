@@ -1,3 +1,7 @@
+import StableText from "../../components/StableText";
+import { useLocalizedHeritage } from "../../i18n/heritageData";
+import { useTranslation } from "react-i18next";
+import uiI18n from "../../i18n/index.js";
 import FavoriteButton from "../../components/FavoriteButton";
 import { plainRichText } from "../../components/richtext/richText";
 // TRANG CHỦ
@@ -30,9 +34,14 @@ const getCraftImage = (craft) => {
 };
 
 export default function Home({ basePath = '/user' }) {
-  const [crafts, setCrafts] = useState([]);
-  const [villages, setVillages] = useState([]);
-  const [artifacts, setArtifacts] = useState([]);
+  const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
+
+  const [rawCrafts, setCrafts] = useState([]);
+  const crafts = useLocalizedHeritage(rawCrafts);
+  const [rawVillages, setVillages] = useState([]);
+  const villages = useLocalizedHeritage(rawVillages);
+  const [rawArtifacts, setArtifacts] = useState([]);
+  const artifacts = useLocalizedHeritage(rawArtifacts);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentSlide, setCurrentSlide] = useState(0);
   const navigate = useNavigate();
@@ -76,34 +85,33 @@ export default function Home({ basePath = '/user' }) {
         <div className="container hero-grid">
           <div className="hero-left">
             <span className="hero-pill-badge">
-              <Sparkles size={14} /> Di sản Văn hóa & Làng nghề Việt
+              <Sparkles size={14} />{" "}<StableText t={tUI} id="public:home.vietnameseCulturalHeritageCraftVillages" />
             </span>
             <h1 className="hero-main-title">
-              Kết nối cội nguồn <span>thủ công truyền thống</span>
+              <StableText t={tUI} render={(tr) => <>{tr("public:home.connectWithOurRootsIn")}{" "}<span className="hero-title-accent">{tr("public:home.traditionalCraftsmanship")}</span></>} />
             </h1>
             <p className="hero-subtitle">
-              CraftRoots lưu giữ câu chuyện, kỹ thuật chế tác tinh xảo và chân dung các nghệ nhân
-              bậc thầy trên khắp mọi miền đất nước.
+              <StableText t={tUI} id="public:home.craftrootsPreservesTheStoriesIntricateTechniquesAndPortraitsOfMaster" />
             </p>
 
             <form onSubmit={handleSearch} className="hero-search-bar">
               <Search size={20} className="hero-search-icon" />
               <input
                 type="text"
-                placeholder="Tìm tên nghề, vùng miền, chất liệu (VD: Gốm, Bát Tràng, Lụa...)"
+                placeholder={tUI("public:home.searchCraftsRegionsOrMaterialsEGPotteryBatTrang")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               <button type="submit" className="hero-search-btn">
-                Tìm kiếm
+                <StableText t={tUI} id="common:search" />
               </button>
             </form>
 
             <div className="hero-quick-row">
-              <span className="hero-quick-label">Khám phá nhanh:</span>
-              <Link to="/crafts?category=Gốm sứ" className="hero-quick-chip">Gốm sứ</Link>
-              <Link to="/crafts?category=Dệt may & Lụa" className="hero-quick-chip">Dệt may & Lụa</Link>
-              <Link to="/crafts?category=Mây tre & Đèn" className="hero-quick-chip">Mây tre & Đèn</Link>
+              <span className="hero-quick-label"><StableText t={tUI} id="public:home.quickExplore" /></span>
+              <Link to="/crafts?category=Gốm sứ" className="hero-quick-chip"><StableText t={tUI} id="public:home.ceramics" /></Link>
+              <Link to="/crafts?category=Dệt may & Lụa" className="hero-quick-chip"><StableText t={tUI} id="public:home.textilesSilk" /></Link>
+              <Link to="/crafts?category=Mây tre & Đèn" className="hero-quick-chip"><StableText t={tUI} id="public:home.bambooRattanLamps" /></Link>
             </div>
           </div>
 
@@ -135,10 +143,10 @@ export default function Home({ basePath = '/user' }) {
                       <div className="showcase-loc">
                         <MapPin size={14} /> <span>{slide.regionName || slide.villageName}</span>
                       </div>
-                      <h3>{slide.name}</h3>
-                      <p>{slide.culturalBackground}</p>
+                      <h3 title={slide.name}>{slide.name}</h3>
+                      <p>{plainRichText(slide.culturalBackground)}</p>
                       <span className="showcase-cta">
-                        Khám phá chi tiết <ArrowRight size={15} />
+                        {uiI18n.t("public:home.exploreDetails")}{" "}<ArrowRight size={15} />
                       </span>
                     </div>
                   </Link>
@@ -149,6 +157,7 @@ export default function Home({ basePath = '/user' }) {
                 <div className="showcase-controls">
                   <button
                     type="button"
+                    aria-label={tUI("public:home.previousSlide")}
                     onClick={() => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length)}
                     className="showcase-nav-btn"
                   >
@@ -159,6 +168,8 @@ export default function Home({ basePath = '/user' }) {
                       <button
                         key={s._id || idx}
                         type="button"
+                        aria-label={tUI("public:home.goToSlide", { number: idx + 1 })}
+                        aria-current={idx === currentSlide ? "true" : undefined}
                         className={`showcase-dot ${idx === currentSlide ? 'active' : ''}`}
                         onClick={() => setCurrentSlide(idx)}
                       />
@@ -166,6 +177,7 @@ export default function Home({ basePath = '/user' }) {
                   </div>
                   <button
                     type="button"
+                    aria-label={tUI("public:home.nextSlide")}
                     onClick={() => setCurrentSlide((prev) => (prev + 1) % slides.length)}
                     className="showcase-nav-btn"
                   >
@@ -180,14 +192,14 @@ export default function Home({ basePath = '/user' }) {
 
       <div className="heritage-home-story">
         <div className="container heritage-story-intro">
-          <h2>Khám phá các câu chuyện di sản</h2>
-          <p>Từ những làng nghề lâu đời, hiện vật độc đáo đến những người gìn giữ tinh hoa thủ công Việt.</p>
+          <h2><StableText t={tUI} id="public:home.exploreHeritageStories" /></h2>
+          <p><StableText t={tUI} id="public:home.fromHistoricCraftVillagesAndUniqueArtifactsToThePeople" /></p>
         </div>
       {/* NGHỀ THỦ CÔNG TIÊU BIỂU */}
       <ScrollReveal as="section" className="container section-block">
         <div className="section-head">
-          <h2>Nghề thủ công tiêu biểu</h2>
-          <Link to="/crafts">Xem tất cả nghề →</Link>
+          <h2><StableText t={tUI} id="public:home.featuredCrafts" /></h2>
+          <Link to="/crafts"><StableText t={tUI} id="public:home.viewAllCrafts" /></Link>
         </div>
         <div className="cards-grid">
           {crafts.slice(0, 3).map((item) => (
@@ -202,12 +214,12 @@ export default function Home({ basePath = '/user' }) {
                   <img src={getCraftImage(item)} alt={item.name} />
 
                   <span className="card-badge">
-        {item.directoryId?.name || "Nghề thủ công"}
+        {item.directoryId?.name || uiI18n.t("navbar:crafts")}
     </span>
                 </div>
 
                 <div className="card-body">
-                  <h3>{item.name}</h3>
+                  <h3 title={item.name}>{item.name}</h3>
 
                   {item.villageIds?.length > 0 && (
                       <span className="card-meta">
@@ -221,7 +233,7 @@ export default function Home({ basePath = '/user' }) {
                   )}
 
                   <p>
-                    {plainRichText(item.description) || "Thông tin nghề đang được cập nhật."}
+                    {plainRichText(item.description) || uiI18n.t("public:home.craftInformationIsBeingUpdated")}
                   </p>
                 </div>
             </Link>
@@ -234,8 +246,8 @@ export default function Home({ basePath = '/user' }) {
       {/* LÀNG NGHỀ TRUYỀN THỐNG */}
       <ScrollReveal as="section" className="container section-block">
         <div className="section-head">
-          <h2>Làng nghề di sản</h2>
-          <Link to={villagesPath}>Khám phá bản đồ làng nghề →</Link>
+          <h2><StableText t={tUI} id="public:home.heritageCraftVillages" /></h2>
+          <Link to={villagesPath}><StableText t={tUI} id="public:home.exploreTheVillageMap" /></Link>
         </div>
         <div className="cards-grid">
           {villages.slice(0, 3).map((v) => (
@@ -246,7 +258,7 @@ export default function Home({ basePath = '/user' }) {
                 <span className="card-badge">{v.province}</span>
               </div>
               <div className="card-body">
-                <h3>{v.name}</h3>
+                <h3 title={v.name}>{v.name}</h3>
                 <p>{plainRichText(v.description)}</p>
               </div>
             </Link>
@@ -259,8 +271,8 @@ export default function Home({ basePath = '/user' }) {
       {/* HIỆN VẬT / TÁC PHẨM ĐỘC BẢN */}
       <ScrollReveal as="section" className="container section-block">
         <div className="section-head">
-          <h2>Hiện vật & Tác phẩm thủ công</h2>
-          <Link to="/artifacts">Xem phòng trưng bày →</Link>
+          <h2><StableText t={tUI} id="public:home.artifactsHandcraftedWorks" /></h2>
+          <Link to="/artifacts"><StableText t={tUI} id="public:home.viewTheGallery" /></Link>
         </div>
         <div className="cards-grid">
           {artifacts.slice(0, 3).map((a) => (
@@ -271,8 +283,8 @@ export default function Home({ basePath = '/user' }) {
                 <span className="card-badge">{a.craftName}</span>
               </div>
               <div className="card-body">
-                <span className="card-meta">Nghệ nhân: {a.artisanName}</span>
-                <h3>{a.name}</h3>
+                <span className="card-meta">{uiI18n.t("public:artifactList.artisan")}{" "}{a.artisanName}</span>
+                <h3 title={a.name}>{a.name}</h3>
                 <p>{plainRichText(a.culturalMeaning)}</p>
               </div>
             </Link>

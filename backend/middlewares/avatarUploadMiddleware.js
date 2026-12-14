@@ -39,6 +39,7 @@ const avatarUploadMiddleware = (req, res, next) => {
 
       return res.status(status).json({
         success: false,
+        code: error.code === "LIMIT_FILE_SIZE" ? "AVATAR_TOO_LARGE" : "AVATAR_FILE_INVALID",
         message,
       });
     }

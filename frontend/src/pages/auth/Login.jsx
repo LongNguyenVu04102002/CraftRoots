@@ -1,3 +1,5 @@
+import StableText from "../../components/StableText";
+import { apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -10,19 +12,21 @@ import {
 } from "lucide-react";
 import { loginUser } from "../../services/authService";
 import { useAuth } from "../../contexts/AuthContext";
-
-const validateForm = (values) => {
+import { useTranslation } from "react-i18next";
+const validateForm = (values, t) => {
   const errors = {};
   const email = values.email.trim();
-  if (!email) errors.email = "Vui lòng nhập email";
+  if (!email) errors.email = t("validation.emailRequired");
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = "Email không hợp lệ";
+    errors.email = t("validation.emailInvalid");
   }
-  if (!values.password) errors.password = "Vui lòng nhập mật khẩu";
+  if (!values.password)
+    errors.password = errors.password = t("validation.passwordRequired");
   return errors;
 };
 
 const Login = () => {
+  const { t } = useTranslation(["auth", "common"]);
   const { signIn, showAuthSuccess } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
@@ -30,7 +34,7 @@ const Login = () => {
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
-  const [submitError, setSubmitError] = useState("");
+  const [submitError, setSubmitError] = useApiErrorState("");
 
   // Cập nhật input; lỗi API cũ không còn phù hợp sau khi sửa dữ liệu.
   const handleChange = (e) => {
@@ -39,14 +43,14 @@ const Login = () => {
     setSubmitError("");
   };
 
-  const errors = hasAttemptedSubmit ? validateForm(form) : {};
+  const errors = hasAttemptedSubmit ? validateForm(form, t) : {};
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (loading) return;
     setHasAttemptedSubmit(true);
     setSubmitError("");
-    if (Object.keys(validateForm(form)).length > 0) return;
+    if (Object.keys(validateForm(form, t)).length > 0) return;
 
     try {
       setLoading(true);
@@ -58,14 +62,14 @@ const Login = () => {
       );
       sessionStorage.setItem("token", data.token);
       signIn(data.user);
-      showAuthSuccess("Đăng nhập thành công!");
+      showAuthSuccess(t("login.success"));
 
       const role = data.user?.role;
       const destination =
         role === "ADMIN" ? "/admin" : role === "ARTISAN" ? "/artisan" : "/user";
       navigate(destination, { replace: true });
     } catch (error) {
-      setSubmitError(error.message || "Đăng nhập thất bại!");
+      setSubmitError(apiErrorInfo(error, "", "auth:login.failed"));
     } finally {
       setLoading(false);
     }
@@ -74,9 +78,9 @@ const Login = () => {
   return (
     <section aria-labelledby="auth-page-title">
       <header className="auth-heading">
-        <p className="auth-eyebrow">Tài khoản CraftRoots</p>
-        <h1 id="auth-page-title">Chào mừng trở lại!</h1>
-        <p>Đăng nhập để tiếp tục khám phá di sản Việt Nam.</p>
+        <p className="auth-eyebrow"><StableText t={t} id="login.eyebrow" /></p>
+        <h1 id="auth-page-title"><StableText t={t} id="login.title" /></h1>
+        <p><StableText t={t} id="login.description" /></p>
       </header>
       <form
         className="auth-form"
@@ -86,7 +90,7 @@ const Login = () => {
       >
         <div className="auth-field">
           <label htmlFor="login-email">
-            Email <b>*</b>
+            {t("login.email")} <b>*</b>
           </label>
           <div className={`auth-input ${errors.email ? "invalid" : ""}`}>
             <Mail size={18} aria-hidden="true" />
@@ -95,7 +99,7 @@ const Login = () => {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="Nhập email"
+              placeholder={t("login.emailPlaceholder")}
               value={form.email}
               onChange={handleChange}
               disabled={loading}
@@ -112,7 +116,7 @@ const Login = () => {
         </div>
         <div className="auth-field">
           <label htmlFor="login-password">
-            Mật khẩu <b>*</b>
+            {t("login.password")} <b>*</b>
           </label>
           <div className={`auth-input ${errors.password ? "invalid" : ""}`}>
             <LockKeyhole size={18} aria-hidden="true" />
@@ -121,7 +125,7 @@ const Login = () => {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
-              placeholder="Nhập mật khẩu"
+              placeholder={t("login.passwordPlaceholder")}
               value={form.password}
               onChange={handleChange}
               disabled={loading}
@@ -136,7 +140,9 @@ const Login = () => {
               className="auth-password-toggle"
               onClick={() => setShowPassword((prev) => !prev)}
               disabled={loading}
-              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+              aria-label={
+                t(showPassword ? "login.hidePassword" : "login.showPassword")
+              }
               aria-controls="login-password"
             >
               {showPassword ? (
@@ -165,11 +171,11 @@ const Login = () => {
               disabled={loading}
             />
 
-            <span>Ghi nhớ đăng nhập</span>
+            <span><StableText t={t} id="login.rememberMe" /></span>
           </label>
 
           <Link className="auth-link" to="/forgot-password">
-            Quên mật khẩu?
+            <StableText t={t} id="login.forgotPassword" />
           </Link>
         </div>
         {submitError && (
@@ -180,12 +186,12 @@ const Login = () => {
         )}
         <button type="submit" className="auth-submit" disabled={loading}>
           <LogIn size={18} aria-hidden="true" />
-          {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+          <StableText t={t} id={loading ? "login.submitting" : "common:login"} />
         </button>
       </form>
       <footer className="auth-footer">
         <p>
-          Chưa có tài khoản?{" "}
+          <StableText t={t} id="login.noAccount" />{" "}
           <Link
             className="auth-link"
             to="/register"
@@ -194,7 +200,7 @@ const Login = () => {
             }}
             aria-disabled={loading}
           >
-            Đăng ký
+            <StableText t={t} id="login.register" />
           </Link>
         </p>
       </footer>

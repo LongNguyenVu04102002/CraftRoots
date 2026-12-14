@@ -1,3 +1,4 @@
+const { prepareTranslations } = require("../utils/heritageTranslations");
 const mongoose = require("mongoose");
 
 const Craft = require("../models/Craft");
@@ -13,7 +14,7 @@ const validateVillageIds = async (villageIds) => {
   if (!Array.isArray(villageIds)) {
     return {
       valid: false,
-      message: "Danh sách làng nghề phải là một mảng",
+      code: "VILLAGES_ARRAY_REQUIRED", message: "Danh sách làng nghề phải là một mảng",
     };
   }
 
@@ -25,7 +26,7 @@ const validateVillageIds = async (villageIds) => {
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return {
         valid: false,
-        message: `ID làng nghề không hợp lệ: ${id}`,
+        code: "VILLAGE_ID_INVALID", params: { id }, message: `ID làng nghề không hợp lệ: ${id}`,
       };
     }
   }
@@ -39,7 +40,7 @@ const validateVillageIds = async (villageIds) => {
   if (villages.length !== uniqueIds.length) {
     return {
       valid: false,
-      message: "Có làng nghề không tồn tại hoặc đã bị xóa",
+      code: "VILLAGES_GONE", message: "Có làng nghề không tồn tại hoặc đã bị xóa",
     };
   }
 
@@ -54,7 +55,7 @@ const validateDirectory = async (directoryId) => {
   if (!mongoose.Types.ObjectId.isValid(directoryId)) {
     return {
       valid: false,
-      message: "ID danh mục không hợp lệ",
+      code: "CATEGORY_ID_INVALID", message: "ID danh mục không hợp lệ",
     };
   }
 
@@ -66,7 +67,7 @@ const validateDirectory = async (directoryId) => {
   if (!directory) {
     return {
       valid: false,
-      message: "Danh mục không tồn tại hoặc đang bị khóa",
+      code: "CATEGORY_UNAVAILABLE", message: "Danh mục không tồn tại hoặc đang bị khóa",
     };
   }
 
@@ -109,13 +110,13 @@ const getPublicCrafts = async (req, res, next) => {
       isPublished: true,
       isDeleted: false,
     })
-      .populate("directoryId", "name slug")
-      .populate("villageIds", "name slug province commune mainImage")
+      .populate("directoryId", "name slug translations.en.name translations.en.address")
+      .populate("villageIds", "name slug translations.en.name translations.en.address province commune mainImage")
       .sort({ createdAt: -1 })
       .select(
         "_id name slug description history images " +
           "directoryId villageIds materials tools " +
-          "isPublished isDeleted",
+          "isPublished isDeleted translations",
       )
       .lean();
 
@@ -144,10 +145,10 @@ const getCraftDetail = async (req, res, next) => {
           isPublished: true,
           isDeleted: false,
         })
-            .populate("directoryId", "name slug")
+            .populate("directoryId", "name slug translations.en.name translations.en.address")
             .populate(
                 "villageIds",
-                "name slug province commune address mainImage"
+                "name slug translations.en.name translations.en.address province commune address mainImage"
             )
             .select("-__v")
             .lean();
@@ -166,7 +167,7 @@ const getCraftDetail = async (req, res, next) => {
     if (!craft) {
       return res.status(404).json({
         success: false,
-        message: "Không tìm thấy nghề thủ công",
+        code: "CRAFT_NOT_FOUND", message: "Không tìm thấy nghề thủ công",
       });
     }
 
@@ -189,8 +190,8 @@ const getAdminCrafts = async (req, res, next) => {
     const crafts = await Craft.find({
       isDeleted: false,
     })
-      .populate("directoryId", "name slug")
-      .populate("villageIds", "name slug")
+      .populate("directoryId", "name slug translations.en.name translations.en.address")
+      .populate("villageIds", "name slug translations.en.name translations.en.address")
       .sort({ createdAt: -1 })
       .select("-__v")
       .lean();
@@ -230,7 +231,7 @@ const createCraft = async (req, res, next) => {
     if (!name || !slug || !directoryId) {
       return res.status(400).json({
         success: false,
-        message: "Vui lòng nhập tên nghề, slug và danh mục",
+        code: "CRAFT_FIELDS_REQUIRED", message: "Vui lòng nhập tên nghề, slug và danh mục",
       });
     }
 
@@ -240,7 +241,7 @@ const createCraft = async (req, res, next) => {
     if (!directoryCheck.valid) {
       return res.status(400).json({
         success: false,
-        message: directoryCheck.message,
+        code: directoryCheck.code, params: directoryCheck.params, message: directoryCheck.message,
       });
     }
 
@@ -250,12 +251,13 @@ const createCraft = async (req, res, next) => {
     if (!villageCheck.valid) {
       return res.status(400).json({
         success: false,
-        message: villageCheck.message,
+        code: villageCheck.code, params: villageCheck.params, message: villageCheck.message,
       });
     }
 
     // Tạo nghề thủ công mới
     const craft = await Craft.create({
+      translations: prepareTranslations("Craft", req.body),
       name,
       slug,
       directoryId,
@@ -282,14 +284,14 @@ const createCraft = async (req, res, next) => {
     if (error.code === 11000) {
       return res.status(400).json({
         success: false,
-        message: "Slug nghề thủ công đã tồn tại",
+        code: "CRAFT_SLUG_EXISTS", message: "Slug nghề thủ công đã tồn tại",
       });
     }
 
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
-        message: "Dữ liệu không hợp lệ.",
+        code: "INVALID_DATA", message: "Dữ liệu không hợp lệ.",
       });
     }
 
@@ -308,7 +310,7 @@ const updateCraft = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
-        message: "ID nghề thủ công không hợp lệ",
+        code: "CRAFT_ID_INVALID", message: "ID nghề thủ công không hợp lệ",
       });
     }
 
@@ -320,7 +322,7 @@ const updateCraft = async (req, res, next) => {
     if (!craft) {
       return res.status(404).json({
         success: false,
-        message: "Không tìm thấy nghề thủ công",
+        code: "CRAFT_NOT_FOUND", message: "Không tìm thấy nghề thủ công",
       });
     }
 
@@ -339,6 +341,8 @@ const updateCraft = async (req, res, next) => {
       isPublished,
     } = req.body;
 
+    const translations = prepareTranslations("Craft", req.body, craft);
+
     // Kiểm tra danh mục nếu có thay đổi
     if (directoryId !== undefined) {
       const directoryCheck = await validateDirectory(directoryId);
@@ -346,7 +350,7 @@ const updateCraft = async (req, res, next) => {
       if (!directoryCheck.valid) {
         return res.status(400).json({
           success: false,
-          message: directoryCheck.message,
+          code: directoryCheck.code, params: directoryCheck.params, message: directoryCheck.message,
         });
       }
 
@@ -363,7 +367,7 @@ const updateCraft = async (req, res, next) => {
       if (!villageCheck.valid) {
         return res.status(400).json({
           success: false,
-          message: villageCheck.message,
+          code: villageCheck.code, params: villageCheck.params, message: villageCheck.message,
         });
       }
 
@@ -387,6 +391,7 @@ const updateCraft = async (req, res, next) => {
     }
 
     // Lưu thay đổi
+    craft.translations = translations;
     await craft.save();
 
     // Đồng bộ quan hệ Village nếu danh sách làng thay đổi
@@ -403,14 +408,14 @@ const updateCraft = async (req, res, next) => {
     if (error.code === 11000) {
       return res.status(400).json({
         success: false,
-        message: "Slug nghề thủ công đã tồn tại",
+        code: "CRAFT_SLUG_EXISTS", message: "Slug nghề thủ công đã tồn tại",
       });
     }
 
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
-        message: "Dữ liệu không hợp lệ.",
+        code: "INVALID_DATA", message: "Dữ liệu không hợp lệ.",
       });
     }
 
@@ -429,7 +434,7 @@ const deleteCraft = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
-        message: "ID nghề thủ công không hợp lệ",
+        code: "CRAFT_ID_INVALID", message: "ID nghề thủ công không hợp lệ",
       });
     }
 
@@ -441,7 +446,7 @@ const deleteCraft = async (req, res, next) => {
     if (!craft) {
       return res.status(404).json({
         success: false,
-        message: "Không tìm thấy nghề thủ công",
+        code: "CRAFT_NOT_FOUND", message: "Không tìm thấy nghề thủ công",
       });
     }
 
