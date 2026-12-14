@@ -27,6 +27,7 @@ const seedImages = require("./helpers/seedImages");
 const seedBusinessData = require("./seedBusinessData");
 const { enrich, refreshHeritage } = require("./helpers/enrichHeritage");
 const { withSeedTranslations } = require("./helpers/seedTranslations");
+const { expandSeed } = require("./helpers/expandHeritage");
 //6. Thực hiện Seed
 const seed = async () => {
   try {
@@ -55,7 +56,7 @@ const seed = async () => {
     });
 
     // Chuẩn bị dữ liệu làng nghề
-    const villageData = villages.map((item) => withSeedTranslations("villages", enrich("villages", item))).map(({ regionSlug, ...item }) => {
+    const villageData = villages.map((item) => expandSeed("villages", withSeedTranslations("villages", enrich("villages", item)))).map(({ regionSlug, ...item }) => {
       return {
         ...item,
         regionId: getRequiredId(regionMap, regionSlug, "Region"),
@@ -81,7 +82,7 @@ const seed = async () => {
     ]);
 
     // Chuyển slug thành ObjectId
-    const craftData = crafts.map((item) => withSeedTranslations("crafts", enrich("crafts", item))).map(({ directorySlug, villageSlugs, ...item }) => {
+    const craftData = crafts.map((item) => expandSeed("crafts", withSeedTranslations("crafts", enrich("crafts", item)))).map(({ directorySlug, villageSlugs, ...item }) => {
       return {
         ...item,
 
@@ -109,7 +110,7 @@ const seed = async () => {
       },
     });
     // Chuyển slug thành ObjectId
-    const artifactData = artifacts.map((item) => withSeedTranslations("artifacts", enrich("artifacts", item))).map(
+    const artifactData = artifacts.map((item) => expandSeed("artifacts", withSeedTranslations("artifacts", enrich("artifacts", item)))).map(
       ({ craftSlug, villageSlug, ...item }) => {
         return {
           ...item,

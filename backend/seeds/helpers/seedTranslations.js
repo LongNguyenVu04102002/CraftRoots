@@ -1,6 +1,7 @@
 // Không cần API dịch. Chỉ dùng các bản dịch được viết sẵn theo slug.
 const dictionary = require('../data/heritageTranslationsEn');
 const sources = require('../data/heritageTranslationSources');
+const { expandedPair } = require('./expandHeritage');
 const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj || {}, key);
 const text = value => typeof value === 'string' ? value.trim() : '';
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -45,7 +46,10 @@ function planTranslations(kind, row) {
       continue;
     }
     if (hasTranslation(prior[field])) { preserved.push(field); continue; }
-    if (sourceMatches(row[field], source.current[field])) {
+    const expanded = expandedPair(kind, row.slug, field);
+    if (expanded && sourceMatches(row[field], expanded.vi)) {
+      set[field] = expanded.en; guard[field] = row[field];
+    } else if (sourceMatches(row[field], source.current[field])) {
       set[field] = translated; guard[field] = row[field];
     } else if (sourceMatches(row[field], source.legacy[field]) && own(dictionary.legacy[kind]?.[row.slug], field)) {
       set[field] = dictionary.legacy[kind][row.slug][field]; guard[field] = row[field];
