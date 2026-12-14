@@ -1,7 +1,14 @@
 /* CSS TOÀN CỤC
    Nhiệm vụ: khai báo font chữ, màu sắc, reset CSS và quy tắc chung toàn website. */
 :root {
-
+  --primary: #a84b2b;
+  --primary-dark: #86381d;
+  --gold: #f6d365;
+  --bg-warm: #faf6f1;
+  --text-dark: #261810;
+  --text-muted: #6e5747;
+  --border: #e7dcd1;
+  --card-bg: #ffffff;
   /* Quy chuẩn hiển thị hình ảnh */
   --image-ratio-card: 4 / 3;
   --image-ratio-detail: 3 / 2;
@@ -124,7 +131,8 @@ body {
   white-space: nowrap;
   padding: 10px 9px;
   border-radius: 7px;
-  transition: color var(--cr-theme-duration) ease,
+  transition:
+    color var(--cr-theme-duration) ease,
     background-color var(--cr-theme-duration) ease;
 }
 
@@ -155,14 +163,32 @@ body {
 }
 
 @media (min-width: 1024px) and (max-width: 1199px) {
-  .site-header .navbar-inner { gap: 10px; }
-  .site-header .brand { padding-right: 10px; }
-  .site-header .brand > .brand-logo { width: 166px; }
-  .site-header .nav-links { gap: 2px; }
-  .site-header .nav-links a { padding-inline: 6px; font-size: 0.85rem; }
-  .site-header .nav-links a.active::after { left: 6px; right: 6px; }
-  .site-header .nav-actions { gap: 6px; }
-  .site-header .navbar-user-name { max-width: 85px; }
+  .site-header .navbar-inner {
+    gap: 10px;
+  }
+  .site-header .brand {
+    padding-right: 10px;
+  }
+  .site-header .brand > .brand-logo {
+    width: 166px;
+  }
+  .site-header .nav-links {
+    gap: 2px;
+  }
+  .site-header .nav-links a {
+    padding-inline: 6px;
+    font-size: 0.85rem;
+  }
+  .site-header .nav-links a.active::after {
+    left: 6px;
+    right: 6px;
+  }
+  .site-header .nav-actions {
+    gap: 6px;
+  }
+  .site-header .navbar-user-name {
+    max-width: 85px;
+  }
 }
 
 .nav-actions {

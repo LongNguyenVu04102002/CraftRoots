@@ -15,6 +15,8 @@ import {
   FolderTree,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Check,
   ImagePlus,
   ImageOff,
   Star,
@@ -27,34 +29,19 @@ import Loading from "../../components/Loading";
 import CraftDirectoryModal from "./ManageCraftDirectories";
 import { craftDirectoryService } from "../../services/craftDirectoryService";
 
+import "./ManageCrafts.css";
+
 // API có thể trả về ID hoặc đối tượng đã populate.
 const getDirectoryId = (value) => String(value?._id ?? value ?? "");
 
 // Tìm kiếm tên tiếng Việt có hoặc không có dấu.
 const normalizeSearch = (value) =>
-  String(value ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .trim();
-
-// Đồng bộ ô nhập và ô chọn, tính cả padding/border trong chiều rộng cột.
-const craftBasicControlStyle = {
-  width: "100%",
-  minWidth: 0,
-  maxWidth: "100%",
-  height: 44,
-  boxSizing: "border-box",
-  padding: "0 14px",
-  border: "1px solid var(--border, #e2e8f0)",
-  borderRadius: 10,
-  backgroundColor: "var(--card-bg, #fff)",
-  color: "var(--text, #1f2937)",
-  fontFamily: "inherit",
-  fontSize: 14,
-  fontWeight: 400,
-};
+    String(value ?? "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .trim();
 
 // Giữ URL ảnh đã lưu và File mới trong bản nháp; chỉ upload khi lưu nghề.
 const MAX_CRAFT_IMAGES = 8;
@@ -86,8 +73,8 @@ async function uploadCraftImage(file) {
     throw new Error("Máy chủ không trả về đường dẫn ảnh.");
   }
   const url = new URL(
-    data.url,
-    new URL(api.defaults.baseURL, window.location.origin),
+      data.url,
+      new URL(api.defaults.baseURL, window.location.origin),
   );
   if (!url.pathname.startsWith("/uploads/")) {
     throw new Error("Đường dẫn ảnh trả về không hợp lệ.");
@@ -110,196 +97,150 @@ function CraftImagePreview({ image, index }) {
     return () => URL.revokeObjectURL(url);
   }, [image]);
   return (
-    <div
-      style={{
-        aspectRatio: "4 / 3",
-        background: "var(--cr-surface-hover-f0e7db)",
-        position: "relative",
-        display: "grid",
-        placeItems: "center",
-        overflow: "hidden",
-      }}
-    >
-      {preview && !broken ? (
-        <img
-          src={preview}
-          alt={`Ảnh nghề ${index + 1}`}
-          onError={() => setBroken(true)}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            display: "block",
-            position: "absolute",
-            inset: 0,
-          }}
-        />
-      ) : (
-        <ImageOff
-          size={28}
-          color="#92765e"
-          aria-label="Không có ảnh xem trước"
-        />
-      )}
-    </div>
+      <div
+          className="mc-image-preview"
+      >
+        {preview && !broken ? (
+            <img
+                src={preview}
+                alt={`Ảnh nghề ${index + 1}`}
+                onError={() => setBroken(true)}
+                className="mc-image-preview-img"
+            />
+        ) : (
+            <ImageOff
+                size={28}
+                color="#92765e"
+                aria-label="Không có ảnh xem trước"
+            />
+        )}
+      </div>
   );
 }
 
 // Danh sách nguyên liệu, công cụ và nguồn tư liệu: thêm, sửa hoặc bỏ từng mục.
 function CraftTextListEditor({
-  field,
-  title,
-  placeholder,
-  singular,
-  values,
-  onChange,
-  description,
-  max = Infinity,
-  maxLength,
-}) {
+                               field,
+                               title,
+                               placeholder,
+                               singular,
+                               values,
+                               onChange,
+                               description,
+                               max = Infinity,
+                               maxLength,
+                             }) {
   const items = Array.isArray(values) ? values : [];
   const addItem = () => {
     if (items.length < max) onChange([...items, ""]);
   };
   const updateItem = (index, value) =>
-    onChange(items.map((item, i) => (i === index ? value : item)));
+      onChange(items.map((item, i) => (i === index ? value : item)));
   const removeItem = (index) => onChange(items.filter((_, i) => i !== index));
 
   return (
-    <section
-      aria-labelledby={`craft-${field}-heading`}
-      style={{
-        border: "1px solid var(--border, #e5d5c5)",
-        borderRadius: 12,
-        padding: 14,
-        minWidth: 0,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 8,
-          flexWrap: "wrap",
-        }}
+      <section
+          aria-labelledby={`craft-${field}-heading`}
+          className="mc-repeat-section"
       >
-        <h4 id={`craft-${field}-heading`} style={{ margin: 0 }}>
-          {title}
-        </h4>
-        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+        <div
+            className="mc-section-heading"
+        >
+          <h4 id={`craft-${field}-heading`} className="mc-heading-reset">
+            {title}
+          </h4>
+          <span className="mc-count-small">
           {Number.isFinite(max)
-            ? `${items.length}/${max}`
-            : items.filter((item) => typeof item === "string" && item.trim())
-                .length}{" "}
-          mục
+              ? `${items.length}/${max}`
+              : items.filter((item) => typeof item === "string" && item.trim())
+                  .length}{" "}
+            mục
         </span>
-      </div>
-      <p
-        style={{
-          fontSize: 13,
-          color: "var(--text-muted)",
-          margin: "8px 0 12px",
-        }}
-      >
-        {description ||
-          `Nhập từng ${singular} được sử dụng trong nghề thủ công.`}
-      </p>
-      <div
-        style={{
-          display: "grid",
-          gap: 8,
-          maxHeight: 256,
-          overflowY: "auto",
-          padding: 2,
-        }}
-      >
-        {items.map((item, index) => (
-          <div
-            key={index}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              minWidth: 0,
-            }}
-          >
-            <input
-              type="text"
-              aria-label={`${title} ${index + 1}`}
-              placeholder={placeholder}
-              maxLength={maxLength}
-              value={item}
-              onChange={(event) => updateItem(index, event.target.value)}
-              style={{ ...craftBasicControlStyle, flex: "1 1 0" }}
-            />
-            <button
-              type="button"
-              className="btn-outline"
-              aria-label={`Bỏ ${singular} ${index + 1}`}
-              title={`Bỏ ${singular}`}
-              onClick={() => removeItem(index)}
-              style={{ flexShrink: 0, padding: 9, color: "var(--cr-danger-b42318)" }}
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-        ))}
-        {items.length === 0 && (
-          <p
-            style={{
-              margin: "0 0 6px",
-              fontSize: 13,
-              color: "var(--text-muted)",
-            }}
-          >
-            Chưa có {singular} nào.
-          </p>
-        )}
-      </div>
-      <button
-        type="button"
-        className="btn-outline"
-        onClick={addItem}
-        disabled={items.length >= max}
-        style={{ marginTop: 12, fontSize: 13 }}
-      >
-        <Plus size={15} /> Thêm {singular}
-      </button>
-    </section>
+        </div>
+        <p
+            className="mc-repeat-help"
+        >
+          {description ||
+              `Nhập từng ${singular} được sử dụng trong nghề thủ công.`}
+        </p>
+        <div
+            className="mc-repeat-list"
+        >
+          {items.map((item, index) => (
+              <div
+                  key={index}
+                  className="mc-repeat-row"
+              >
+                <input
+                    type="text"
+                    aria-label={`${title} ${index + 1}`}
+                    placeholder={placeholder}
+                    maxLength={maxLength}
+                    value={item}
+                    onChange={(event) => updateItem(index, event.target.value)}
+                    className="mc-control mc-repeat-input"
+                />
+                <button
+                    type="button"
+                    className="btn-outline mc-remove-item"
+                    aria-label={`Bỏ ${singular} ${index + 1}`}
+                    title={`Bỏ ${singular}`}
+                    onClick={() => removeItem(index)}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+          ))}
+          {items.length === 0 && (
+              <p
+                  className="mc-repeat-empty"
+              >
+                Chưa có {singular} nào.
+              </p>
+          )}
+        </div>
+        <button
+            type="button"
+            className="btn-outline mc-add-item"
+            onClick={addItem}
+            disabled={items.length >= max}
+        >
+          <Plus size={15} /> Thêm {singular}
+        </button>
+      </section>
   );
 }
 
 // Loại bỏ mục trống và mục trùng nhau sau khi cắt khoảng trắng.
 const cleanCraftTextList = (values) =>
-  Array.from(
-    new Set(
-      (Array.isArray(values) ? values : [])
-        .filter((value) => typeof value === "string")
-        .map((value) => value.trim())
-        .filter(Boolean),
-    ),
-  );
+    Array.from(
+        new Set(
+            (Array.isArray(values) ? values : [])
+                .filter((value) => typeof value === "string")
+                .map((value) => value.trim())
+                .filter(Boolean),
+        ),
+    );
 
 // Quy trình chế tác: cùng cấu trúc dữ liệu với biểu mẫu đề xuất của nghệ nhân.
 const MAX_PROCESS_STEPS = 30;
 
 function readCraftSteps(values) {
   return (Array.isArray(values) ? values : [])
-    .filter((step) => step && typeof step === "object")
-    .map((step, index) => ({ step, index }))
-    .sort(
-      (a, b) =>
-        (Number(a.step.order) || 0) - (Number(b.step.order) || 0) ||
-        a.index - b.index,
-    )
-    .map(({ step }, index) => ({
-      ...(step._id ? { _id: step._id } : {}),
-      title: typeof step.title === "string" ? step.title : "",
-      description: typeof step.description === "string" ? step.description : "",
-      imageUrl: typeof step.imageUrl === "string" ? step.imageUrl : "",
-      order: index + 1,
-    }));
+      .filter((step) => step && typeof step === "object")
+      .map((step, index) => ({ step, index }))
+      .sort(
+          (a, b) =>
+              (Number(a.step.order) || 0) - (Number(b.step.order) || 0) ||
+              a.index - b.index,
+      )
+      .map(({ step }, index) => ({
+        ...(step._id ? { _id: step._id } : {}),
+        title: typeof step.title === "string" ? step.title : "",
+        description: typeof step.description === "string" ? step.description : "",
+        imageUrl: typeof step.imageUrl === "string" ? step.imageUrl : "",
+        order: index + 1,
+      }));
 }
 
 // Mỗi bước có tên, mô tả, ảnh tùy chọn; thứ tự lấy theo vị trí trong form.
@@ -307,9 +248,9 @@ function CraftProcessEditor({ values, onChange }) {
   const steps = Array.isArray(values) ? values : [];
   const [stepImageError, setStepImageError] = useState("");
   const update = (index, patch) =>
-    onChange(
-      steps.map((step, i) => (i === index ? { ...step, ...patch } : step)),
-    );
+      onChange(
+          steps.map((step, i) => (i === index ? { ...step, ...patch } : step)),
+      );
   const move = (index, direction) => {
     const nextIndex = index + direction;
     if (nextIndex < 0 || nextIndex >= steps.length) return;
@@ -323,12 +264,12 @@ function CraftProcessEditor({ values, onChange }) {
     event.target.value = "";
     if (!file) return;
     if (
-      !IMAGE_TYPES.has(file.type) ||
-      file.size === 0 ||
-      file.size > MAX_IMAGE_BYTES
+        !IMAGE_TYPES.has(file.type) ||
+        file.size === 0 ||
+        file.size > MAX_IMAGE_BYTES
     ) {
       setStepImageError(
-        `Bước ${index + 1}: chỉ chọn JPG, PNG, WEBP hoặc GIF, tối đa 5 MB/ảnh.`,
+          `Bước ${index + 1}: chỉ chọn JPG, PNG, WEBP hoặc GIF, tối đa 5 MB/ảnh.`,
       );
       return;
     }
@@ -337,200 +278,159 @@ function CraftProcessEditor({ values, onChange }) {
   };
 
   return (
-    <section
-      aria-labelledby="craft-process-heading"
-      style={{
-        marginTop: 16,
-        border: "1px solid var(--border, #e5d5c5)",
-        borderRadius: 12,
-        padding: 16,
-        minWidth: 0,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 8,
-          flexWrap: "wrap",
-        }}
+      <section
+          aria-labelledby="craft-process-heading"
+          className="mc-process-section"
       >
-        <h4 id="craft-process-heading" style={{ margin: 0 }}>
-          Quy trình chế tác
-        </h4>
-        <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+        <div
+            className="mc-section-heading"
+        >
+          <h4 id="craft-process-heading" className="mc-heading-reset">
+            Quy trình chế tác
+          </h4>
+          <span className="mc-count-text">
           {steps.length}/{MAX_PROCESS_STEPS} bước
         </span>
-      </div>
-      <p
-        style={{
-          margin: "8px 0 14px",
-          fontSize: 13,
-          color: "var(--text-muted)",
-        }}
-      >
-        Thêm từng bước theo thứ tự thực hiện. Mỗi bước có thể kèm một ảnh minh
-        họa (tối đa 5 MB).
-      </p>
-      {steps.length === 0 && (
-        <p style={{ fontSize: 13, color: "var(--text-muted)" }}>
-          Chưa có bước chế tác nào.
+        </div>
+        <p
+            className="mc-process-help"
+        >
+          Thêm từng bước theo thứ tự thực hiện. Mỗi bước có thể kèm một ảnh minh
+          họa (tối đa 5 MB).
         </p>
-      )}
-      <div style={{ display: "grid", gap: 12 }}>
-        {steps.map((step, index) => (
-          <div
-            key={step._id || index}
-            style={{
-              border: "1px solid var(--border, #e5d5c5)",
-              borderRadius: 10,
-              padding: 14,
-              display: "grid",
-              gap: 10,
-              minWidth: 0,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 8,
-                flexWrap: "wrap",
-              }}
-            >
-              <strong>Bước {index + 1}</strong>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  className="btn-outline"
-                  disabled={index === 0}
-                  onClick={() => move(index, -1)}
-                  aria-label={`Đưa bước ${index + 1} lên`}
-                >
-                  ↑ Lên
-                </button>
-                <button
-                  type="button"
-                  className="btn-outline"
-                  disabled={index === steps.length - 1}
-                  onClick={() => move(index, 1)}
-                  aria-label={`Đưa bước ${index + 1} xuống`}
-                >
-                  ↓ Xuống
-                </button>
-                <button
-                  type="button"
-                  className="btn-outline"
-                  style={{ color: "var(--cr-danger-b42318)" }}
-                  onClick={() => {
-                    onChange(steps.filter((_, i) => i !== index));
-                    setStepImageError("");
-                  }}
-                >
-                  <Trash2 size={15} /> Xóa bước
-                </button>
-              </div>
-            </div>
-            <label
-              style={{ display: "grid", gap: 6, minWidth: 0, fontWeight: 600 }}
-            >
-              Tên bước *
-              <input
-                style={craftBasicControlStyle}
-                required
-                maxLength={150}
-                value={step.title}
-                placeholder="Ví dụ: Chuẩn bị nguyên liệu"
-                onChange={(event) =>
-                  update(index, { title: event.target.value })
-                }
-              />
-            </label>
-            <label
-              style={{ display: "grid", gap: 6, minWidth: 0, fontWeight: 600 }}
-            >
-              Mô tả bước
-              <textarea
-                rows={3}
-                maxLength={20000}
-                value={step.description}
-                placeholder="Mô tả cách thực hiện bước này..."
-                onChange={(event) =>
-                  update(index, { description: event.target.value })
-                }
-                style={{
-                  ...craftBasicControlStyle,
-                  height: "auto",
-                  padding: 12,
-                  resize: "vertical",
-                }}
-              />
-            </label>
-            <label
-              style={{ display: "grid", gap: 6, minWidth: 0, fontWeight: 600 }}
-            >
-              Ảnh minh họa (không bắt buộc)
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                onChange={(event) => chooseImage(index, event)}
-                style={{ maxWidth: "100%" }}
-              />
-            </label>
-            {step.imageUrl && (
-              <div style={{ width: 180, maxWidth: "100%" }}>
+        {steps.length === 0 && (
+            <p className="mc-muted-text">
+              Chưa có bước chế tác nào.
+            </p>
+        )}
+        <div className="mc-process-list">
+          {steps.map((step, index) => (
+              <div
+                  key={step._id || index}
+                  className="mc-process-card"
+              >
                 <div
-                  style={{
-                    borderRadius: 8,
-                    overflow: "hidden",
-                    border: "1px solid var(--border, #e5d5c5)",
-                  }}
+                    className="mc-section-heading"
                 >
-                  <CraftImagePreview image={step.imageUrl} index={index} />
+                  <strong>Bước {index + 1}</strong>
+                  <div className="mc-process-actions">
+                    <button
+                        type="button"
+                        className="btn-outline"
+                        disabled={index === 0}
+                        onClick={() => move(index, -1)}
+                        aria-label={`Đưa bước ${index + 1} lên`}
+                    >
+                      ↑ Lên
+                    </button>
+                    <button
+                        type="button"
+                        className="btn-outline"
+                        disabled={index === steps.length - 1}
+                        onClick={() => move(index, 1)}
+                        aria-label={`Đưa bước ${index + 1} xuống`}
+                    >
+                      ↓ Xuống
+                    </button>
+                    <button
+                        type="button"
+                        className="btn-outline mc-danger-text"
+                        onClick={() => {
+                          onChange(steps.filter((_, i) => i !== index));
+                          setStepImageError("");
+                        }}
+                    >
+                      <Trash2 size={15} /> Xóa bước
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn-outline"
-                  onClick={() => {
-                    update(index, { imageUrl: "" });
-                    setStepImageError("");
-                  }}
-                  style={{ marginTop: 8, color: "var(--cr-danger-b42318)" }}
+                <label
+                    className="mc-field"
                 >
-                  <Trash2 size={15} /> Bỏ ảnh
-                </button>
+                  Tên bước *
+                  <input
+                      className="mc-control"
+                      required
+                      maxLength={150}
+                      value={step.title}
+                      placeholder="Ví dụ: Chuẩn bị nguyên liệu"
+                      onChange={(event) =>
+                          update(index, { title: event.target.value })
+                      }
+                  />
+                </label>
+                <label
+                    className="mc-field"
+                >
+                  Mô tả bước
+                  <textarea
+                      rows={3}
+                      maxLength={20000}
+                      value={step.description}
+                      placeholder="Mô tả cách thực hiện bước này..."
+                      onChange={(event) =>
+                          update(index, { description: event.target.value })
+                      }
+                      className="mc-control mc-process-textarea"
+                  />
+                </label>
+                <label
+                    className="mc-field"
+                >
+                  Ảnh minh họa (không bắt buộc)
+                  <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={(event) => chooseImage(index, event)}
+                      className="mc-file-input"
+                  />
+                </label>
+                {step.imageUrl && (
+                    <div className="mc-process-preview-wrap">
+                      <div
+                          className="mc-process-preview-border"
+                      >
+                        <CraftImagePreview image={step.imageUrl} index={index} />
+                      </div>
+                      <button
+                          type="button"
+                          className="btn-outline mc-remove-process-image"
+                          onClick={() => {
+                            update(index, { imageUrl: "" });
+                            setStepImageError("");
+                          }}
+                      >
+                        <Trash2 size={15} /> Bỏ ảnh
+                      </button>
+                    </div>
+                )}
               </div>
-            )}
-          </div>
-        ))}
-      </div>
-      {stepImageError && (
-        <p role="alert" style={{ color: "var(--cr-danger-b42318)", fontSize: 13 }}>
-          {stepImageError}
-        </p>
-      )}
-      <button
-        type="button"
-        className="btn-outline"
-        disabled={steps.length >= MAX_PROCESS_STEPS}
-        onClick={() =>
-          onChange([
-            ...steps,
-            {
-              title: "",
-              description: "",
-              imageUrl: "",
-              order: steps.length + 1,
-            },
-          ])
-        }
-        style={{ marginTop: 12 }}
-      >
-        <Plus size={15} /> Thêm bước
-      </button>
-    </section>
+          ))}
+        </div>
+        {stepImageError && (
+            <p role="alert" className="mc-error-text">
+              {stepImageError}
+            </p>
+        )}
+        <button
+            type="button"
+            className="btn-outline mc-add-process"
+            disabled={steps.length >= MAX_PROCESS_STEPS}
+            onClick={() =>
+                onChange([
+                  ...steps,
+                  {
+                    title: "",
+                    description: "",
+                    imageUrl: "",
+                    order: steps.length + 1,
+                  },
+                ])
+            }
+        >
+          <Plus size={15} /> Thêm bước
+        </button>
+      </section>
   );
 }
 
@@ -599,10 +499,7 @@ function DirectoryPicker({
   return (
       <div
           ref={pickerRef}
-          style={{
-            position: "relative",
-            minWidth: 0
-          }}
+          className="mc-directory-picker"
           onKeyDown={(e) => {
             if (e.key === "Escape" && open) {
               e.preventDefault();
@@ -622,22 +519,9 @@ function DirectoryPicker({
               setOpen(!open);
               setSearch("");
             }}
-            style={{
-              ...craftBasicControlStyle,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-              cursor: disabled ? "not-allowed" : "pointer",
-              textAlign: "left",
-              borderColor: open ? "#a64b2a" : "var(--border)"
-            }}
+            className="mc-control mc-directory-trigger"
         >
-                <span style={{
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap"
-                }}>
+                <span className="mc-directory-label">
                     {selectedLabel || "Chọn nhóm nghề"}
                 </span>
 
@@ -648,18 +532,7 @@ function DirectoryPicker({
 
         {/* Dropdown tìm kiếm */}
         {open && !disabled && (
-            <div style={{
-              position: "absolute",
-              top: "calc(100% + 5px)",
-              left: 0,
-              right: 0,
-              zIndex: 50,
-              padding: 8,
-              background: "var(--card-bg)",
-              border: "1px solid var(--border, #ddd)",
-              borderRadius: 10,
-              boxShadow: "0 8px 24px rgba(0,0,0,.10)"
-            }}>
+            <div className="mc-directory-menu">
               <input
                   autoFocus
                   type="search"
@@ -673,25 +546,12 @@ function DirectoryPicker({
                     if (e.key === "Enter")
                       e.preventDefault();
                   }}
-                  style={{
-                    ...craftBasicControlStyle,
-                    height: 38,
-                    marginBottom: 6
-                  }}
+                  className="mc-control mc-directory-search"
               />
 
-              <div style={{
-                maxHeight: 220,
-                overflowY: "auto",
-                overflowX: "hidden"
-              }}>
+              <div className="mc-directory-options">
                 {filtered.length === 0 ? (
-                    <p style={{
-                      padding: 12,
-                      textAlign: "center",
-                      fontSize: 13,
-                      color: "var(--text-muted-888888)"
-                    }}>
+                    <p className="mc-directory-empty">
                       Không tìm thấy nhóm nghề.
                     </p>
                 ) : (
@@ -708,31 +568,9 @@ function DirectoryPicker({
                                 onChange(id);
                                 closePicker();
                               }}
-                              style={{
-                                width: "100%",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                gap: 8,
-                                padding: "10px 12px",
-                                border: 0,
-                                borderRadius: 6,
-                                background: active
-                                    ? "#f3e5d8"
-                                    : "transparent",
-                                color: active
-                                    ? "#a64b2a"
-                                    : "#30251c",
-                                textAlign: "left",
-                                fontSize: 14,
-                                fontFamily: "inherit",
-                                cursor: "pointer"
-                              }}
+                              className="mc-directory-option"
                           >
-                                        <span style={{
-                                          minWidth: 0,
-                                          overflowWrap: "anywhere"
-                                        }}>
+                                        <span className="mc-directory-option-label">
                                             {getLabel(item)}
                                         </span>
 
@@ -748,15 +586,144 @@ function DirectoryPicker({
   );
 }
 
+// Dropdown tìm kiếm dùng chung cho bộ lọc danh sách quản trị.
+// Không ảnh hưởng DirectoryPicker trong biểu mẫu thêm/sửa nghề.
+function AdminFilterPicker({ id, label, value, options, allLabel, onChange, disabled = false }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const searchRef = useRef(null);
+  const isOpen = open && !disabled;
+  const selected = options.find((item) => item.value === value);
+  const selectedLabel = selected?.label || (value ? "Lựa chọn không khả dụng" : allLabel);
+  const filtered = options.filter((item) =>
+      normalizeSearch(item.label).includes(normalizeSearch(query)),
+  );
+
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
+
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+      setQuery("");
+    }
+  }, [disabled]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    searchRef.current?.focus({ preventScroll: true });
+    const onOutside = (event) => {
+      if (!rootRef.current?.contains(event.target)) {
+        setOpen(false);
+        setQuery("");
+      }
+    };
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [isOpen]);
+
+  const select = (nextValue) => {
+    // Giữ nguyên handler changeFilter(setter) và việc trở về trang 1.
+    onChange({ target: { value: nextValue } });
+    close();
+    triggerRef.current?.focus({ preventScroll: true });
+  };
+
+  const renderOption = (item) => (
+      <button
+          key={item.value}
+          type="button"
+          className="mc-directory-option"
+          aria-pressed={value === item.value}
+          onClick={() => select(item.value)}
+      >
+        <span className="mc-directory-option-label">{item.label}</span>
+        {value === item.value && <Check size={16} aria-hidden="true" />}
+      </button>
+  );
+
+  return (
+      <div
+          ref={rootRef}
+          className="mc-directory-picker mc-filter-picker"
+          onBlur={(event) => {
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+              close();
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && isOpen) {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+              triggerRef.current?.focus({ preventScroll: true });
+            }
+          }}
+      >
+        <button
+            ref={triggerRef}
+            id={id}
+            type="button"
+            className="mc-control mc-directory-trigger"
+            disabled={disabled}
+            aria-label={`${label}: ${selectedLabel}`}
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? `${id}-menu` : undefined}
+            onClick={() => {
+              setOpen((prev) => !prev);
+              setQuery("");
+            }}
+        >
+          <span className="mc-directory-label">{selectedLabel}</span>
+          <ChevronDown size={16} aria-hidden="true" className="mc-filter-chevron" />
+        </button>
+
+        {isOpen && (
+            <div id={`${id}-menu`} className="mc-directory-menu">
+              <div className="mc-filter-search-wrap">
+                <Search size={15} aria-hidden="true" />
+                <input
+                    ref={searchRef}
+                    type="search"
+                    className="mc-control mc-directory-search"
+                    aria-label={`Tìm ${label.toLowerCase()}`}
+                    placeholder={`Tìm ${label.toLowerCase()}...`}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                      }
+                    }}
+                />
+              </div>
+              {renderOption({ value: "", label: allLabel })}
+              <div className="mc-directory-options" role="group" aria-label={`Danh sách ${label.toLowerCase()}`}>
+                {filtered.length ? filtered.map(renderOption) : (
+                    <p className="mc-directory-empty" role="status">
+                      Không tìm thấy {label.toLowerCase()}.
+                    </p>
+                )}
+              </div>
+            </div>
+        )}
+      </div>
+  );
+}
+
 export default function ManageCrafts({ mode = "list" }) {
   const { id } = useParams();
 
   return (
-    <CraftManagement
-      key={`${mode}-${id || ""}`}
-      mode={mode}
-      editingId={id || null}
-    />
+      <CraftManagement
+          key={`${mode}-${id || ""}`}
+          mode={mode}
+          editingId={id || null}
+      />
   );
 }
 
@@ -843,7 +810,7 @@ function CraftManagement({ mode, editingId }) {
       }
     } catch (err) {
       setError(
-        err.response?.data?.message ||
+          err.response?.data?.message ||
           err.message ||
           "Không tải được dữ liệu nghề thủ công.",
       );
@@ -864,7 +831,7 @@ function CraftManagement({ mode, editingId }) {
       setDirectories(data);
     } catch (err) {
       setDirectoryError(
-        err.response?.data?.message ||
+          err.response?.data?.message ||
           "Không tải được nhóm nghề. Vui lòng thử tải lại.",
       );
     } finally {
@@ -882,7 +849,7 @@ function CraftManagement({ mode, editingId }) {
           setVillages(Array.isArray(data) ? data : []);
         } catch (err) {
           setError(
-            err.response?.data?.message ||
+              err.response?.data?.message ||
               "Không tải được danh sách làng nghề.",
           );
         }
@@ -936,14 +903,14 @@ function CraftManagement({ mode, editingId }) {
   // Tạo slug từ tên nghề
   const createSlug = (value) => {
     return value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/đ/g, "d")
-      .replace(/Đ/g, "d")
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "d")
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
   };
 
   // ==============================
@@ -958,20 +925,20 @@ function CraftManagement({ mode, editingId }) {
       return {
         ...prev,
         villageIds: isSelected
-          ? prev.villageIds.filter((id) => id !== villageId)
-          : [...prev.villageIds, villageId],
+            ? prev.villageIds.filter((id) => id !== villageId)
+            : [...prev.villageIds, villageId],
       };
     });
   };
 
   // Tìm kiếm làng nghề
   const filteredVillages = villages.filter((village) =>
-    village.name?.toLowerCase().includes(villageSearch.trim().toLowerCase()),
+      village.name?.toLowerCase().includes(villageSearch.trim().toLowerCase()),
   );
 
   // Lấy thông tin các làng nghề đã chọn
   const selectedVillages = villages.filter((village) =>
-    form.villageIds.includes(village._id),
+      form.villageIds.includes(village._id),
   );
 
   // ==============================
@@ -980,38 +947,38 @@ function CraftManagement({ mode, editingId }) {
 
   // Nhóm nghề chính / nhóm nhỏ. Chỉ cho chọn nhóm đang hoạt động.
   const directoryById = new Map(
-    directories.map((item) => [getDirectoryId(item._id), item]),
+      directories.map((item) => [getDirectoryId(item._id), item]),
   );
   const getDirectoryLabel = (item) => {
     const parent = directoryById.get(getDirectoryId(item.parentId));
     return parent ? `${parent.name} › ${item.name}` : item.name;
   };
   const directoryOptions = directories
-    .filter((item) => {
-      const parentId = getDirectoryId(item.parentId);
-      const parent = directoryById.get(parentId);
-      return (
-        item.isActive && (!parentId || (parent?.isActive && !parent.parentId))
-      );
-    })
-    .sort((a, b) => {
-      const aRoot = directoryById.get(getDirectoryId(a.parentId)) || a;
-      const bRoot = directoryById.get(getDirectoryId(b.parentId)) || b;
-      return (
-        (aRoot.sortOrder ?? 0) - (bRoot.sortOrder ?? 0) ||
-        aRoot.name.localeCompare(bRoot.name, "vi") ||
-        Number(Boolean(a.parentId)) - Number(Boolean(b.parentId)) ||
-        (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
-        a.name.localeCompare(b.name, "vi")
-      );
-    });
+      .filter((item) => {
+        const parentId = getDirectoryId(item.parentId);
+        const parent = directoryById.get(parentId);
+        return (
+            item.isActive && (!parentId || (parent?.isActive && !parent.parentId))
+        );
+      })
+      .sort((a, b) => {
+        const aRoot = directoryById.get(getDirectoryId(a.parentId)) || a;
+        const bRoot = directoryById.get(getDirectoryId(b.parentId)) || b;
+        return (
+            (aRoot.sortOrder ?? 0) - (bRoot.sortOrder ?? 0) ||
+            aRoot.name.localeCompare(bRoot.name, "vi") ||
+            Number(Boolean(a.parentId)) - Number(Boolean(b.parentId)) ||
+            (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
+            a.name.localeCompare(b.name, "vi")
+        );
+      });
   const selectedDirectoryId = getDirectoryId(form.directoryId);
   const selectedDirectory = directoryById.get(selectedDirectoryId);
   const unavailableDirectory =
-    Boolean(selectedDirectoryId) &&
-    !directoryOptions.some(
-      (item) => getDirectoryId(item._id) === selectedDirectoryId,
-    );
+      Boolean(selectedDirectoryId) &&
+      !directoryOptions.some(
+          (item) => getDirectoryId(item._id) === selectedDirectoryId,
+      );
 
   const handleChooseImages = (event) => {
     const files = Array.from(event.target.files || []);
@@ -1027,7 +994,7 @@ function CraftManagement({ mode, editingId }) {
       }
       if (file.size > MAX_IMAGE_BYTES || file.size === 0) {
         messages.push(
-          `${file.name}: dung lượng phải lớn hơn 0 và không quá 5 MB.`,
+            `${file.name}: dung lượng phải lớn hơn 0 và không quá 5 MB.`,
         );
         continue;
       }
@@ -1088,15 +1055,15 @@ function CraftManagement({ mode, editingId }) {
 
     if (unavailableDirectory) {
       setError(
-        "Nhóm nghề đã chọn không còn khả dụng. Vui lòng chọn nhóm nghề khác.",
+          "Nhóm nghề đã chọn không còn khả dụng. Vui lòng chọn nhóm nghề khác.",
       );
       return;
     }
 
     const sourceReferences = cleanCraftTextList(form.sourceReferences);
     if (
-      sourceReferences.length > 30 ||
-      sourceReferences.some((value) => value.length > 2048)
+        sourceReferences.length > 30 ||
+        sourceReferences.some((value) => value.length > 2048)
     ) {
       setError("Nguồn tư liệu: tối đa 30 mục, mỗi mục không quá 2048 ký tự.");
       window.scrollTo(0, 0);
@@ -1108,15 +1075,15 @@ function CraftManagement({ mode, editingId }) {
       title: step.title.trim(),
       description: step.description.trim(),
       imageUrl:
-        typeof step.imageUrl === "string"
-          ? step.imageUrl.trim()
-          : step.imageUrl,
+          typeof step.imageUrl === "string"
+              ? step.imageUrl.trim()
+              : step.imageUrl,
       order: index + 1,
     }));
     const invalidStep = steps.findIndex((step) => !step.title);
     if (invalidStep !== -1) {
       setError(
-        `Vui lòng nhập tên bước ${invalidStep + 1} trong quy trình chế tác.`,
+          `Vui lòng nhập tên bước ${invalidStep + 1} trong quy trình chế tác.`,
       );
       window.scrollTo(0, 0);
       return;
@@ -1138,7 +1105,7 @@ function CraftManagement({ mode, editingId }) {
     try {
       const images = [...form.images];
       const pending = images.filter(
-        (image) => typeof image !== "string",
+          (image) => typeof image !== "string",
       ).length;
       let uploaded = 0;
       for (let index = 0; index < images.length; index++) {
@@ -1164,7 +1131,7 @@ function CraftManagement({ mode, editingId }) {
         setForm((prev) => ({
           ...prev,
           processSteps: prev.processSteps.map((step, i) =>
-            i === index ? { ...step, imageUrl: url } : step,
+              i === index ? { ...step, imageUrl: url } : step,
           ),
         }));
       }
@@ -1185,9 +1152,9 @@ function CraftManagement({ mode, editingId }) {
       closeForm(true);
     } catch (err) {
       const message =
-        err.response?.data?.message ||
-        err.message ||
-        "Không thể lưu nghề thủ công.";
+          err.response?.data?.message ||
+          err.message ||
+          "Không thể lưu nghề thủ công.";
       if (uploading) setImageError(`Không thể tải ảnh: ${message}`);
       setError(message);
     } finally {
@@ -1220,7 +1187,7 @@ function CraftManagement({ mode, editingId }) {
       directoryId: craft.directoryId?._id || craft.directoryId || "",
 
       villageIds: (craft.villageIds || []).map(
-        (village) => village._id || village,
+          (village) => village._id || village,
       ),
 
       description: craft.description || "",
@@ -1234,14 +1201,14 @@ function CraftManagement({ mode, editingId }) {
       processSteps: readCraftSteps(craft.processSteps),
 
       images: Array.isArray(craft.images)
-        ? craft.images.filter(
-            (image) => typeof image === "string" && image.trim(),
+          ? craft.images.filter(
+              (image) => typeof image === "string" && image.trim(),
           )
-        : [],
+          : [],
 
       sourceReferences: Array.isArray(craft.sourceReferences)
-        ? craft.sourceReferences.filter((value) => typeof value === "string")
-        : [],
+          ? craft.sourceReferences.filter((value) => typeof value === "string")
+          : [],
 
       isPublished: craft.isPublished || false,
     });
@@ -1308,21 +1275,21 @@ function CraftManagement({ mode, editingId }) {
 
   const totalCrafts = crafts.length;
   const publishedCount = crafts.filter((craft) =>
-    Boolean(craft.isPublished),
+      Boolean(craft.isPublished),
   ).length;
   const hiddenCount = totalCrafts - publishedCount;
 
   // Bộ lọc quản trị gồm cả nhóm đã ẩn; khác với danh sách nhóm dùng khi thêm nghề.
   const filterDirectories = [...directories].sort((a, b) =>
-    getDirectoryLabel(a).localeCompare(getDirectoryLabel(b), "vi"),
+      getDirectoryLabel(a).localeCompare(getDirectoryLabel(b), "vi"),
   );
   const filterVillages = [...villages].sort((a, b) =>
-    (a.name || "").localeCompare(b.name || "", "vi"),
+      (a.name || "").localeCompare(b.name || "", "vi"),
   );
 
   // Nếu chọn nhóm chính, lấy cả nghề thuộc các nhóm nhỏ trực thuộc.
   const matchingDirectoryIds = new Set(
-    directoryFilter ? [directoryFilter] : [],
+      directoryFilter ? [directoryFilter] : [],
   );
   if (directoryFilter) {
     directories.forEach((item) => {
@@ -1336,18 +1303,18 @@ function CraftManagement({ mode, editingId }) {
   const filteredCrafts = crafts.filter((craft) => {
     const matchesSearch = normalizeSearch(craft.name).includes(keyword);
     const matchesDirectory =
-      !directoryFilter ||
-      matchingDirectoryIds.has(getDirectoryId(craft.directoryId));
+        !directoryFilter ||
+        matchingDirectoryIds.has(getDirectoryId(craft.directoryId));
     const matchesVillage =
-      !villageFilter ||
-      (craft.villageIds || []).some(
-        (village) => getDirectoryId(village) === villageFilter,
-      );
+        !villageFilter ||
+        (craft.villageIds || []).some(
+            (village) => getDirectoryId(village) === villageFilter,
+        );
     const matchesStatus =
-      !statusFilter ||
-      (statusFilter === "published"
-        ? Boolean(craft.isPublished)
-        : !craft.isPublished);
+        !statusFilter ||
+        (statusFilter === "published"
+            ? Boolean(craft.isPublished)
+            : !craft.isPublished);
     return matchesSearch && matchesDirectory && matchesVillage && matchesStatus;
   });
 
@@ -1355,16 +1322,16 @@ function CraftManagement({ mode, editingId }) {
   const currentPage = Math.min(Math.max(1, page), totalPages);
   const startIndex = (currentPage - 1) * pageSize;
   const paginatedCrafts = filteredCrafts.slice(
-    startIndex,
-    startIndex + pageSize,
+      startIndex,
+      startIndex + pageSize,
   );
   const hasFilters = Boolean(
-    search.trim() || directoryFilter || villageFilter || statusFilter,
+      search.trim() || directoryFilter || villageFilter || statusFilter,
   );
   const visiblePageNumbers = Array.from(
-    { length: Math.min(5, totalPages) },
-    (_, index) =>
-      Math.max(1, Math.min(currentPage - 2, totalPages - 4)) + index,
+      { length: Math.min(5, totalPages) },
+      (_, index) =>
+          Math.max(1, Math.min(currentPage - 2, totalPages - 4)) + index,
   );
 
   // Khi xóa nghề cuối trang, tự trở về trang hợp lệ.
@@ -1375,10 +1342,10 @@ function CraftManagement({ mode, editingId }) {
   // Nhóm đang lọc đã bị xóa khỏi danh sách sau khi đóng Modal.
   useEffect(() => {
     if (
-      !directoriesLoading &&
-      !directoryError &&
-      directoryFilter &&
-      !directories.some((item) => getDirectoryId(item._id) === directoryFilter)
+        !directoriesLoading &&
+        !directoryError &&
+        directoryFilter &&
+        !directories.some((item) => getDirectoryId(item._id) === directoryFilter)
     ) {
       setDirectoryFilter("");
       setPage(1);
@@ -1408,1299 +1375,999 @@ function CraftManagement({ mode, editingId }) {
   // ==============================
 
   return (
-    <div className="admin-page admin-heritage-page">
-      {/* TIÊU ĐỀ */}
-      <div className="admin-page-heading">
-        <div>
-          <h1 style={{ margin: 0 }}>
-            {isCreatePage
-              ? "Thêm nghề thủ công"
-              : isEditPage
-                ? "Cập nhật nghề thủ công"
-                : "Quản lý nghề thủ công"}
-          </h1>
+      <div className="admin-page admin-heritage-page mc-page">
+        {/* TIÊU ĐỀ */}
+        <div className="admin-page-heading">
+          <div>
+            <h1 className="mc-heading-reset">
+              {isCreatePage
+                  ? "Thêm nghề thủ công"
+                  : isEditPage
+                      ? "Cập nhật nghề thủ công"
+                      : "Quản lý nghề thủ công"}
+            </h1>
 
-          <p
-            style={{
-              margin: "7px 0 0",
-              color: "var(--text-muted)",
-            }}
-          >
-            {isCreatePage
-              ? "Thêm thông tin về một nghề thủ công mới."
-              : isEditPage
-                ? "Chỉnh sửa thông tin và hình ảnh nghề thủ công."
-                : "Quản lý thông tin, danh mục và làng nghề liên quan."}
-          </p>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
-          {isFormPage ? (
-            <button
-              type="button"
-              className="btn-outline"
-              onClick={() => closeForm()}
-              disabled={saving}
+            <p
+                className="mc-page-subtitle"
             >
-              ← Quay lại danh sách
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={() => setShowDirectoryModal(true)}
-                disabled={saving}
-              >
-                <FolderTree size={17} />
-                Quản lý danh mục
-              </button>
-
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={handleOpenCreate}
-                disabled={saving}
-              >
-                <Plus size={17} />
-                Thêm nghề
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* THỐNG KÊ TOÀN BỘ NGHỀ THỦ CÔNG */}
-      {!isFormPage && (
-        <>
-          <div className="admin-stat-grid">
-            <AdminStatCard label="Tổng số nghề" value={loading ? "…" : error && !crafts.length ? "—" : totalCrafts} icon={Hammer} selected={statusFilter === ""} onClick={() => { setStatusFilter(""); setPage(1); }} />
-            <AdminStatCard label="Đang công khai" value={loading ? "…" : error && !crafts.length ? "—" : publishedCount} icon={Eye} tone="success" selected={statusFilter === "published"} onClick={() => { setStatusFilter("published"); setPage(1); }} />
-            <AdminStatCard label="Chưa công khai" value={loading ? "…" : error && !crafts.length ? "—" : hiddenCount} icon={EyeOff} tone="neutral" selected={statusFilter === "hidden"} onClick={() => { setStatusFilter("hidden"); setPage(1); }} />
+              {isCreatePage
+                  ? "Thêm thông tin về một nghề thủ công mới."
+                  : isEditPage
+                      ? "Chỉnh sửa thông tin và hình ảnh nghề thủ công."
+                      : "Quản lý thông tin, danh mục và làng nghề liên quan."}
+            </p>
           </div>
 
-          {/* TÌM KIẾM VÀ BỘ LỌC */}
           <div
-            className="admin-filter-card admin-heritage-filters"
+              className="mc-page-actions"
           >
-            <label htmlFor="craft-search" className="admin-search">
-              <Search
-                size={18}
-                color="var(--text-muted)"
-                style={{ flexShrink: 0 }}
-              />
-              <input
-                id="craft-search"
-                aria-label="Tìm theo tên nghề thủ công"
-                placeholder="Tìm theo tên nghề thủ công..."
-                value={search}
-                onChange={changeFilter(setSearch)}
-              />
-            </label>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
-                gap: 10,
-                alignItems: "end",
-              }}
-            >
-              <div style={{ minWidth: 0 }}>
-                <label
-                  htmlFor="craft-filter-directory"
-                  style={{ display: "block", fontSize: 13, marginBottom: 5 }}
+            {isFormPage ? (
+                <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => closeForm()}
+                    disabled={saving}
                 >
-                  Nhóm nghề
-                </label>
-                <select
-                  id="craft-filter-directory"
-                  value={directoryFilter}
-                  onChange={changeFilter(setDirectoryFilter)}
-                  style={craftBasicControlStyle}
-                  disabled={directoriesLoading || Boolean(directoryError)}
-                >
-                  <option value="">Tất cả nhóm nghề</option>
-                  {filterDirectories.map((item) => (
-                    <option key={item._id} value={getDirectoryId(item._id)}>
-                      {getDirectoryLabel(item)}
-                      {item.isActive ? "" : " (Đã ẩn)"}
-                    </option>
-                  ))}
-                </select>
+                  ← Quay lại danh sách
+                </button>
+            ) : (
+                <>
+                  <button
+                      type="button"
+                      className="btn-outline"
+                      onClick={() => setShowDirectoryModal(true)}
+                      disabled={saving}
+                  >
+                    <FolderTree size={17} />
+                    Quản lý danh mục
+                  </button>
+
+                  <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={handleOpenCreate}
+                      disabled={saving}
+                  >
+                    <Plus size={17} />
+                    Thêm nghề
+                  </button>
+                </>
+            )}
+          </div>
+        </div>
+
+        {/* THỐNG KÊ TOÀN BỘ NGHỀ THỦ CÔNG */}
+        {!isFormPage && (
+            <>
+              <div className="admin-stat-grid">
+                <AdminStatCard label="Tổng số nghề" value={loading ? "…" : error && !crafts.length ? "—" : totalCrafts} icon={Hammer} selected={statusFilter === ""} onClick={() => { setStatusFilter(""); setPage(1); }} />
+                <AdminStatCard label="Đang công khai" value={loading ? "…" : error && !crafts.length ? "—" : publishedCount} icon={Eye} tone="success" selected={statusFilter === "published"} onClick={() => { setStatusFilter("published"); setPage(1); }} />
+                <AdminStatCard label="Chưa công khai" value={loading ? "…" : error && !crafts.length ? "—" : hiddenCount} icon={EyeOff} tone="neutral" selected={statusFilter === "hidden"} onClick={() => { setStatusFilter("hidden"); setPage(1); }} />
               </div>
-              <div style={{ minWidth: 0 }}>
-                <label
-                  htmlFor="craft-filter-village"
-                  style={{ display: "block", fontSize: 13, marginBottom: 5 }}
-                >
-                  Làng nghề
-                </label>
-                <select
-                  id="craft-filter-village"
-                  value={villageFilter}
-                  onChange={changeFilter(setVillageFilter)}
-                  style={craftBasicControlStyle}
-                >
-                  <option value="">Tất cả làng nghề</option>
-                  {filterVillages.map((item) => (
-                    <option key={item._id} value={getDirectoryId(item._id)}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <label
-                  htmlFor="craft-filter-status"
-                  style={{ display: "block", fontSize: 13, marginBottom: 5 }}
-                >
-                  Trạng thái
-                </label>
-                <select
-                  id="craft-filter-status"
-                  value={statusFilter}
-                  onChange={changeFilter(setStatusFilter)}
-                  style={craftBasicControlStyle}
-                >
-                  <option value="">Tất cả trạng thái</option>
-                  <option value="published">Đang công khai</option>
-                  <option value="hidden">Chưa công khai</option>
-                </select>
-              </div>
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={resetFilters}
-                disabled={!hasFilters}
-                style={{
-                  height: 44,
-                  minWidth: 0,
-                  maxWidth: "100%",
-                  boxSizing: "border-box",
-                  justifyContent: "center",
-                }}
+
+              {/* TÌM KIẾM VÀ BỘ LỌC */}
+              <div
+                  className="admin-filter-card admin-heritage-filters"
               >
-                <RotateCcw size={15} /> Đặt lại bộ lọc
+                <label htmlFor="craft-search" className="admin-search">
+                  <Search
+                      size={18}
+                      color="var(--text-muted)"
+                      className="mc-search-icon"
+                  />
+                  <input
+                      id="craft-search"
+                      aria-label="Tìm theo tên nghề thủ công"
+                      placeholder="Tìm theo tên nghề thủ công..."
+                      value={search}
+                      onChange={changeFilter(setSearch)}
+                  />
+                </label>
+                <div
+                    className="mc-filter-grid"
+                >
+                  <div className="mc-filter-field">
+                    <label
+                        htmlFor="craft-filter-directory"
+                        className="mc-filter-label"
+                    >
+                      Nhóm nghề
+                    </label>
+                    <AdminFilterPicker
+                        id="craft-filter-directory"
+                        label="Nhóm nghề"
+                        value={directoryFilter}
+                        allLabel="Tất cả nhóm nghề"
+                        onChange={changeFilter(setDirectoryFilter)}
+                        disabled={directoriesLoading || Boolean(directoryError)}
+                        options={filterDirectories.map((item) => ({
+                          value: getDirectoryId(item._id),
+                          label: `${getDirectoryLabel(item)}${item.isActive ? "" : " (Đã ẩn)"}`,
+                        }))}
+                    />
+                  </div>
+                  <div className="mc-filter-field">
+                    <label
+                        htmlFor="craft-filter-village"
+                        className="mc-filter-label"
+                    >
+                      Làng nghề
+                    </label>
+                    <AdminFilterPicker
+                        id="craft-filter-village"
+                        label="Làng nghề"
+                        value={villageFilter}
+                        allLabel="Tất cả làng nghề"
+                        onChange={changeFilter(setVillageFilter)}
+                        options={filterVillages.map((item) => ({
+                          value: getDirectoryId(item._id),
+                          label: item.name,
+                        }))}
+                    />
+                  </div>
+                  <div className="mc-filter-field">
+                    <label
+                        htmlFor="craft-filter-status"
+                        className="mc-filter-label"
+                    >
+                      Trạng thái
+                    </label>
+                    <select
+                        id="craft-filter-status"
+                        value={statusFilter}
+                        onChange={changeFilter(setStatusFilter)}
+                        className="mc-control"
+                    >
+                      <option value="">Tất cả trạng thái</option>
+                      <option value="published">Đang công khai</option>
+                      <option value="hidden">Chưa công khai</option>
+                    </select>
+                  </div>
+                  <button
+                      type="button"
+                      className="btn-outline mc-reset-filter"
+                      onClick={resetFilters}
+                      disabled={!hasFilters}
+                  >
+                    <RotateCcw size={15} /> Đặt lại bộ lọc
+                  </button>
+                </div>
+              </div>
+            </>
+        )}
+        {directoryError && (
+            <div role="alert" className="alert-error mc-alert-spacing">
+              {directoryError}{" "}
+              <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={loadDirectories}
+                  disabled={directoriesLoading}
+              >
+                <RotateCcw size={15} /> Tải lại nhóm nghề
               </button>
             </div>
-          </div>
-        </>
-      )}
-      {directoryError && (
-        <div role="alert" className="alert-error" style={{ marginBottom: 16 }}>
-          {directoryError}{" "}
-          <button
-            type="button"
-            className="btn-outline"
-            onClick={loadDirectories}
-            disabled={directoriesLoading}
-          >
-            <RotateCcw size={15} /> Tải lại nhóm nghề
-          </button>
-        </div>
-      )}
+        )}
 
-      {/* THÔNG BÁO LỖI */}
-      {error && (
-        <div role="alert" className="alert-error" style={{ marginBottom: 16 }}>
-          {error}
-        </div>
-      )}
+        {/* THÔNG BÁO LỖI */}
+        {error && (
+            <div role="alert" className="alert-error mc-alert-spacing">
+              {error}
+            </div>
+        )}
 
-      {/* ==========================
+        {/* ==========================
                 FORM THÊM / SỬA
             ========================== */}
 
-      {isFormPage && showForm && (
-        <form
-          onSubmit={handleSave}
-          className="form-card"
-          style={{ marginBottom: 24 }}
-        >
-          <fieldset
-            disabled={saving}
-            style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}
-          >
-            {/* TIÊU ĐỀ FORM */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
+        {isFormPage && showForm && (
+            <form
+                onSubmit={handleSave}
+                className="form-card mc-craft-form"
             >
-              <h3 style={{ margin: 0 }}>
-                {editingId ? "Cập nhật nghề thủ công" : "Thêm nghề thủ công"}
-              </h3>
-
-              <button
-                type="button"
-                className="btn-icon"
-                onClick={closeForm}
-                aria-label="Đóng biểu mẫu"
-              >
-                <X size={17} />
-              </button>
-            </div>
-
-            {/* THÔNG TIN CƠ BẢN */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
-                alignItems: "start",
-                minWidth: 0,
-                gap: 14,
-                marginTop: 14,
-              }}
-            >
-              {/* TÊN NGHỀ */}
-              <label
-                style={{
-                  display: "grid",
-                  gap: 6,
-                  minWidth: 0,
-                  fontWeight: 600,
-                }}
-              >
-                Tên nghề thủ công *
-                <input
-                  style={craftBasicControlStyle}
-                  required
-                  maxLength={150}
-                  placeholder="Nhập tên nghề thủ công..."
-                  value={form.name}
-                  onChange={(event) =>
-                    setForm({
-                      ...form,
-                      name: event.target.value,
-                    })
-                  }
-                />
-              </label>
-
-              {/* SLUG */}
-              <label
-                style={{
-                  display: "grid",
-                  gap: 6,
-                  minWidth: 0,
-                  fontWeight: 600,
-                }}
-              >
-                Đường dẫn (tự động nếu để trống)
-                <input
-                  style={craftBasicControlStyle}
-                  placeholder="Tự động tạo từ tên nghề"
-                  value={form.slug}
-                  onChange={(event) =>
-                    setForm({
-                      ...form,
-                      slug: event.target.value,
-                    })
-                  }
-                />
-              </label>
-
-              {/* NHÓM NGHỀ - có thể mở quản lý ngay từ biểu mẫu */}
-              <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
-                <label
-                  htmlFor="craft-directory-select"
-                  style={{ fontWeight: 600 }}
-                >
-                  Nhóm nghề *
-                </label>
-                <DirectoryPicker
-                    options={directoryOptions}
-                    value={selectedDirectoryId}
-                    selectedLabel={
-                      directoriesLoading
-                          ? "Đang tải nhóm nghề..."
-                          : directoryError
-                              ? "Không thể tải nhóm nghề"
-                              : selectedDirectory
-                                  ? getDirectoryLabel(selectedDirectory)
-                                  : ""
-                    }
-                    getLabel={getDirectoryLabel}
-                    disabled={
-                        saving ||
-                        directoriesLoading ||
-                        Boolean(directoryError)
-                    }
-                    onChange={(id) => {
-                      setForm((prev) => ({
-                        ...prev,
-                        directoryId: id
-                      }));
-
-                      setError("");
-                    }}
-                />
-                {unavailableDirectory &&
-                  !directoriesLoading &&
-                  !directoryError && (
-                    <small role="status" style={{ color: "var(--primary-b45309)" }}>
-                      Nhóm đã chọn không còn khả dụng. Hãy chọn nhóm khác hoặc
-                      khôi phục nhóm cũ trước khi lưu.
-                    </small>
-                  )}
-                <button
-                  type="button"
-                  className="btn-outline"
-                  onClick={() => {
-                    if (!savingRef.current) setShowDirectoryModal(true);
-                  }}
+              <fieldset
                   disabled={saving}
-                  style={{ justifySelf: "start", fontSize: 13 }}
+                  className="mc-form-fieldset"
+              >
+                {/* TIÊU ĐỀ FORM */}
+                <div
+                    className="mc-form-heading"
                 >
-                  <FolderTree size={15} /> Quản lý nhóm nghề
-                </button>
-              </div>
-            </div>
+                  <h3 className="mc-heading-reset">
+                    {editingId ? "Cập nhật nghề thủ công" : "Thêm nghề thủ công"}
+                  </h3>
 
-            {/* ==========================
+                  <button
+                      type="button"
+                      className="btn-icon"
+                      onClick={closeForm}
+                      aria-label="Đóng biểu mẫu"
+                  >
+                    <X size={17} />
+                  </button>
+                </div>
+
+                {/* THÔNG TIN CƠ BẢN */}
+                <div
+                    className="mc-form-grid"
+                >
+                  {/* TÊN NGHỀ */}
+                  <label
+                      className="mc-field"
+                  >
+                    Tên nghề thủ công *
+                    <input
+                        className="mc-control"
+                        required
+                        maxLength={150}
+                        placeholder="Nhập tên nghề thủ công..."
+                        value={form.name}
+                        onChange={(event) =>
+                            setForm({
+                              ...form,
+                              name: event.target.value,
+                            })
+                        }
+                    />
+                  </label>
+
+                  {/* SLUG */}
+                  <label
+                      className="mc-field"
+                  >
+                    Đường dẫn (tự động nếu để trống)
+                    <input
+                        className="mc-control"
+                        placeholder="Tự động tạo từ tên nghề"
+                        value={form.slug}
+                        onChange={(event) =>
+                            setForm({
+                              ...form,
+                              slug: event.target.value,
+                            })
+                        }
+                    />
+                  </label>
+
+                  {/* NHÓM NGHỀ - có thể mở quản lý ngay từ biểu mẫu */}
+                  <div className="mc-directory-field">
+                    <label
+                        htmlFor="craft-directory-select"
+                        className="mc-field-label"
+                    >
+                      Nhóm nghề *
+                    </label>
+                    <DirectoryPicker
+                        options={directoryOptions}
+                        value={selectedDirectoryId}
+                        selectedLabel={
+                          directoriesLoading
+                              ? "Đang tải nhóm nghề..."
+                              : directoryError
+                                  ? "Không thể tải nhóm nghề"
+                                  : selectedDirectory
+                                      ? getDirectoryLabel(selectedDirectory)
+                                      : ""
+                        }
+                        getLabel={getDirectoryLabel}
+                        disabled={
+                            saving ||
+                            directoriesLoading ||
+                            Boolean(directoryError)
+                        }
+                        onChange={(id) => {
+                          setForm((prev) => ({
+                            ...prev,
+                            directoryId: id
+                          }));
+
+                          setError("");
+                        }}
+                    />
+                    {unavailableDirectory &&
+                        !directoriesLoading &&
+                        !directoryError && (
+                            <small role="status" className="mc-directory-warning">
+                              Nhóm đã chọn không còn khả dụng. Hãy chọn nhóm khác hoặc
+                              khôi phục nhóm cũ trước khi lưu.
+                            </small>
+                        )}
+                    <button
+                        type="button"
+                        className="btn-outline mc-manage-directory"
+                        onClick={() => {
+                          if (!savingRef.current) setShowDirectoryModal(true);
+                        }}
+                        disabled={saving}
+                    >
+                      <FolderTree size={15} /> Quản lý nhóm nghề
+                    </button>
+                  </div>
+                </div>
+
+                {/* ==========================
                         CHỌN NHIỀU LÀNG NGHỀ
                     ========================== */}
 
-            <div
-              style={{
-                marginTop: 18,
-                border: "1px solid var(--border)",
-                borderRadius: 10,
-                padding: 14,
-              }}
-            >
-              <label
-                style={{
-                  fontWeight: 600,
-                  display: "block",
-                  marginBottom: 10,
-                }}
-              >
-                Làng nghề liên quan
-              </label>
-
-              {/* Ô TÌM KIẾM LÀNG NGHỀ */}
-              <div
-                style={{
-                  position: "relative",
-                  marginBottom: 12,
-                }}
-              >
-                <Search
-                  size={17}
-                  color="var(--text-muted)"
-                  style={{
-                    position: "absolute",
-                    left: 10,
-                    top: 11,
-                  }}
-                />
-
-                <input
-                  type="text"
-                  placeholder="Tìm kiếm làng nghề..."
-                  value={villageSearch}
-                  onChange={(event) => setVillageSearch(event.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "10px 10px 10px 36px",
-                    boxSizing: "border-box",
-                  }}
-                />
-              </div>
-
-              {/* SỐ LƯỢNG ĐÃ CHỌN */}
-              <p
-                style={{
-                  fontSize: 13,
-                  color: "var(--text-muted)",
-                  margin: "0 0 8px",
-                }}
-              >
-                Đã chọn {form.villageIds.length} làng nghề
-              </p>
-
-              {/* DANH SÁCH LÀNG NGHỀ */}
-              <div
-                style={{
-                  maxHeight: 180,
-                  overflowY: "auto",
-                  border: "1px solid var(--border)",
-                  borderRadius: 8,
-                  padding: 8,
-                }}
-              >
-                {filteredVillages.length > 0 ? (
-                  filteredVillages.map((village) => {
-                    const checked = form.villageIds.includes(village._id);
-
-                    return (
-                      <label
-                        key={village._id}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 10,
-                          padding: "9px 6px",
-                          cursor: "pointer",
-                          borderBottom: "1px solid var(--border)",
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleVillage(village._id)}
-                        />
-
-                        <span>{village.name}</span>
-                      </label>
-                    );
-                  })
-                ) : (
-                  <p
-                    style={{
-                      textAlign: "center",
-                      color: "var(--text-muted)",
-                      fontSize: 13,
-                      padding: 10,
-                    }}
-                  >
-                    Không tìm thấy làng nghề.
-                  </p>
-                )}
-              </div>
-
-              {/* CÁC LÀNG NGHỀ ĐÃ CHỌN */}
-              <div style={{ marginTop: 14 }}>
-                <p
-                  style={{
-                    fontWeight: 600,
-                    fontSize: 13,
-                    marginBottom: 8,
-                  }}
-                >
-                  Làng nghề đã chọn:
-                </p>
-
                 <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: 8,
-                  }}
+                    className="mc-village-section"
                 >
-                  {selectedVillages.length > 0 ? (
-                    selectedVillages.map((village) => (
-                      <span
-                        key={village._id}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          padding: "6px 10px",
-                          borderRadius: 20,
-                          background: "var(--bg-secondary, #f1f1f1)",
-                          fontSize: 13,
-                        }}
-                      >
+                  <label
+                      className="mc-village-title"
+                  >
+                    Làng nghề liên quan
+                  </label>
+
+                  {/* Ô TÌM KIẾM LÀNG NGHỀ */}
+                  <div
+                      className="mc-village-search"
+                  >
+                    <Search
+                        size={17}
+                        color="var(--text-muted)"
+                        className="mc-village-search-icon"
+                    />
+
+                    <input
+                        type="text"
+                        placeholder="Tìm kiếm làng nghề..."
+                        value={villageSearch}
+                        onChange={(event) => setVillageSearch(event.target.value)}
+                        className="mc-village-search-input"
+                    />
+                  </div>
+
+                  {/* SỐ LƯỢNG ĐÃ CHỌN */}
+                  <p
+                      className="mc-village-count"
+                  >
+                    Đã chọn {form.villageIds.length} làng nghề
+                  </p>
+
+                  {/* DANH SÁCH LÀNG NGHỀ */}
+                  <div
+                      className="mc-village-options"
+                  >
+                    {filteredVillages.length > 0 ? (
+                        filteredVillages.map((village) => {
+                          const checked = form.villageIds.includes(village._id);
+
+                          return (
+                              <label
+                                  key={village._id}
+                                  className="mc-village-option"
+                              >
+                                <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => toggleVillage(village._id)}
+                                />
+
+                                <span>{village.name}</span>
+                              </label>
+                          );
+                        })
+                    ) : (
+                        <p
+                            className="mc-village-empty"
+                        >
+                          Không tìm thấy làng nghề.
+                        </p>
+                    )}
+                  </div>
+
+                  {/* CÁC LÀNG NGHỀ ĐÃ CHỌN */}
+                  <div className="mc-village-selected">
+                    <p
+                        className="mc-village-selected-title"
+                    >
+                      Làng nghề đã chọn:
+                    </p>
+
+                    <div
+                        className="mc-village-chips"
+                    >
+                      {selectedVillages.length > 0 ? (
+                          selectedVillages.map((village) => (
+                              <span
+                                  key={village._id}
+                                  className="mc-village-chip"
+                              >
                         {village.name}
 
-                        <button
-                          type="button"
-                          onClick={() => toggleVillage(village._id)}
-                          title="Bỏ chọn làng nghề"
-                          style={{
-                            border: 0,
-                            background: "transparent",
-                            cursor: "pointer",
-                            padding: 0,
-                            display: "flex",
-                            alignItems: "center",
-                          }}
-                        >
+                                <button
+                                    type="button"
+                                    onClick={() => toggleVillage(village._id)}
+                                    title="Bỏ chọn làng nghề"
+                                    className="mc-village-remove"
+                                >
                           <X size={14} />
                         </button>
                       </span>
-                    ))
-                  ) : (
-                    <span
-                      style={{
-                        color: "var(--text-muted)",
-                        fontSize: 13,
-                      }}
-                    >
+                          ))
+                      ) : (
+                          <span
+                              className="mc-village-none"
+                          >
                       Chưa chọn làng nghề nào.
                     </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* MÔ TẢ NGHỀ */}
-            <div style={{ marginTop: 14 }}>Mô tả nghề thủ công
-            <RichTextEditor label="Mô tả" value={form.description} disabled={saving} onChange={html => setForm(prev => ({ ...prev, description: html }))} />
-            </div>
-
-            {/* LỊCH SỬ NGHỀ */}
-            <div style={{ marginTop: 14 }}>Lịch sử hình thành và phát triển
-            <RichTextEditor label="Lịch sử hình thành" value={form.history} disabled={saving} onChange={html => setForm(prev => ({ ...prev, history: html }))} />
-            </div>
-
-            {/* NGUYÊN LIỆU VÀ CÔNG CỤ SỬ DỤNG */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
-                gap: 14,
-                marginTop: 16,
-                minWidth: 0,
-                alignItems: "start",
-              }}
-            >
-              <CraftTextListEditor
-                field="materials"
-                title="Nguyên liệu"
-                singular="nguyên liệu"
-                placeholder="Ví dụ: Đất sét"
-                values={form.materials}
-                onChange={(materials) =>
-                  setForm((prev) => ({ ...prev, materials }))
-                }
-              />
-              <CraftTextListEditor
-                field="tools"
-                title="Công cụ sử dụng"
-                singular="công cụ"
-                placeholder="Ví dụ: Bàn xoay"
-                values={form.tools}
-                onChange={(tools) => setForm((prev) => ({ ...prev, tools }))}
-              />
-            </div>
-
-            {/* QUY TRÌNH CHẾ TÁC */}
-            <CraftProcessEditor
-              values={form.processSteps}
-              onChange={(processSteps) =>
-                setForm((prev) => ({ ...prev, processSteps }))
-              }
-            />
-
-            {/* NGUỒN TƯ LIỆU THAM KHẢO */}
-            <div style={{ marginTop: 16, minWidth: 0 }}>
-              <CraftTextListEditor
-                field="source-references"
-                title="Nguồn tư liệu tham khảo"
-                singular="nguồn tư liệu"
-                placeholder="Ví dụ: Tên sách, bài viết hoặc https://..."
-                description="Nhập từng tên sách, bài viết, tài liệu hoặc đường dẫn website. Nếu muốn người dùng mở được liên kết, hãy nhập URL http:// hoặc https:// thành một mục riêng. Không bắt buộc."
-                max={30}
-                maxLength={2048}
-                values={form.sourceReferences}
-                onChange={(sourceReferences) =>
-                  setForm((prev) => ({ ...prev, sourceReferences }))
-                }
-              />
-            </div>
-
-            {/* HÌNH ẢNH NGHỀ THỦ CÔNG */}
-            <section
-              aria-labelledby="craft-image-heading"
-              style={{
-                marginTop: 16,
-                border: "1px solid var(--border, #e5d5c5)",
-                borderRadius: 12,
-                padding: 16,
-                minWidth: 0,
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                  flexWrap: "wrap",
-                }}
-              >
-                <h4 id="craft-image-heading" style={{ margin: 0 }}>
-                  Hình ảnh nghề thủ công
-                </h4>
-                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                  {form.images.length}/{MAX_CRAFT_IMAGES} ảnh
-                </span>
-              </div>
-              <p
-                style={{
-                  fontSize: 13,
-                  color: "var(--text-muted)",
-                  margin: "6px 0 14px",
-                }}
-              >
-                Ảnh đại diện sẽ hiển thị trên danh sách nghề. Chọn nhiều ảnh
-                JPG, PNG, WEBP hoặc GIF, tối đa 5 MB/ảnh.
-              </p>
-              <input
-                ref={imageInputRef}
-                type="file"
-                multiple
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                aria-label="Chọn hình ảnh nghề thủ công"
-                onChange={handleChooseImages}
-                hidden
-              />
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns:
-                    "repeat(auto-fill, minmax(min(100%, 168px), 1fr))",
-                  gap: 12,
-                  alignItems: "stretch",
-                }}
-              >
-                {form.images.map((image, index) => (
-                  <div
-                    key={index}
-                    style={{
-                      minWidth: 0,
-                      border: "1px solid var(--border, #e5d5c5)",
-                      borderRadius: 10,
-                      overflow: "hidden",
-                      background: "var(--card-bg, #fff)",
-                    }}
-                  >
-                    <CraftImagePreview image={image} index={index} />
-                    <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        gap: 6,
-                        padding: 8,
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      {index === 0 ? (
-                        <span
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 4,
-                            color: "var(--primary-98612b)",
-                            fontSize: 12,
-                            fontWeight: 600,
-                          }}
-                        >
-                          <Star size={14} fill="currentColor" /> Ảnh đại diện
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          onClick={() => makeCover(index)}
-                          style={{ fontSize: 12, padding: "5px 8px" }}
-                        >
-                          <Star size={13} /> Đặt đại diện
-                        </button>
                       )}
-                      <button
-                        type="button"
-                        className="btn-icon"
-                        aria-label={`Bỏ ảnh ${index + 1}`}
-                        title="Bỏ ảnh"
-                        onClick={() => removeImage(index)}
-                        style={{ color: "var(--cr-danger-b42318)" }}
-                      >
-                        <Trash2 size={15} />
-                      </button>
                     </div>
                   </div>
-                ))}
-                {form.images.length < MAX_CRAFT_IMAGES && (
-                  <button
-                    type="button"
-                    onClick={() => imageInputRef.current?.click()}
-                    style={{
-                      minHeight: 150,
-                      minWidth: 0,
-                      padding: 12,
-                      display: "grid",
-                      placeContent: "center",
-                      justifyItems: "center",
-                      gap: 8,
-                      cursor: "pointer",
-                      background: "var(--cr-surface-soft-faf6f0)",
-                      border: "1px dashed var(--border-cbb29b)",
-                      borderRadius: 10,
-                      color: "var(--primary-8e472b)",
-                      font: "inherit",
-                    }}
+                </div>
+
+                {/* MÔ TẢ NGHỀ */}
+                <textarea
+                    rows="3"
+                    placeholder="Mô tả nghề thủ công"
+                    value={form.description}
+                    onChange={(event) =>
+                        setForm({
+                          ...form,
+                          description: event.target.value,
+                        })
+                    }
+                    className="mc-description"
+                />
+
+                {/* LỊCH SỬ NGHỀ */}
+                <textarea
+                    rows="3"
+                    placeholder="Lịch sử hình thành và phát triển"
+                    value={form.history}
+                    onChange={(event) =>
+                        setForm({
+                          ...form,
+                          history: event.target.value,
+                        })
+                    }
+                    className="mc-history"
+                />
+
+                {/* NGUYÊN LIỆU VÀ CÔNG CỤ SỬ DỤNG */}
+                <div
+                    className="mc-repeat-grid"
+                >
+                  <CraftTextListEditor
+                      field="materials"
+                      title="Nguyên liệu"
+                      singular="nguyên liệu"
+                      placeholder="Ví dụ: Đất sét"
+                      values={form.materials}
+                      onChange={(materials) =>
+                          setForm((prev) => ({ ...prev, materials }))
+                      }
+                  />
+                  <CraftTextListEditor
+                      field="tools"
+                      title="Công cụ sử dụng"
+                      singular="công cụ"
+                      placeholder="Ví dụ: Bàn xoay"
+                      values={form.tools}
+                      onChange={(tools) => setForm((prev) => ({ ...prev, tools }))}
+                  />
+                </div>
+
+                {/* QUY TRÌNH CHẾ TÁC */}
+                <CraftProcessEditor
+                    values={form.processSteps}
+                    onChange={(processSteps) =>
+                        setForm((prev) => ({ ...prev, processSteps }))
+                    }
+                />
+
+                {/* NGUỒN TƯ LIỆU THAM KHẢO */}
+                <div className="mc-process-wrap">
+                  <CraftTextListEditor
+                      field="source-references"
+                      title="Nguồn tư liệu tham khảo"
+                      singular="nguồn tư liệu"
+                      placeholder="Ví dụ: Tên sách, bài viết hoặc https://..."
+                      description="Nhập từng tên sách, bài viết, tài liệu hoặc đường dẫn website. Nếu muốn người dùng mở được liên kết, hãy nhập URL http:// hoặc https:// thành một mục riêng. Không bắt buộc."
+                      max={30}
+                      maxLength={2048}
+                      values={form.sourceReferences}
+                      onChange={(sourceReferences) =>
+                          setForm((prev) => ({ ...prev, sourceReferences }))
+                      }
+                  />
+                </div>
+
+                {/* HÌNH ẢNH NGHỀ THỦ CÔNG */}
+                <section
+                    aria-labelledby="craft-image-heading"
+                    className="mc-image-section"
+                >
+                  <div
+                      className="mc-image-heading"
                   >
-                    <ImagePlus size={28} />
-                    <strong style={{ fontSize: 14 }}>Thêm hình ảnh</strong>
-                    <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                    <h4 id="craft-image-heading" className="mc-heading-reset">
+                      Hình ảnh nghề thủ công
+                    </h4>
+                    <span className="mc-count-text">
+                  {form.images.length}/{MAX_CRAFT_IMAGES} ảnh
+                </span>
+                  </div>
+                  <p
+                      className="mc-image-help"
+                  >
+                    Ảnh đại diện sẽ hiển thị trên danh sách nghề. Chọn nhiều ảnh
+                    JPG, PNG, WEBP hoặc GIF, tối đa 5 MB/ảnh.
+                  </p>
+                  <input
+                      ref={imageInputRef}
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      aria-label="Chọn hình ảnh nghề thủ công"
+                      onChange={handleChooseImages}
+                      hidden
+                  />
+                  <div
+                      className="mc-image-grid"
+                  >
+                    {form.images.map((image, index) => (
+                        <div
+                            key={index}
+                            className="mc-image-card"
+                        >
+                          <CraftImagePreview image={image} index={index} />
+                          <div
+                              className="mc-image-actions"
+                          >
+                            {index === 0 ? (
+                                <span
+                                    className="mc-cover-label"
+                                >
+                          <Star size={14} fill="currentColor" /> Ảnh đại diện
+                        </span>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="btn-outline mc-cover-button"
+                                    onClick={() => makeCover(index)}
+                                >
+                                  <Star size={13} /> Đặt đại diện
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className="btn-icon mc-danger-text"
+                                aria-label={`Bỏ ảnh ${index + 1}`}
+                                title="Bỏ ảnh"
+                                onClick={() => removeImage(index)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </div>
+                    ))}
+                    {form.images.length < MAX_CRAFT_IMAGES && (
+                        <button
+                            type="button"
+                            onClick={() => imageInputRef.current?.click()}
+                            className="mc-add-image"
+                        >
+                          <ImagePlus size={28} />
+                          <strong className="mc-add-image-title">Thêm hình ảnh</strong>
+                          <span className="mc-count-small">
                       Chọn ảnh từ máy
                     </span>
-                  </button>
-                )}
-              </div>
-              {imageError && (
-                <p
-                  role="alert"
-                  style={{ color: "var(--cr-danger-b42318)", fontSize: 13, marginBottom: 0 }}
+                        </button>
+                    )}
+                  </div>
+                  {imageError && (
+                      <p
+                          role="alert"
+                          className="mc-image-error"
+                      >
+                        {imageError}
+                      </p>
+                  )}
+                  <p
+                      className="mc-image-hint"
+                  >
+                    Ảnh mới được tải lên máy chủ khi bạn lưu biểu mẫu. Bỏ ảnh sẽ cập
+                    nhật danh sách ảnh khi lưu.
+                  </p>
+                </section>
+
+                {/* TRẠNG THÁI CÔNG KHAI */}
+                <div
+                    className="mc-publish-row"
                 >
-                  {imageError}
-                </p>
+                  <input
+                      type="checkbox"
+                      checked={form.isPublished}
+                      onChange={(event) =>
+                          setForm({
+                            ...form,
+                            isPublished: event.target.checked,
+                          })
+                      }
+                  />
+
+                  <label>Cho phép công khai nghề thủ công</label>
+                </div>
+
+                {/* NÚT LƯU / HỦY */}
+                <div
+                    className="mc-form-actions"
+                >
+                  <button type="button" className="btn-outline" onClick={closeForm}>
+                    Hủy
+                  </button>
+
+                  <button
+                      type="submit"
+                      className="btn-primary"
+                      disabled={
+                          saving ||
+                          directoriesLoading ||
+                          Boolean(directoryError) ||
+                          unavailableDirectory
+                      }
+                  >
+                    {saving
+                        ? "Đang lưu..."
+                        : isEditPage
+                            ? "Lưu cập nhật"
+                            : "Tạo nghề"}
+                  </button>
+                </div>
+              </fieldset>
+              {saving && (
+                  <p
+                      role="status"
+                      className="mc-form-hint"
+                  >
+                    {saveProgress}
+                  </p>
               )}
-              <p
-                style={{
-                  fontSize: 12,
-                  color: "var(--text-muted)",
-                  margin: "12px 0 0",
-                }}
-              >
-                Ảnh mới được tải lên máy chủ khi bạn lưu biểu mẫu. Bỏ ảnh sẽ cập
-                nhật danh sách ảnh khi lưu.
-              </p>
-            </section>
-
-            {/* TRẠNG THÁI CÔNG KHAI */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                marginTop: 12,
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={form.isPublished}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    isPublished: event.target.checked,
-                  })
-                }
-              />
-
-              <label>Cho phép công khai nghề thủ công</label>
-            </div>
-
-            {/* NÚT LƯU / HỦY */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: 8,
-                marginTop: 16,
-              }}
-            >
-              <button type="button" className="btn-outline" onClick={closeForm}>
-                Hủy
-              </button>
-
-              <button
-                type="submit"
-                className="btn-primary"
-                disabled={
-                  saving ||
-                  directoriesLoading ||
-                  Boolean(directoryError) ||
-                  unavailableDirectory
-                }
-              >
-                {saving
-                  ? "Đang lưu..."
-                  : isEditPage
-                    ? "Lưu cập nhật"
-                    : "Tạo nghề"}
-              </button>
-            </div>
-          </fieldset>
-          {saving && (
-            <p
-              role="status"
-              style={{
-                color: "var(--text-muted)",
-                fontSize: 13,
-                textAlign: "right",
-                marginBottom: 0,
-              }}
-            >
-              {saveProgress}
-            </p>
-          )}
-        </form>
-      )}
-      {!isFormPage && (
-        <>
-          {/* ==========================
+            </form>
+        )}
+        {!isFormPage && (
+            <>
+              {/* ==========================
                 SỐ LƯỢNG VÀ XÓA BỘ LỌC
             ========================== */}
 
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 10,
-              marginBottom: 10,
-              color: "var(--text-muted)",
-              fontSize: ".9rem",
-            }}
-          >
+              <div
+                  className="mc-table-summary"
+              >
             <span>
               {loading
-                ? "Đang cập nhật..."
-                : `Tìm thấy ${filteredCrafts.length} / ${totalCrafts} nghề thủ công`}
+                  ? "Đang cập nhật..."
+                  : `Tìm thấy ${filteredCrafts.length} / ${totalCrafts} nghề thủ công`}
             </span>
 
-            <button
-              type="button"
-              className="btn-outline"
-              onClick={loadCrafts}
-              disabled={loading}
-            >
-              <RotateCcw size={14} />
-              Tải lại danh sách
-            </button>
-          </div>
+                <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={loadCrafts}
+                    disabled={loading}
+                >
+                  <RotateCcw size={14} />
+                  Tải lại danh sách
+                </button>
+              </div>
 
-          {/* ==========================
+              {/* ==========================
                 BẢNG DANH SÁCH NGHỀ
             ========================== */}
 
-          <div
-            className="admin-table-wrapper admin-heritage-table-wrapper"
-          >
-            <table role="table" data-responsive-table="true" className="admin-table"
-            >
-              <thead role="rowgroup">
-                <tr role="row"
+              <div
+                  className="admin-table-wrapper admin-heritage-table-wrapper"
+              >
+                <table role="table" data-responsive-table="true" className="admin-table"
                 >
-                  <th role="columnheader" scope="col" style={{ width: 116 }}>
-                    Hình ảnh
-                  </th>
-
-                  <th role="columnheader" scope="col">Tên nghề</th>
-
-                  <th role="columnheader" scope="col">Danh mục</th>
-
-                  <th role="columnheader" scope="col">Số làng nghề</th>
-
-                  <th role="columnheader" scope="col">Trạng thái</th>
-
-                  <th role="columnheader" scope="col">Thao tác</th>
-                </tr>
-              </thead>
-
-              <tbody role="rowgroup">
-                {paginatedCrafts.map((craft) => (
+                  <thead role="rowgroup">
                   <tr role="row"
-                    key={craft._id}
                   >
-                    <td role="cell" data-label="Ảnh"
-                      style={{ verticalAlign: "middle" }}
-                    >
-                      <div style={{ width: "var(--image-admin-width)" }}>
-                        <div
-                          style={{
-                            borderRadius: 9,
-                            overflow: "hidden",
-                            border: "1px solid var(--border, #e5d5c5)",
-                          }}
+                    <th role="columnheader" scope="col" className="mc-thumbnail-heading">
+                      Hình ảnh
+                    </th>
+
+                    <th role="columnheader" scope="col">Tên nghề</th>
+
+                    <th role="columnheader" scope="col">Danh mục</th>
+
+                    <th role="columnheader" scope="col">Số làng nghề</th>
+
+                    <th role="columnheader" scope="col">Trạng thái</th>
+
+                    <th role="columnheader" scope="col">Thao tác</th>
+                  </tr>
+                  </thead>
+
+                  <tbody role="rowgroup">
+                  {paginatedCrafts.map((craft) => (
+                      <tr role="row"
+                          key={craft._id}
+                      >
+                        <td role="cell" data-label="Ảnh"
+                            className="mc-thumbnail-cell"
                         >
-                          <CraftImagePreview
-                            image={
-                              Array.isArray(craft.images)
-                                ? craft.images.find(
-                                    (image) =>
-                                      typeof image === "string" && image.trim(),
-                                  ) || ""
-                                : ""
-                            }
-                            index={0}
-                          />
-                        </div>
-                        <span
-                          style={{
-                            display: "block",
-                            marginTop: 5,
-                            fontSize: 11,
-                            textAlign: "center",
-                            color: "var(--text-muted, #786557)",
-                          }}
-                        >
+                          <div className="mc-thumbnail-wrap">
+                            <div
+                                className="mc-thumbnail-border"
+                            >
+                              <CraftImagePreview
+                                  image={
+                                    Array.isArray(craft.images)
+                                        ? craft.images.find(
+                                        (image) =>
+                                            typeof image === "string" && image.trim(),
+                                    ) || ""
+                                        : ""
+                                  }
+                                  index={0}
+                              />
+                            </div>
+                            <span
+                                className="mc-thumbnail-count"
+                            >
                           {Array.isArray(craft.images) &&
                           craft.images.filter(
-                            (image) =>
-                              typeof image === "string" && image.trim(),
+                              (image) =>
+                                  typeof image === "string" && image.trim(),
                           ).length > 0
-                            ? `${craft.images.filter((image) => typeof image === "string" && image.trim()).length} ảnh`
-                            : "Chưa có ảnh"}
+                              ? `${craft.images.filter((image) => typeof image === "string" && image.trim()).length} ảnh`
+                              : "Chưa có ảnh"}
                         </span>
-                      </div>
-                    </td>
+                          </div>
+                        </td>
 
-                    <td role="cell" data-label="Tên nghề"
-                      style={{ fontWeight: 600 }}
+                        <td role="cell" data-label="Tên nghề"
+                            className="mc-craft-name"
+                        >
+                          {craft.name}
+                        </td>
+
+                        <td role="cell" data-label="Danh mục">
+                          {(() => {
+                            const directory = directoryById.get(
+                                getDirectoryId(craft.directoryId),
+                            );
+                            return directory
+                                ? getDirectoryLabel(directory)
+                                : craft.directoryId?.name || "—";
+                          })()}
+                        </td>
+
+                        <td role="cell" data-label="Số làng nghề">
+                          {craft.villageIds?.length || 0}
+                        </td>
+
+                        <td role="cell" data-label="Trạng thái">
+                          <span className={`admin-publication-badge ${craft.isPublished ? "is-published" : ""}`}>{craft.isPublished ? "Đang công khai" : "Đang ẩn"}</span>
+                        </td>
+
+                        <td role="cell" data-label="Thao tác" data-mobile-wide="true">
+                          <div
+                              className="mc-table-actions"
+                          >
+                            {/* SỬA */}
+                            <button
+                                type="button"
+                                className="btn-outline"
+                                onClick={() => handleEdit(craft)}
+                                disabled={saving}
+                            >
+                              <Pencil size={14} />
+                              Sửa
+                            </button>
+
+                            {/* ẨN / CÔNG KHAI */}
+                            <button
+                                type="button"
+                                className="btn-outline"
+                                disabled={saving}
+                                onClick={() => handleTogglePublished(craft)}
+                            >
+                              {craft.isPublished ? "Ẩn" : "Công khai"}
+                            </button>
+
+                            {/* XÓA */}
+                            <button
+                                type="button"
+                                className="btn-outline mc-delete-button"
+                                disabled={saving}
+                                onClick={() => handleDelete(craft)}
+                            >
+                              <Trash2 size={14} />
+                              Xóa
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                  ))}
+                  </tbody>
+                </table>
+
+                {/* KHÔNG CÓ DỮ LIỆU */}
+                {!loading && filteredCrafts.length === 0 && (
+                    <p
+                        className="mc-table-empty"
                     >
-                      {craft.name}
-                    </td>
+                      {hasFilters
+                          ? "Không tìm thấy nghề thủ công phù hợp với bộ lọc."
+                          : "Chưa có nghề thủ công nào."}
+                    </p>
+                )}
+              </div>
 
-                    <td role="cell" data-label="Danh mục">
-                      {(() => {
-                        const directory = directoryById.get(
-                          getDirectoryId(craft.directoryId),
-                        );
-                        return directory
-                          ? getDirectoryLabel(directory)
-                          : craft.directoryId?.name || "—";
-                      })()}
-                    </td>
-
-                    <td role="cell" data-label="Số làng nghề">
-                      {craft.villageIds?.length || 0}
-                    </td>
-
-                    <td role="cell" data-label="Trạng thái">
-                      <span className={`admin-publication-badge ${craft.isPublished ? "is-published" : ""}`}>{craft.isPublished ? "Đang công khai" : "Đang ẩn"}</span>
-                    </td>
-
-                    <td role="cell" data-label="Thao tác" data-mobile-wide="true">
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: 8,
-                        }}
-                      >
-                        {/* SỬA */}
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          onClick={() => handleEdit(craft)}
-                          disabled={saving}
-                        >
-                          <Pencil size={14} />
-                          Sửa
-                        </button>
-
-                        {/* ẨN / CÔNG KHAI */}
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          disabled={saving}
-                          onClick={() => handleTogglePublished(craft)}
-                        >
-                          {craft.isPublished ? "Ẩn" : "Công khai"}
-                        </button>
-
-                        {/* XÓA */}
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          style={{
-                            color: "var(--cr-danger-c62828)",
-                            borderColor: "var(--cr-danger-border-f5c2c7)",
-                          }}
-                          disabled={saving}
-                          onClick={() => handleDelete(craft)}
-                        >
-                          <Trash2 size={14} />
-                          Xóa
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            {/* KHÔNG CÓ DỮ LIỆU */}
-            {!loading && filteredCrafts.length === 0 && (
-              <p
-                style={{
-                  padding: 24,
-                  textAlign: "center",
-                  color: "var(--text-muted)",
-                }}
-              >
-                {hasFilters
-                  ? "Không tìm thấy nghề thủ công phù hợp với bộ lọc."
-                  : "Chưa có nghề thủ công nào."}
-              </p>
-            )}
-          </div>
-
-          {/* PHÂN TRANG DANH SÁCH NGHỀ */}
-          <div className="admin-pagination admin-heritage-pagination">
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                flexWrap: "wrap",
-                color: "var(--text-muted)",
-                fontSize: 13,
-              }}
-            >
+              {/* PHÂN TRANG DANH SÁCH NGHỀ */}
+              <div className="admin-pagination admin-heritage-pagination">
+                <div
+                    className="mc-pagination-summary"
+                >
               <span aria-live="polite">
                 {filteredCrafts.length
-                  ? `Hiển thị ${startIndex + 1}–${Math.min(startIndex + pageSize, filteredCrafts.length)} / ${filteredCrafts.length} nghề`
-                  : "Hiển thị 0 nghề"}
+                    ? `Hiển thị ${startIndex + 1}–${Math.min(startIndex + pageSize, filteredCrafts.length)} / ${filteredCrafts.length} nghề`
+                    : "Hiển thị 0 nghề"}
               </span>
-              <label htmlFor="craft-page-size">Số nghề/trang</label>
-              <select
-                id="craft-page-size"
-                value={pageSize}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
-                  setPage(1);
-                }}
-                style={{
-                  ...craftBasicControlStyle,
-                  width: 76,
-                  height: 36,
-                  padding: "0 8px",
-                }}
-              >
-                {[5, 10, 20, 50].map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {filteredCrafts.length > 0 && (
-              <nav
-                className="admin-pagination-buttons" aria-label="Phân trang nghề thủ công"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 6,
-                }}
-              >
-                <button
-                  type="button"
-                  className="btn-outline"
-                  aria-label="Trang trước"
-                  disabled={currentPage === 1}
-                  onClick={() => setPage(currentPage - 1)}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                {visiblePageNumbers[0] > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      onClick={() => setPage(1)}
-                    >
-                      1
-                    </button>
-                    {visiblePageNumbers[0] > 2 && <span>…</span>}
-                  </>
-                )}
-                {visiblePageNumbers.map((number) => (
-                  <button
-                    key={number}
-                    type="button"
-                    className={
-                      number === currentPage ? "btn-primary" : "btn-outline"
-                    }
-                    aria-current={number === currentPage ? "page" : undefined}
-                    aria-label={`Trang ${number}`}
-                    onClick={() => setPage(number)}
+                  <label htmlFor="craft-page-size">Số nghề/trang</label>
+                  <select
+                      id="craft-page-size"
+                      value={pageSize}
+                      onChange={(event) => {
+                        setPageSize(Number(event.target.value));
+                        setPage(1);
+                      }}
+                      className="mc-control mc-page-size"
                   >
-                    {number}
-                  </button>
-                ))}
-                {visiblePageNumbers[visiblePageNumbers.length - 1] <
-                  totalPages && (
-                  <>
-                    {visiblePageNumbers[visiblePageNumbers.length - 1] <
-                      totalPages - 1 && <span>…</span>}
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      onClick={() => setPage(totalPages)}
+                    {[5, 10, 20, 50].map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                    ))}
+                  </select>
+                </div>
+                {filteredCrafts.length > 0 && (
+                    <nav
+                        className="admin-pagination-buttons mc-pagination-buttons" aria-label="Phân trang nghề thủ công"
                     >
-                      {totalPages}
-                    </button>
-                  </>
+                      <button
+                          type="button"
+                          className="btn-outline"
+                          aria-label="Trang trước"
+                          disabled={currentPage === 1}
+                          onClick={() => setPage(currentPage - 1)}
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      {visiblePageNumbers[0] > 1 && (
+                          <>
+                            <button
+                                type="button"
+                                className="btn-outline"
+                                onClick={() => setPage(1)}
+                            >
+                              1
+                            </button>
+                            {visiblePageNumbers[0] > 2 && <span>…</span>}
+                          </>
+                      )}
+                      {visiblePageNumbers.map((number) => (
+                          <button
+                              key={number}
+                              type="button"
+                              className={
+                                number === currentPage ? "btn-primary" : "btn-outline"
+                              }
+                              aria-current={number === currentPage ? "page" : undefined}
+                              aria-label={`Trang ${number}`}
+                              onClick={() => setPage(number)}
+                          >
+                            {number}
+                          </button>
+                      ))}
+                      {visiblePageNumbers[visiblePageNumbers.length - 1] <
+                          totalPages && (
+                              <>
+                                {visiblePageNumbers[visiblePageNumbers.length - 1] <
+                                    totalPages - 1 && <span>…</span>}
+                                <button
+                                    type="button"
+                                    className="btn-outline"
+                                    onClick={() => setPage(totalPages)}
+                                >
+                                  {totalPages}
+                                </button>
+                              </>
+                          )}
+                      <button
+                          type="button"
+                          className="btn-outline"
+                          aria-label="Trang tiếp theo"
+                          disabled={currentPage === totalPages}
+                          onClick={() => setPage(currentPage + 1)}
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+                    </nav>
                 )}
-                <button
-                  type="button"
-                  className="btn-outline"
-                  aria-label="Trang tiếp theo"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setPage(currentPage + 1)}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </nav>
-            )}
-          </div>
-        </>
-      )}
-      {/* Quản lý danh mục trong cùng trang, không làm mất dữ liệu form. */}
-      {showDirectoryModal && (
-        <CraftDirectoryModal onClose={closeDirectoryModal} />
-      )}
+              </div>
+            </>
+        )}
+        {/* Quản lý danh mục trong cùng trang, không làm mất dữ liệu form. */}
+        {showDirectoryModal && (
+            <CraftDirectoryModal onClose={closeDirectoryModal} />
+        )}
 
-      {/* ==========================
+        {/* ==========================
                 HỘP THOẠI XÁC NHẬN XÓA
             ========================== */}
-      {craftToDelete && (
-        <div
-          ref={deleteOverlayRef}
-          onClick={closeDelete}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 9999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 20,
-            background: "rgba(15, 23, 42, 0.55)",
-            backdropFilter: "blur(3px)",
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: 430,
-              padding: 28,
-              borderRadius: 16,
-              background: "var(--card-bg, #ffffff)",
-              boxShadow: "0 20px 60px rgba(0, 0, 0, 0.22)",
-              textAlign: "center",
-              animation: "deleteModalIn 0.18s ease-out",
-            }}
-          >
+        {craftToDelete && (
             <div
-              style={{
-                width: 64,
-                height: 64,
-                margin: "0 auto 18px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: "50%",
-                color: "var(--cr-danger-dc2626)",
-                background: "var(--cr-danger-bg-fee2e2)",
-              }}
-            >
-              <Trash2 size={29} />
-            </div>
-
-            <h2
-              id="delete-dialog-title"
-              style={{
-                margin: "0 0 10px",
-                fontSize: 21,
-                color: "var(--text, #1f2937)",
-              }}
-            >
-              Xác nhận xóa nghề thủ công?
-            </h2>
-
-            <p
-              style={{
-                margin: "0 0 8px",
-                color: "var(--text-muted, #6b7280)",
-                lineHeight: 1.6,
-              }}
-            >
-              Bạn có chắc chắn muốn xóa nghề:
-            </p>
-
-            <p
-              style={{
-                margin: "0 0 12px",
-                color: "var(--text, #1f2937)",
-                fontWeight: 700,
-                overflowWrap: "anywhere",
-              }}
-            >
-              “{craftToDelete.name}”
-            </p>
-
-            <p
-              style={{
-                margin: "0 0 24px",
-                color: "var(--text-muted, #9ca3af)",
-                fontSize: 13,
-                lineHeight: 1.5,
-              }}
-            >
-              Hãy kiểm tra kỹ trước khi xác nhận thao tác này.
-            </p>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                gap: 10,
-              }}
-            >
-              <button
-                type="button"
-                className="btn-outline"
+                ref={deleteOverlayRef}
                 onClick={closeDelete}
-                disabled={deleteBusy}
-                style={{
-                  flex: 1,
-                  justifyContent: "center",
-                  padding: "11px 14px",
-                }}
+                className="mc-delete-overlay"
+            >
+              <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="delete-dialog-title"
+                  onClick={(event) => event.stopPropagation()}
+                  className="mc-delete-dialog"
               >
-                Hủy
-              </button>
+                <div
+                    className="mc-delete-icon"
+                >
+                  <Trash2 size={29} />
+                </div>
 
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={deleteBusy}
-                style={{
-                  flex: 1,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 7,
-                  padding: "11px 14px",
-                  border: "1px solid var(--cr-danger-border-dc2626)",
-                  borderRadius: 8,
-                  background: "#dc2626",
-                  color: "#ffffff",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                <Trash2 size={15} />
-                Xác nhận xóa
-              </button>
+                <h2
+                    id="delete-dialog-title"
+                    className="mc-delete-title"
+                >
+                  Xác nhận xóa nghề thủ công?
+                </h2>
+
+                <p
+                    className="mc-delete-description"
+                >
+                  Bạn có chắc chắn muốn xóa nghề:
+                </p>
+
+                <p
+                    className="mc-delete-name"
+                >
+                  “{craftToDelete.name}”
+                </p>
+
+                <p
+                    className="mc-delete-warning"
+                >
+                  Hãy kiểm tra kỹ trước khi xác nhận thao tác này.
+                </p>
+
+                <div
+                    className="mc-delete-actions"
+                >
+                  <button
+                      type="button"
+                      className="btn-outline mc-delete-cancel"
+                      onClick={closeDelete}
+                      disabled={deleteBusy}
+                  >
+                    Hủy
+                  </button>
+
+                  <button
+                      type="button"
+                      onClick={confirmDelete}
+                      disabled={deleteBusy}
+                      className="mc-delete-confirm"
+                  >
+                    <Trash2 size={15} />
+                    Xác nhận xóa
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
   );
 }
