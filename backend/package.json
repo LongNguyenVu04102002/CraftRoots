@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "seed": "node seeds/seed.js",
     "seed:translations": "node seeds/seedTranslations.js",
-    "seed:content": "node seeds/seedContent.js"
+    "seed:content": "node seeds/seedContent.js",
+    "seed:profiles": "node seeds/seedProfiles.js"
   },
   "keywords": [],
   "author": "",

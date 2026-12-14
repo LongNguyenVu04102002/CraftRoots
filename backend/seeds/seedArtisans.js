@@ -6,9 +6,9 @@ const Craft = require('../models/Craft');
 const Village = require('../models/Village');
 const seedByKey = require('./helpers/seedByKey');
 const { loadSlugMap, getRequiredId } = require('./helpers/loadSlugMap');
-const fixtures = require('./data/artisans');
+const defaultFixtures = require('./data/artisans');
 
-module.exports = async function seedArtisans(adminId) {
+module.exports = async function seedArtisans(adminId, { fixtures = defaultFixtures } = {}) {
   if (mongoose.connection.name !== 'craftroots_demo') throw new Error('Chỉ seed nghệ nhân vào craftroots_demo');
   const password = process.env.SEED_USER_PASSWORD;
   if (!password || password.length < 12 || bcrypt.truncates(password)) throw new Error('SEED_USER_PASSWORD không hợp lệ');
