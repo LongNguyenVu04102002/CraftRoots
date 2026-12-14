@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { Dropdown, message as antdMessage } from "antd";
 import ThemeToggle from "./ThemeToggle";
+import LanguageSwitcher from "./LanguageSwitcher";
 import {
   User,
   LogOut,
@@ -20,6 +21,8 @@ import ResponsiveDrawer, {
   useMobileNavigation,
 } from "./responsive/ResponsiveDrawer";
 
+import { useTranslation } from "react-i18next";
+
 export default function Navbar() {
   const [message, messageHolder] = antdMessage.useMessage();
   const navigate = useNavigate();
@@ -27,6 +30,7 @@ export default function Navbar() {
   const mobile = useMobileNavigation();
   const [menuOpen, setMenuOpen] = useState(false);
   const { favorites, allowed } = useFavorites();
+  const { t } = useTranslation(["navbar", "common"]);
   useEffect(() => setMenuOpen(false), [location.key, mobile]);
 
   // 1. Lấy thông tin đăng nhập dùng chung
@@ -34,15 +38,10 @@ export default function Navbar() {
 
   // 2. Xác định đường dẫn bằng role thật
   const role = user?.role;
-  const roleName =
-    role === "ADMIN"
-      ? " Quản trị viên"
-      : role === "ARTISAN"
-        ? " Nghệ nhân "
-        : " Người dùng ";
+  const roleName = t(`common:roles.${role || "USER"}`);
 
   // 3.Lấy fullName của user
-  const displayName = user?.fullName || "Tài khoản";
+  const displayName = user?.fullName || t("common:account");
   //tạo URL ảnh đại diện từ Backend
   const avatarSrc = user?.avatarUrl
     ? new URL(user.avatarUrl, "http://localhost:5000").href
@@ -61,7 +60,7 @@ export default function Navbar() {
 
       navigate("/login", { replace: true });
     } catch (error) {
-      message.error(error.message || "Đăng xuất thất bại");
+      message.error(error.message || t("logoutFailed"));
     }
   };
 
@@ -73,7 +72,7 @@ export default function Navbar() {
       // Phần thông tin tài khoản ở đầu Dropdown
       label: (
         <div className="navbar-menu-header">
-          <span>VAI TRÒ</span>
+          <span>{t("common:role")}</span>
           <strong>{roleName}</strong>
         </div>
       ),
@@ -82,9 +81,9 @@ export default function Navbar() {
       children: [
         ...accountLinks
           .filter(({ key }) => key !== "admin")
-          .map(({ key, label }) => ({
+          .map(({ key }) => ({
             key,
-            label,
+            label: t(`common:accountLinks.${key}`),
             icon:
               key === "favorites" ? (
                 <Heart size={16} />
@@ -100,7 +99,7 @@ export default function Navbar() {
         },
         {
           key: "logout",
-          label: "Đăng xuất",
+          label: t("common:logout"),
           icon: <LogOut size={16} />,
           danger: true,
         },
@@ -118,12 +117,12 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="container navbar-inner" aria-label="Điều hướng chính">
+    <nav className="container navbar-inner" aria-label={t("mainNavigation")}>
       {messageHolder}
       <button
         type="button"
         className="cr-public-menu-toggle cr-mobile-menu-button"
-        aria-label="Mở menu"
+        aria-label={t("openMenu")}
         aria-expanded={mobile && menuOpen}
         aria-controls="cr-public-drawer"
         onClick={() => setMenuOpen(true)}
@@ -131,34 +130,35 @@ export default function Navbar() {
         <Menu size={24} />
       </button>
       {/* LOGO */}
-      <Link to={basePath} className="brand" aria-label="CraftRoots Trang chủ">
+      <Link to={basePath} className="brand" aria-label={t("common:brandHome")}>
         <BrandLogo />
       </Link>
 
       {/* CÁC LIÊN KẾT */}
       <div className="nav-links">
         <NavLink to={basePath} end>
-          Trang chủ
+          {t("home")}
         </NavLink>
 
-        <NavLink to="/crafts">Nghề thủ công</NavLink>
+        <NavLink to="/crafts">{t("crafts")}</NavLink>
 
-        <NavLink to={villagePath}>Làng nghề</NavLink>
+        <NavLink to={villagePath}>{t("villages")}</NavLink>
 
-        <NavLink to="/artifacts">Hiện vật</NavLink>
+        <NavLink to="/artifacts">{t("artifacts")}</NavLink>
 
-        <NavLink to="/contact">Liên hệ</NavLink>
+        <NavLink to="/contact">{t("contact")}</NavLink>
       </div>
 
       {/* TÀI KHOẢN */}
       <div className="nav-actions">
+        {!mobile && <LanguageSwitcher />}
         {!mobile && <ThemeToggle />}
         {allowed && (
           <Link
             to="/favorites"
             className="btn-outline favorite-nav"
-            aria-label={`Yêu thích, ${favorites.length} nội dung`}
-            title="Danh sách yêu thích"
+            aria-label={t("favoriteCount", { count: favorites.length })}
+            title={t("common:accountLinks.favorites")}
           >
             <span className="favorite-nav-icon">
               <Heart size={18} strokeWidth={2.1} />
@@ -172,7 +172,7 @@ export default function Navbar() {
         {role === "ADMIN" && (
           <Link to="/admin" className="btn-badge-admin">
             <ShieldCheck size={15} />
-            Quản trị
+            {t("adminPortal")}
           </Link>
         )}
 
@@ -189,7 +189,7 @@ export default function Navbar() {
               <button
                 type="button"
                 className="btn-outline cr-account-trigger"
-                aria-label={`Tài khoản ${displayName}`}
+                aria-label={t("accountLabel", { name: displayName })}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -198,7 +198,11 @@ export default function Navbar() {
                 }}
               >
                 {avatarSrc ? (
-                  <img src={avatarSrc} alt="Avatar" className="navbar-avatar" />
+                  <img
+                    src={avatarSrc}
+                    alt={t("common:avatar")}
+                    className="navbar-avatar"
+                  />
                 ) : (
                   <User size={18} />
                 )}
@@ -210,7 +214,7 @@ export default function Navbar() {
             </Dropdown>
           ) : (
             <Link to="/login" className="btn-outline nav-login-link">
-              Đăng nhập
+              {t("common:login")}
             </Link>
           ))}
       </div>
@@ -222,13 +226,14 @@ export default function Navbar() {
           onClose={() => setMenuOpen(false)}
         >
           <div className="cr-drawer-links">
+            <LanguageSwitcher />
             <ThemeToggle showLabel />
             {[
-              [basePath, "Trang chủ"],
-              ["/crafts", "Nghề thủ công"],
-              [villagePath, "Làng nghề"],
-              ["/artifacts", "Hiện vật"],
-              ["/contact", "Liên hệ"],
+              [basePath, t("home")],
+              ["/crafts", t("crafts")],
+              [villagePath, t("villages")],
+              ["/artifacts", t("artifacts")],
+              ["/contact", t("contact")],
             ].map(([to, label], index) => (
               <NavLink
                 key={to}
@@ -241,7 +246,7 @@ export default function Navbar() {
             ))}
             {allowed && !user && (
               <NavLink to="/favorites" onClick={() => setMenuOpen(false)}>
-                <Heart size={17} /> Yêu thích
+                <Heart size={17} /> {t("common:favorites")}
               </NavLink>
             )}
             {!checkingAuth &&
@@ -251,13 +256,13 @@ export default function Navbar() {
                     <strong>{displayName}</strong>
                     <small>{roleName}</small>
                   </div>
-                  {accountLinks.map(({ key, to, label }) => (
+                  {accountLinks.map(({ key, to }) => (
                     <NavLink
                       key={key}
                       to={to}
                       onClick={() => setMenuOpen(false)}
                     >
-                      {label}
+                      {t(`common:accountLinks.${key}`)}
                     </NavLink>
                   ))}
                   <button
@@ -267,12 +272,12 @@ export default function Navbar() {
                       handleLogout();
                     }}
                   >
-                    <LogOut size={17} /> Đăng xuất
+                    <LogOut size={17} /> {t("common:logout")}
                   </button>
                 </>
               ) : (
                 <NavLink to="/login" onClick={() => setMenuOpen(false)}>
-                  Đăng nhập
+                  {t("common:login")}
                 </NavLink>
               ))}
           </div>

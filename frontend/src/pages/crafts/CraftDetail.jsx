@@ -403,7 +403,7 @@ export default function CraftDetail({
         <ArrowLeft size={18} /> Quay lại danh sách nghề
       </Link>
       {loading || (result && result.slug !== slug) ? (
-        <Loading text="Đang tải chi tiết nghề thủ công..." />
+        <Loading textKey="loadingDetail.craft" />
       ) : error || !craft ? (
         <section className="cd-panel cd-status" role="status">
           <h1>

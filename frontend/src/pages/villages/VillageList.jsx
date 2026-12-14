@@ -281,7 +281,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
         {loading ? (
           <SkeletonCardGrid
             count={Math.min(pageSize, 6)}
-            label="Đang tải danh sách làng nghề..."
+            labelKey="loadingList.village"
           />
         ) : villages.length === 0 ? (
           <div
@@ -331,7 +331,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
             page={currentPage}
             pageSize={pageSize}
             total={villages.length}
-            itemLabel="làng nghề"
+            itemLabelKey="items.village"
             onPageChange={setCurrentPage}
             onPageSizeChange={handlePageSizeChange}
           />

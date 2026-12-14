@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 // LOGO THƯƠNG HIỆU DÙNG CHUNG
 // Navbar đổi logo theo theme; Sidebar và Footer luôn có nền tối.
 import { ASSETS_IMAGES } from "../assets/images";
@@ -5,6 +6,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import "./BrandLogo.css";
 
 export default function BrandLogo({ variant = "auto" }) {
+  const { t } = useTranslation("common");
   const { theme } = useTheme();
 
   const src =
@@ -17,7 +19,7 @@ export default function BrandLogo({ variant = "auto" }) {
   return (
     <img
       src={src}
-      alt="CraftRoots - Tinh hoa đất trời Việt"
+      alt={t("brandAlt")}
       className={`brand-logo brand-logo--${variant}`}
       width={1500}
       height={509}

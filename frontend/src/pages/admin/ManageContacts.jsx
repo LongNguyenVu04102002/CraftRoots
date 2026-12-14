@@ -443,7 +443,7 @@ export default function ManageContacts() {
         pagination={pagination}
         loading={loading || Boolean(error)}
         onPageChange={handlePageChange}
-        itemLabel="liên hệ"
+        itemLabelKey="items.contact"
       />
       {/* 6. Modal chi tiết liên hệ */}
       <dialog

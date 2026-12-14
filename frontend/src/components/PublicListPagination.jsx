@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import "./PublicListPagination.css";
 
@@ -15,8 +16,9 @@ function scrollToTop() {
 }
 
 export default function PublicListPagination({
-  page, pageSize, total, itemLabel, onPageChange, onPageSizeChange,
+  page, pageSize, total, itemLabel, itemLabelKey = "items.record", onPageChange, onPageSizeChange,
 }) {
+  const { t } = useTranslation("common");
   if (!total) return null;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(page, 1), totalPages);
@@ -30,12 +32,12 @@ export default function PublicListPagination({
   };
 
   return (
-    <nav className="public-list-pagination" aria-label={`Phân trang ${itemLabel}`}>
+    <nav className="public-list-pagination" aria-label={t("pagination.aria", { item: itemLabel ?? t(itemLabelKey) })}>
       <span className="public-list-pagination-info" aria-live="polite">
-        Hiển thị <strong>{first}–{last}</strong> / {total} {itemLabel}
+        <Trans t={t} i18nKey="pagination.range" values={{ first, last, total, item: itemLabel ?? t(itemLabelKey, { count: total }) }} components={{ range: <strong /> }} />
       </span>
       <label className="public-list-pagination-size">
-        Số mục mỗi trang
+        {t("pagination.size")}
         <select value={pageSize} onChange={(event) => {
           const next = readPageSize(event.target.value);
           if (next === pageSize) return;
@@ -47,10 +49,10 @@ export default function PublicListPagination({
       </label>
       <div className="public-list-pagination-actions">
         <button type="button" className="btn-outline" disabled={current === 1}
-          onClick={() => changePage(current - 1)}><ChevronLeft size={16} /> Trang trước</button>
-        <span className="public-list-pagination-page">Trang {current}/{totalPages}</span>
+          onClick={() => changePage(current - 1)}><ChevronLeft size={16} /> {t("pagination.previousPage")}</button>
+        <span className="public-list-pagination-page">{t("pagination.compactPage", { page: current, totalPages })}</span>
         <button type="button" className="btn-outline" disabled={current === totalPages}
-          onClick={() => changePage(current + 1)}>Trang sau <ChevronRight size={16} /></button>
+          onClick={() => changePage(current + 1)}>{t("pagination.nextPage")} <ChevronRight size={16} /></button>
       </div>
     </nav>
   );

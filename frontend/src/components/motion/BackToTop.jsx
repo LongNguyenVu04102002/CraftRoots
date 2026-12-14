@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import "../../styles/navigation-motion.css";
@@ -17,6 +18,7 @@ function getContentScroller(element) {
     : null;
 }
 export default function BackToTop({ admin = false }) {
+  const { t } = useTranslation("common");
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const content = getContentElement(admin);
@@ -62,8 +64,8 @@ export default function BackToTop({ admin = false }) {
     <button
       type="button"
       className={`cr-back-to-top${visible ? " is-visible" : ""}${admin ? " is-admin" : ""}`}
-      aria-label="Về đầu trang"
-      title="Về đầu trang"
+      aria-label={t("backToTop")}
+      title={t("backToTop")}
       aria-hidden={!visible}
       disabled={!visible}
       tabIndex={visible ? 0 : -1}

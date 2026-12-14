@@ -1,0 +1,11 @@
+{
+  "eyebrow": "CRAFTROOTS · TINH HOA ĐẤT TRỜI VIỆT",
+  "notFound": {
+    "title": "Không tìm thấy trang",
+    "description": "Đường dẫn có thể không chính xác, đã thay đổi hoặc không còn tồn tại. Hãy quay về trang chủ để tiếp tục khám phá CraftRoots."
+  },
+  "forbidden": {
+    "title": "Bạn không có quyền truy cập",
+    "description": "Tài khoản hiện tại không có quyền sử dụng chức năng này. Bạn có thể quay về trang chủ hoặc liên hệ quản trị viên để được hỗ trợ."
+  }
+}

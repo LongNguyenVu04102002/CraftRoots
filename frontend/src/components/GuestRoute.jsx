@@ -1,18 +1,20 @@
+import { useTranslation } from "react-i18next";
 //Ngăn người đã đăng nhập truy cập Login/Register
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 
 const GuestRoute = () => {
+  const { t } = useTranslation("common");
   const { user, checkingAuth, authError } = useAuth();
 
   // 1. Chờ kiểm tra phiên đăng nhập
   if (checkingAuth) {
-    return <p>Đang kiểm tra đăng nhập...</p>;
+    return <p>{t("access.checkingAuth")}</p>;
   }
 
   // 2. Lỗi xác thực
   if (authError) {
-    return <p>Không thể xác thực: {authError}</p>;
+    return <p>{t("access.authFailed", { error: authError })}</p>;
   }
 
   // 3. Nếu đã đăng nhập thì chuyển hướng theo Role

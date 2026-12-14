@@ -543,7 +543,7 @@ export default function ManageArtisanApplications() {
           pagination={pagination}
           loading={loading}
           onPageChange={handlePageChange}
-          itemLabel="đơn đăng ký"
+          itemLabelKey="items.application"
         />
       )}
       {/* 6. MODAL CHI TIẾT VÀ XÉT DUYỆT HỒ SƠ */}

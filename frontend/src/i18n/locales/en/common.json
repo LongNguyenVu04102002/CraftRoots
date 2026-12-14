@@ -1,0 +1,106 @@
+{
+  "backHome": "Back to home",
+  "contactSupport": "Contact support",
+  "login": "Log in",
+  "logout": "Log out",
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "edit": "Edit",
+  "search": "Search",
+  "loading": "Loading...",
+  "retry": "Try again",
+  "account": "Account",
+  "avatar": "Profile picture",
+  "role": "ROLE",
+  "favorites": "Favorites",
+  "roles": {
+    "ADMIN": "Administrator",
+    "ARTISAN": "Artisan",
+    "USER": "User"
+  },
+  "accountLinks": {
+    "admin": "Admin Portal",
+    "profile": "Personal Profile",
+    "artisan-dashboard": "Artisan Dashboard",
+    "artisan-profile": "Artisan Profile",
+    "artisan-application": "Artisan Application",
+    "favorites": "Favorites"
+  },
+  "brandAlt": "CraftRoots - The essence of Vietnamese heritage",
+  "brandHome": "CraftRoots Home",
+  "closeMenu": "Close menu",
+  "closeNotice": "Dismiss notification",
+  "backToTop": "Back to top",
+  "loadingHeritage": "Loading heritage data...",
+  "loadingImage": "Loading image...",
+  "advancedFilters": "Advanced filters",
+  "filterActive": "Filters active",
+  "theme": {
+    "darkMode": "Dark mode",
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode",
+    "on": "On",
+    "off": "Off"
+  },
+  "language": {
+    "toEn": "Switch to English",
+    "toVi": "Switch to Vietnamese"
+  },
+  "favorite": {
+    "add": "Add to favorites",
+    "remove": "Remove from favorites",
+    "failed": "Action failed"
+  },
+  "pagination": {
+    "page": "Page {{page}} / {{totalPages}}",
+    "compactPage": "Page {{page}}/{{totalPages}}",
+    "total": "Total: {{total}} {{item}}",
+    "range": "Showing <range>{{first}}–{{last}}</range> / {{total}} {{item}}",
+    "aria": "{{item}} pagination",
+    "size": "Items per page",
+    "previous": "Previous",
+    "next": "Next",
+    "previousPage": "Previous page",
+    "nextPage": "Next page"
+  },
+  "items": {
+    "record": "records",
+    "craft": "crafts",
+    "village": "craft villages",
+    "artifact": "artifacts",
+    "contact": "contacts",
+    "application": "applications",
+    "profile": "profiles",
+    "record_one": "record",
+    "record_other": "records",
+    "craft_one": "craft",
+    "craft_other": "crafts",
+    "village_one": "craft village",
+    "village_other": "craft villages",
+    "artifact_one": "artifact",
+    "artifact_other": "artifacts",
+    "contact_one": "contact",
+    "contact_other": "contacts",
+    "application_one": "application",
+    "application_other": "applications",
+    "profile_one": "profile",
+    "profile_other": "profiles"
+  },
+  "loadingDetail": {
+    "craft": "Loading craft details...",
+    "village": "Loading craft village profile..."
+  },
+  "loadingList": {
+    "craft": "Loading traditional crafts...",
+    "village": "Loading craft villages...",
+    "artifact": "Loading artifacts..."
+  },
+  "access": {
+    "checkingAuth": "Checking sign-in status...",
+    "authFailed": "Unable to authenticate: {{error}}",
+    "checkingArtisan": "Checking artisan access...",
+    "artisanFailed": "Unable to check artisan access",
+    "artisanFailedDescription": "Unable to verify your access status. Please try again or return to the homepage."
+  }
+}

@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Heart } from "lucide-react";
 import { useFavorites } from "../contexts/FavoriteContext";
 
 export default function FavoriteButton({ type, id }) {
+  const { t } = useTranslation("common");
   const { allowed, ready, busy, isFavorite, toggleFavorite } = useFavorites();
 
   const [error, setError] = useState("");
@@ -18,7 +20,7 @@ export default function FavoriteButton({ type, id }) {
     try {
       await toggleFavorite(type, id);
     } catch (error) {
-      setError(error.response?.data?.message || error.message || "Thao tác thất bại");
+      setError(error.response?.data?.message || error.message || t("favorite.failed"));
     }
   };
 
@@ -29,8 +31,8 @@ export default function FavoriteButton({ type, id }) {
         className={`favorite-btn ${active ? "active" : ""}`}
         disabled={!ready || busy}
         aria-pressed={active}
-        aria-label={active ? "Bỏ yêu thích" : "Thêm yêu thích"}
-        title={active ? "Bỏ yêu thích" : "Thêm yêu thích"}
+        aria-label={t(active ? "favorite.remove" : "favorite.add")}
+        title={t(active ? "favorite.remove" : "favorite.add")}
         onClick={handleClick}
       >
         <Heart size={21} fill={active ? "currentColor" : "none"} />

@@ -141,7 +141,7 @@ export default function ManageArtisans() {
         {!profiles.length && <tr role="row"><td role="cell" colSpan={6} className="admin-table-empty">{loading ? "Đang tải hồ sơ..." : error ? "Chưa có dữ liệu để hiển thị." : "Không có hồ sơ phù hợp với bộ lọc."}</td></tr>}
       </tbody></table>
     </div>
-    <Pagination pagination={pagination} loading={loading || Boolean(error)} onPageChange={setPage} itemLabel="hồ sơ" />
+    <Pagination pagination={pagination} loading={loading || Boolean(error)} onPageChange={setPage} itemLabelKey="items.profile" />
     {selected && <dialog ref={dialogRef} className="artisan-detail-dialog" aria-labelledby="artisan-detail-title" onCancel={event => { event.preventDefault(); closeDetails(); }}>
       <header className="artisan-detail-header"><div><span className="artisan-modal-eyebrow">QUẢN LÝ HỒ SƠ</span><h2 id="artisan-detail-title">Chi tiết hồ sơ nghệ nhân</h2><p>{selected.userId?.fullName || selected.displayName} · {selected.userId?.email || "Không có email"}</p></div><button type="button" className="ap-button" aria-label="Đóng" disabled={busy} onClick={closeDetails}><X size={20} /></button></header>
       <div className="artisan-detail-body">

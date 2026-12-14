@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 
@@ -16,6 +17,7 @@ export function useMobileNavigation() {
 
 // Native dialog: focus stays in the drawer, Escape and backdrop close it.
 export default function ResponsiveDrawer({ id, title, open, onClose, children, variant = "public" }) {
+  const { t } = useTranslation("common");
   const dialogRef = useRef(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -41,7 +43,7 @@ export default function ResponsiveDrawer({ id, title, open, onClose, children, v
       <div className="cr-drawer-content">
         <header className="cr-drawer-header">
           <strong id={`${id}-title`}>{title}</strong>
-          <button type="button" className="cr-mobile-menu-button" aria-label="Đóng menu" onClick={onClose} autoFocus><X size={22} /></button>
+          <button type="button" className="cr-mobile-menu-button" aria-label={t("closeMenu")} onClick={onClose} autoFocus><X size={22} /></button>
         </header>
         {children}
       </div>

@@ -1229,7 +1229,7 @@ export default function CraftList({ craftPath = "/crafts" }) {
           {loading ? (
               <SkeletonCardGrid
                   count={6}
-                  label="Đang tải nghề thủ công..."
+                  labelKey="loadingList.craft"
                   minColumnWidth={280}
               />
           ) : error ? (
@@ -1327,7 +1327,7 @@ export default function CraftList({ craftPath = "/crafts" }) {
                     page={page}
                     pageSize={pageSize}
                     total={filtered.length}
-                    itemLabel="nghề"
+                    itemLabelKey="items.craft"
                     onPageChange={changePage}
                     onPageSizeChange={changePageSize}
                 />

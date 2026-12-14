@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 import "../../styles/detail-motion.css";
 
@@ -35,6 +36,7 @@ function ImageLayer({ src, alt, active, settled, onReady, imageClassName, fallba
 }
 
 export default function CrossfadeImage({ src, alt, imageClassName = "", fallback }) {
+  const { t } = useTranslation("common");
   const [shown, setShown] = useState(null);
   const onReady = useCallback((url, label) => setShown({ src: url, alt: label }), []);
   const previous = src && shown && shown.src !== src ? shown : null;
@@ -46,7 +48,7 @@ export default function CrossfadeImage({ src, alt, imageClassName = "", fallback
   return (
     <div className="cr-crossfade">
       {!src ? fallback : !previous && (
-        <div className="cr-crossfade-loading" aria-hidden="true">Đang tải ảnh...</div>
+        <div className="cr-crossfade-loading" aria-hidden="true">{t("loadingImage")}</div>
       )}
       {layers.map((layer) => (
         <ImageLayer key={layer.src} {...layer} onReady={onReady}

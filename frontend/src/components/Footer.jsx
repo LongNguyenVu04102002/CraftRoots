@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 // FOOTER DÙNG CHUNG
 // Hiển thị thông tin cuối trang, liên hệ và các liên kết cần thiết.
 import { Link } from 'react-router-dom';
@@ -8,6 +9,7 @@ import BrandLogo from './BrandLogo';
 import './Footer.css';
 
 export default function Footer() {
+  const { t } = useTranslation(["footer", "common"]);
   const { user, checkingAuth, authError } = useAuth();
   const { homePath, villagePath, accountLinks } = getPortalNavigation(user?.role);
 
@@ -15,37 +17,37 @@ export default function Footer() {
     <footer className="footer">
       <div className="container footer-grid">
         <div className="footer-brand-col">
-          <Link state={FOOTER_SCROLL_STATE} to={homePath} className="footer-logo-badge" aria-label="CraftRoots Trang chủ">
+          <Link state={FOOTER_SCROLL_STATE} to={homePath} className="footer-logo-badge" aria-label={t("common:brandHome")}>
             <BrandLogo variant="footer" />
           </Link>
           <p className="footer-desc">
-            Cổng thông tin số khám phá, kết nối và bảo tồn tinh hoa các làng nghề thủ công truyền thống Việt Nam.
+            {t("description")}
           </p>
         </div>
 
         <div className="footer-col">
-          <h4 className="footer-heading">Khám phá</h4>
+          <h4 className="footer-heading">{t("explore")}</h4>
           <ul className="footer-links">
-            <li><Link state={FOOTER_SCROLL_STATE} to="/crafts">Danh mục nghề thủ công</Link></li>
-            <li><Link state={FOOTER_SCROLL_STATE} to={villagePath}>Bản đồ làng nghề truyền thống</Link></li>
-            <li><Link state={FOOTER_SCROLL_STATE} to="/artifacts">Không gian trưng bày hiện vật</Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to="/crafts">{t("crafts")}</Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to={villagePath}>{t("villages")}</Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to="/artifacts">{t("artifacts")}</Link></li>
           </ul>
         </div>
 
         <div className="footer-col">
-          <h4 className="footer-heading">Kết nối & Đóng góp</h4>
+          <h4 className="footer-heading">{t("connect")}</h4>
           <ul className="footer-links">
-            {!checkingAuth && !authError && accountLinks.map(({ key, label, to }) => (
-              <li key={key}><Link state={FOOTER_SCROLL_STATE} to={to}>{label}</Link></li>
+            {!checkingAuth && !authError && accountLinks.map(({ key, to }) => (
+              <li key={key}><Link state={FOOTER_SCROLL_STATE} to={to}>{t(`common:accountLinks.${key}`)}</Link></li>
             ))}
-            <li><Link state={FOOTER_SCROLL_STATE} to="/contact">Gửi phản hồi / Liên hệ</Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to="/contact">{t("contact")}</Link></li>
           </ul>
         </div>
       </div>
 
       <div className="footer-bottom">
         <div className="container">
-          <p>© 2026 CraftRoots Portal — Tinh Hoa Đất Trời Việt. All rights reserved.</p>
+          <p>{t("copyright")}</p>
         </div>
       </div>
     </footer>

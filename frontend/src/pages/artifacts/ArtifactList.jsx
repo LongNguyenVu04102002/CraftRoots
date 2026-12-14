@@ -855,7 +855,7 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
           )}
         </div>
         {loading ? (
-          <SkeletonCardGrid count={6} label="Đang tải danh sách hiện vật..." />
+          <SkeletonCardGrid count={6} labelKey="loadingList.artifact" />
         ) : (
           <>
             <div
@@ -963,7 +963,7 @@ export default function ArtifactList({ artifactPath = "/artifacts" }) {
               page={current}
               pageSize={pageSize}
               total={filtered.length}
-              itemLabel="hiện vật"
+              itemLabelKey="items.artifact"
               onPageChange={changePage}
               onPageSizeChange={changePageSize}
             />

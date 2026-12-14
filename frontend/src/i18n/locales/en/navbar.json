@@ -1,0 +1,14 @@
+{
+  "home": "Home",
+  "crafts": "Traditional Crafts",
+  "villages": "Craft Villages",
+  "artifacts": "Artifacts",
+  "contact": "Contact",
+  "adminPortal": "Admin",
+  "mainNavigation": "Main navigation",
+  "openMenu": "Open menu",
+  "brandHome": "CraftRoots Home",
+  "favoriteCount": "Favorites: {{count}}",
+  "accountLabel": "Account {{name}}",
+  "logoutFailed": "Failed to log out"
+}

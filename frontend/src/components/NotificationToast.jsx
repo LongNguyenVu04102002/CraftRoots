@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useLayoutEffect, useRef } from "react";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
 import "./NotificationToast.css";
@@ -10,6 +11,7 @@ export default function NotificationToast({
   durationMs = 5000,
   noticeKey,
 }) {
+  const { t } = useTranslation("common");
   const Icon = type === "success" ? CheckCircle2 : AlertCircle;
   const progressRef = useRef(null);
 
@@ -50,7 +52,7 @@ export default function NotificationToast({
         type="button"
         className="notification-toast-close"
         onClick={onClose}
-        aria-label="Đóng thông báo"
+        aria-label={t("closeNotice")}
       >
         <X size={17} />
       </button>

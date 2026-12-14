@@ -36,7 +36,7 @@ export default function VillageDetail({ backPath = "/user/villages" }) {
     );
   }
 
-  if (!village) return <Loading text="Đang tải hồ sơ làng nghề..." />;
+  if (!village) return <Loading textKey="loadingDetail.village" />;
 
   return (
     <div ref={pageRef} className="container page-wrap detail-page">

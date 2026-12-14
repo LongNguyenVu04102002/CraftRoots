@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 // PHÂN TRANG
 // Hiển thị điều hướng giữa các trang dữ liệu khi danh sách có nhiều bản ghi.
 // PHÂN TRANG
@@ -5,8 +6,10 @@ const Pagination = ({
   pagination,
   loading = false,
   onPageChange,
-  itemLabel = "bản ghi",
+  itemLabel,
+  itemLabelKey = "items.record",
 }) => {
+  const { t } = useTranslation("common");
   const { page, totalPages, total } = pagination;
 
   return (
@@ -14,11 +17,11 @@ const Pagination = ({
       {/* 1. Thông tin phân trang */}
       <div className="app-pagination-info">
         <span>
-          Trang {totalPages === 0 ? 0 : page} / {totalPages}
+          {t("pagination.page", { page: totalPages === 0 ? 0 : page, totalPages })}
         </span>
 
         <p>
-          Tổng cộng {total} {itemLabel}
+          {t("pagination.total", { total, item: itemLabel ?? t(itemLabelKey, { count: total }) })}
         </p>
       </div>
 
@@ -29,7 +32,7 @@ const Pagination = ({
           disabled={loading || page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
-          Trước
+          {t("pagination.previous")}
         </button>
 
         {totalPages > 0 && (
@@ -41,7 +44,7 @@ const Pagination = ({
           disabled={loading || page >= totalPages}
           onClick={() => onPageChange(page + 1)}
         >
-          Sau
+          {t("pagination.next")}
         </button>
       </div>
     </div>
