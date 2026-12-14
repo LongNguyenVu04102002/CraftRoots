@@ -88,7 +88,7 @@ function SubmitForm({ type }) {
     const lock = useRef(false), inputRef = useRef(null);
     const set = (k,v) => setForm(prev => ({ ...prev, [k]: v }));
     async function load() { setLoading(true); setOptionsError(''); try {
-        const [directories, villages, crafts, regions] = await Promise.all([craft ? service.getDirectories() : Promise.resolve([]),craft || type === 'ARTIFACT' ? service.getVillages() : Promise.resolve([]), type === 'ARTIFACT' ? service.getCrafts() : Promise.resolve([]), village ? regionService.getPublic() : Promise.resolve([])]);
+        const [directories, villages, crafts, regions] = await Promise.all([craft || type === 'ARTIFACT' ? service.getDirectories() : Promise.resolve([]),craft || type === 'ARTIFACT' ? service.getVillages() : Promise.resolve([]), type === 'ARTIFACT' ? service.getCrafts() : Promise.resolve([]), village ? regionService.getPublic() : Promise.resolve([])]);
         const roots = new Set(directories.filter(d=>!d.parentId).map(d=>String(d._id)));
         const active = directories.filter(d=>!d.parentId || roots.has(String(d.parentId?._id || d.parentId)));
         const ids = new Set(active.map(d=>String(d._id)));

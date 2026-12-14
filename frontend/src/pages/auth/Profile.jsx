@@ -299,6 +299,7 @@ const Profile = () => {
                 label={tUI("profile:profile.fullName")}
                 name="fullName"
                 validateTrigger="onBlur"
+                validateFirst
                 rules={[
                   {
                     required: true,
@@ -330,11 +331,6 @@ const Profile = () => {
                 name="phone"
                 validateTrigger="onBlur"
                 rules={[
-                  {
-                    pattern: /^(?:0\d{9})?$/,
-                    message:
-                      tUI("auth:validation.phoneInvalid"),
-                  },
                   {
                     transform: (value) => value?.trim(),
                     pattern: /^(?:0\d{9})?$/,
@@ -413,6 +409,7 @@ const Profile = () => {
               <Form.Item
                 label={tUI("profile:profile.newPassword")}
                 name="newPassword"
+                validateFirst
                 rules={[
                   {
                     required: true,
@@ -447,6 +444,7 @@ const Profile = () => {
                 label={tUI("profile:profile.confirmNewPassword")}
                 name="confirmPassword"
                 dependencies={["newPassword"]}
+                validateFirst
                 rules={[
                   {
                     required: true,
