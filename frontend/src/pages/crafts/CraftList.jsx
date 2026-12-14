@@ -306,102 +306,102 @@ function CraftCard({ craft, directoryName, villages, craftPath }) {
   return (
       <div className="favorite-card-wrap">
         <Link
-          to={`${craftPath}/${encodeURIComponent(
-              craft.slug || idOf(craft)
-          )}`}
-          className="heritage-card"
-          style={{ display: "flex", flexDirection: "column", minWidth: 0 }}
-      >
-        <div className="card-thumb" style={{ background: "var(--cr-surface-hover-f0e7db)" }}>
-          {source && !brokenImage ? (
-              <img
-                  src={source}
-                  alt={craft.name}
-                  loading="lazy"
-                  onError={() => setBrokenImage(true)}
-              />
-          ) : (
-              <div
-                  style={{
-                    height: "100%",
-                    display: "grid",
-                    placeContent: "center",
-                    justifyItems: "center",
-                    gap: 8,
-                    color: "var(--text-muted-92765e)",
-                  }}
-              >
-                <ImageOff size={30} aria-hidden="true" />
-                <span>{tUI("public:craftDetail.noImageAvailable")}</span>
-              </div>
-          )}
-          <span
-              className="card-badge"
-              style={{
-                maxWidth: "calc(100% - 24px)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-          >
-          {directoryName}
-        </span>
-        </div>
-        <div
-            className="card-body"
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              flex: 1,
-              overflowWrap: "anywhere",
-            }}
+            to={`${craftPath}/${encodeURIComponent(
+                craft.slug || idOf(craft)
+            )}`}
+            className="heritage-card"
+            style={{ display: "flex", flexDirection: "column", minWidth: 0 }}
         >
-          {locations.length > 0 && (
-              <span
-                  className="card-meta"
-                  style={{ display: "flex", alignItems: "center", gap: 5 }}
-              >
-            <MapPin size={14} /> {locations.join(" · ")}
-          </span>
-          )}
-          <h3>{craft.name}</h3>
-          <p>
-            {plainRichText(craft.description) ||
-                plainRichText(craft.history) ||
-                tUI("public:craftList.exploreTraditionalCraftsmanship")}
-          </p>
-          <div style={{ marginTop: "auto", paddingTop: 16 }}>
-            {villages.length > 0 && (
+          <div className="card-thumb" style={{ background: "var(--cr-surface-hover-f0e7db)" }}>
+            {source && !brokenImage ? (
+                <img
+                    src={source}
+                    alt={craft.name}
+                    loading="lazy"
+                    onError={() => setBrokenImage(true)}
+                />
+            ) : (
                 <div
                     style={{
-                      fontSize: ".8rem",
-                      color: "var(--text-muted)",
-                      marginBottom: 12,
+                      height: "100%",
+                      display: "grid",
+                      placeContent: "center",
+                      justifyItems: "center",
+                      gap: 8,
+                      color: "var(--text-muted-92765e)",
                     }}
                 >
-                  {villages
-                      .slice(0, 2)
-                      .map((v) => v.name)
-                      .join(" · ")}
-                  {villages.length > 2
-                      ? tUI("public:craftList.andV1MoreVillages", { v1: villages.length - 2 })
-                      : ""}
+                  <ImageOff size={30} aria-hidden="true" />
+                  <span>{tUI("public:craftDetail.noImageAvailable")}</span>
                 </div>
             )}
             <span
+                className="card-badge"
                 style={{
-                  color: "var(--primary)",
-                  fontWeight: 600,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 7,
+                  maxWidth: "calc(100% - 24px)",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
                 }}
             >
+          {directoryName}
+        </span>
+          </div>
+          <div
+              className="card-body"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                flex: 1,
+                overflowWrap: "anywhere",
+              }}
+          >
+            {locations.length > 0 && (
+                <span
+                    className="card-meta"
+                    style={{ display: "flex", alignItems: "center", gap: 5 }}
+                >
+            <MapPin size={14} /> {locations.join(" · ")}
+          </span>
+            )}
+            <h3>{craft.name}</h3>
+            <p>
+              {plainRichText(craft.description) ||
+                  plainRichText(craft.history) ||
+                  tUI("public:craftList.exploreTraditionalCraftsmanship")}
+            </p>
+            <div style={{ marginTop: "auto", paddingTop: 16 }}>
+              {villages.length > 0 && (
+                  <div
+                      style={{
+                        fontSize: ".8rem",
+                        color: "var(--text-muted)",
+                        marginBottom: 12,
+                      }}
+                  >
+                    {villages
+                        .slice(0, 2)
+                        .map((v) => v.name)
+                        .join(" · ")}
+                    {villages.length > 2
+                        ? tUI("public:craftList.andV1MoreVillages", { v1: villages.length - 2 })
+                        : ""}
+                  </div>
+              )}
+              <span
+                  style={{
+                    color: "var(--primary)",
+                    fontWeight: 600,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 7,
+                  }}
+              >
             {tUI("public:artifactList.learnMore")}{" "}<ArrowRight size={16} />
           </span>
+            </div>
           </div>
-        </div>
-      </Link>
+        </Link>
         <FavoriteButton type="CRAFT" id={craft._id} />
       </div>
   );
@@ -567,13 +567,30 @@ export default function CraftList({ craftPath = "/crafts" }) {
     const parent = directoryMap.get(idOf(d?.parentId));
     return d ? [parent?.name, d.name].filter(Boolean).join(" › ") : "";
   };
-  // Hỗ trợ cả ID và query category theo tên/slug từ trang Home cũ.
-  const selectedDirectory =
+  // URL ưu tiên slug; vẫn đọc được URL cũ chứa ID hoặc tên Việt/Anh.
+  // So khớp slug trước tên để tránh chọn nhầm khi tên trùng slug nhóm khác.
+  const selectedDirectory = category
+      ? activeDirectories.find((d) => d.slug === category) ||
       directoryMap.get(category) ||
-      activeDirectories.find(
-          (d) => (normalize(d.name) === normalize(category) || normalize(d._original?.name) === normalize(category) || normalize(d.translations?.en?.name) === normalize(category)) || d.slug === category,
-      );
+      activeDirectories.find((d) =>
+          [d.name, d._original?.name, d.translations?.en?.name].some(
+              (name) => name && normalize(name) === normalize(category),
+          ),
+      )
+      : undefined;
   const selectedDirectoryId = idOf(selectedDirectory);
+  const selectedDirectorySlug = selectedDirectory?.slug || "";
+
+  // Chuyển URL cũ sang slug sau khi danh mục tải xong.
+  // Giữ nguyên các bộ lọc khác và số trang; không thêm lịch sử trình duyệt.
+  useEffect(() => {
+    if (loading || error || !category || !selectedDirectorySlug ||
+        category === selectedDirectorySlug) return;
+
+    const next = new URLSearchParams(params);
+    next.set("category", selectedDirectorySlug);
+    setParams(next, { replace: true });
+  }, [loading, error, category, selectedDirectorySlug, params, setParams]);
 
   const publicCrafts = useMemo(
       () =>
@@ -600,11 +617,11 @@ export default function CraftList({ craftPath = "/crafts" }) {
     return [...names.values()].sort((a, b) => a.localeCompare(b, uiI18n.language));
   }, [publicCrafts, uiI18n.language]);
   const selectedMaterial = materialOptions.find(
-    (name) => normalizeTag(name) === normalizeTag(material),
+      (name) => normalizeTag(name) === normalizeTag(material),
   ) || material;
   // URL từ trang chi tiết hoặc ngôn ngữ khác vẫn có thể chứa nguyên liệu hợp lệ.
   const materialAvailable = !material || publicCrafts.some(
-    (craft) => matchesTag(bilingualTags(craft, "materials"), material),
+      (craft) => matchesTag(bilingualTags(craft, "materials"), material),
   );
   const craftVillages = (craft) =>
       listOf(craft.villageIds)
@@ -684,6 +701,7 @@ export default function CraftList({ craftPath = "/crafts" }) {
   const selectedRootId =
       idOf(selectedDirectory?.parentId) || selectedDirectoryId;
   const selectedRoot = roots.find((root) => idOf(root) === selectedRootId);
+  const selectedRootSlug = selectedRoot?.slug || "";
   const initialRoots = roots.slice(0, GROUP_LIMIT);
   // Khi thu gọn, giữ nhóm đang chọn trong 5 nút và giữ thứ tự tương đối.
   const compactRoots =
@@ -827,7 +845,7 @@ export default function CraftList({ craftPath = "/crafts" }) {
                         aria-pressed={selectedRootId === idOf(root)}
                         disabled={loading || !!error}
                         title={root.name}
-                        onClick={() => changeFilters({ category: idOf(root) })}
+                        onClick={() => changeFilters({ category: root.slug })}
                     >
                       <span>{root.name}</span>
                     </button>
@@ -880,16 +898,16 @@ export default function CraftList({ craftPath = "/crafts" }) {
                         icon={Layers3}
                         label={tUI("public:craftList.filterSubgroups")}
                         value={
-                          idOf(selectedDirectory?.parentId) ? selectedDirectoryId : ""
+                          idOf(selectedDirectory?.parentId) ? selectedDirectorySlug : ""
                         }
                         onChange={(e) =>
-                            changeFilters({ category: e.target.value || selectedRootId })
+                            changeFilters({ category: e.target.value || selectedRootSlug })
                         }
                         disabled={loading || !!error}
                     >
                       <option value="">{tUI("public:craftList.allSubgroups")}</option>
                       {childOptions.map((d) => (
-                          <option key={idOf(d)} value={idOf(d)}>
+                          <option key={idOf(d)} value={d.slug}>
                             {d.name}
                           </option>
                       ))}
