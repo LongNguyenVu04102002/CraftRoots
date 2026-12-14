@@ -73,289 +73,6 @@ function imageUrl(value) {
   return url.startsWith("/") && !url.startsWith("//") ? url : "";
 }
 
-/* CSS riêng cho trang khám phá nghề, không ảnh hưởng CSS chung của dự án. */
-const craftDiscoveryStyles = `
-.cr-discovery { --cr-accent: var(--primary, #a84b2b); --cr-ink: var(--text-dark, #261810); --cr-muted: var(--text-muted, #6e5747); --cr-border: var(--border, #e7dcd1); }
-.cr-discovery .cr-intro { min-width: 0; margin: 0; padding: 0; }
-.cr-discovery .cr-intro h1 { margin: 0 0 8px; color: var(--cr-ink); font-family: inherit; font-weight: 700; font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.3; letter-spacing: normal; }
-.cr-discovery .cr-intro p { margin: 0; color: var(--cr-muted); line-height: 1.6; font-size: .97rem; }
-.cr-discovery .cr-search { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 680px; min-width: 0; min-height: 54px; margin: 22px 0 0; padding: 5px 9px 5px 18px; border-radius: 999px; background: var(--card-bg); color: var(--cr-muted); box-shadow: 0 2px 8px #24100808; border: 1px solid var(--cr-border); box-sizing: border-box; }
-.cr-discovery .cr-search:focus-within { border-color: var(--border-d8a373); }
-.cr-discovery .cr-search > svg { flex-shrink: 0; color: var(--cr-accent); }
-.cr-discovery .cr-search input { flex: 1 1 0; width: 0; min-width: 0; height: 42px; margin: 0; padding: 0; outline: none; border: 0; background: transparent; font: inherit; color: var(--cr-ink); }
-.cr-discovery .cr-search input::placeholder { color: var(--text-muted-927e70); }
-.cr-discovery .cr-search input::-webkit-search-cancel-button { display: none; }
-.cr-discovery .cr-clear { display: inline-grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--cr-surface-soft-f4ede5); color: var(--cr-muted); cursor: pointer; }
-.cr-discovery .cr-clear:hover { background: var(--cr-surface-hover-e9ddcf); }
-.cr-discovery .cr-filter-area { margin: 24px 0 28px; min-width: 0; }
-.cr-discovery .cr-category-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.cr-discovery .cr-category-heading h2 { font-size: 1rem; margin: 0; color: var(--cr-ink); font-weight: 700; }
-.cr-discovery .cr-category-heading span { color: var(--cr-muted); font-size: .78rem; }
-.cr-discovery .cr-categories { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 9px; padding: 4px 4px 12px; max-height: 180px; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; scrollbar-width: thin; }
-.cr-discovery .cr-category { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; max-width: 100%; padding: 10px 17px; border-radius: 999px; border: 1px solid var(--cr-border); background: var(--card-bg); font: inherit; font-size: .87rem; line-height: 1.35; color: var(--cr-muted); font-weight: 550; cursor: pointer; text-align: left; overflow-wrap: anywhere; transition: background .18s, color .18s, border-color .18s; }
-.cr-discovery .cr-category svg { flex-shrink: 0; }
-.cr-discovery .cr-category:hover:not(:disabled) { border-color: var(--cr-accent); color: var(--cr-accent); }
-.cr-discovery .cr-category[aria-pressed='true'] { color: var(--on-action); background: var(--action); border-color: var(--cr-accent); }
-.cr-discovery .cr-category[aria-pressed='true']:hover:not(:disabled) { color: var(--on-action); background: var(--action-hover); }
-.cr-discovery .cr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid var(--cr-border); border-radius: 15px; background: var(--card-bg); min-width: 0; }
-.cr-discovery .cr-filter-label { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 650; color: var(--cr-ink); padding-right: 13px; border-right: 1px solid var(--cr-border); }
-.cr-discovery .cr-select { position: relative; flex: 1 1 190px; max-width: 100%; min-width: 0; display: flex; align-items: center; }
-.cr-discovery .cr-select > svg { position: absolute; pointer-events: none; color: var(--cr-muted); }
-.cr-discovery .cr-select .cr-select-icon { left: 12px; }
-.cr-discovery .cr-select .cr-chevron { right: 11px; }
-.cr-discovery .cr-select select { display: block; appearance: none; -webkit-appearance: none; width: 100%; max-width: 100%; min-width: 0; height: 43px; padding: 0 32px 0 37px; margin: 0; border: 1px solid var(--cr-border); border-radius: 9px; background: var(--cr-input-faf7f3); font: inherit; font-size: .86rem; color: var(--cr-ink); text-overflow: ellipsis; cursor: pointer; box-sizing: border-box; }
-.cr-discovery .cr-select select:hover:not(:disabled) { border-color: var(--border-bc997d); }
-.cr-discovery .cr-select select:disabled, .cr-discovery .cr-category:disabled { opacity: .6; cursor: not-allowed; }
-.cr-discovery .cr-reset { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; min-height: 40px; border: 0; background: transparent; color: var(--cr-accent); font: inherit; font-size: .83rem; font-weight: 600; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
-.cr-discovery .cr-reset:hover { background: var(--cr-surface-hover-f9f0e8); }
-.cr-discovery button:focus-visible, .cr-discovery select:focus-visible { outline: 2px solid var(--cr-accent); outline-offset: 3px; }
-.cr-discovery .cr-search button:focus-visible { outline-offset: 2px; }
-.cr-discovery .cr-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; }
-.cr-discovery .cr-active-filters > span { font-size: .78rem; color: var(--cr-muted); }
-.cr-discovery .cr-filter-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-ead7c4); background: var(--cr-surface-soft-f6ede3); color: var(--primary-78452b); font: inherit; font-size: .79rem; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
-.cr-discovery .cr-filter-chip svg { flex-shrink: 0; }
-@media (max-width: 700px) {
-  .cr-discovery .cr-search { margin-top: 17px; padding-left: 13px; gap: 8px; min-height: 54px; }
-  .cr-discovery .cr-search input { font-size: .88rem; }
-  .cr-discovery .cr-category { max-width: 100%; padding: 9px 14px; }
-  .cr-discovery .cr-toolbar { gap: 9px; padding: 12px; }
-  .cr-discovery .cr-filter-label { flex: 1 1 100%; border: 0; padding: 0 0 3px; }
-  .cr-discovery .cr-select { flex-basis: 150px; }
-}
-@media (max-width: 420px) { .cr-discovery .cr-select { flex-basis: 100%; } }
-@media (prefers-reduced-motion: reduce) { .cr-discovery .cr-category { transition: none; } }
-
-/* =========================================
-   BỘ LỌC TÌM KIẾM NGHỀ THỦ CÔNG
-========================================= */
-
-.cr-discovery .cr-picker-trigger {
-    width: 100%;
-    min-width: 0;
-    height: 43px;
-    padding: 0 12px;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    border: 1px solid var(--cr-border);
-    border-radius: 9px;
-    background: var(--cr-input-faf7f3);
-    color: var(--cr-ink);
-    font: inherit;
-    font-size: .86rem;
-    text-align: left;
-    cursor: pointer;
-    box-sizing: border-box;
-}
-
-.cr-discovery .cr-picker-trigger span {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.cr-discovery .cr-picker-trigger svg {
-    flex-shrink: 0;
-    color: var(--cr-muted);
-}
-
-.cr-discovery .cr-picker-trigger:hover:not(:disabled) {
-    border-color: var(--border-bc997d);
-}
-
-.cr-discovery .cr-picker-trigger:disabled {
-    opacity: .6;
-    cursor: not-allowed;
-}
-
-.cr-discovery .cr-picker-trigger[aria-expanded="true"] {
-    border-color: var(--cr-accent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--cr-accent) 22%, transparent);
-}
-
-.cr-discovery .cr-picker-trigger[aria-expanded="true"]
-.cr-picker-chevron {
-    transform: rotate(180deg);
-}
-
-/* Đưa dropdown lên trên danh sách nghề */
-.cr-discovery .cr-filter-area:has(.cr-picker-menu) {
-    position: relative;
-    z-index: 20;
-}
-
-.cr-discovery .cr-filter-content:has(.cr-picker-menu),
-.cr-discovery .cr-toolbar:has(.cr-picker-menu) {
-    overflow: visible;
-}
-
-/* Đặt riêng bộ lọc đang mở lên trên các ô chọn bên cạnh. */
-.cr-discovery .cr-select:has(.cr-picker-menu) {
-    z-index: 30;
-}
-
-/* Khung dropdown */
-.cr-discovery .cr-picker-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    right: 0;
-    z-index: 50;
-    padding: 8px;
-    border: 1px solid var(--cr-border);
-    border-radius: 10px;
-    background: var(--card-bg-fffdf9);
-    box-shadow: 0 8px 24px rgba(50, 30, 10, .12);
-    box-sizing: border-box;
-}
-
-/* Ô tìm kiếm */
-.cr-discovery .cr-picker-search {
-    width: 100%;
-    min-width: 0;
-    height: 38px;
-    padding: 8px 10px;
-    margin-bottom: 6px;
-    border: 1px solid var(--cr-border);
-    border-radius: 7px;
-    background: var(--card-bg);
-    font: inherit;
-    font-size: .86rem;
-    color: var(--cr-ink);
-    box-sizing: border-box;
-}
-
-.cr-discovery .cr-picker-search:focus {
-    outline: 2px solid var(--cr-accent);
-    border-color: var(--cr-accent);
-}
-
-/* Danh sách có thanh cuộn riêng */
-.cr-discovery .cr-picker-options {
-    max-height: min(180px, 35vh);
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-bc997d) transparent;
-}
-
-/* Từng lựa chọn */
-.cr-discovery .cr-picker-option {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 9px 10px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--cr-ink);
-    font: inherit;
-    font-size: .86rem;
-    text-align: left;
-    cursor: pointer;
-}
-
-.cr-discovery .cr-picker-option span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.cr-discovery .cr-picker-option svg {
-    flex-shrink: 0;
-}
-
-.cr-discovery .cr-picker-option:disabled {
-    opacity: .55;
-    cursor: not-allowed;
-}
-
-.cr-discovery .cr-picker-option:hover:not(:disabled),
-.cr-discovery .cr-picker-option:focus-visible {
-    background: var(--cr-surface-hover-f7ede0);
-}
-
-.cr-discovery .cr-picker-option[aria-pressed="true"] {
-    background: var(--cr-surface-hover-f1e2cf);
-    color: var(--cr-accent);
-    font-weight: 600;
-}
-
-.cr-discovery .cr-picker-empty {
-    padding: 15px 8px;
-    text-align: center;
-    color: var(--cr-muted);
-    font-size: 13px;
-}
-
-/* Nhóm nghề: nút bo tròn tự xuống hàng, giới hạn mặc định. */
-.cr-discovery .cr-category-heading { margin-bottom: 8px; }
-.cr-discovery .cr-category-row {
-  display: flex; flex-wrap: wrap; align-items: center;
-  gap: 6px 10px; min-width: 0; margin-bottom: 8px;
-}
-.cr-discovery .cr-categories {
-  flex: 0 0 100%; min-width: 0; flex-wrap: wrap; gap: 9px;
-  max-height: none; overflow: visible;
-  padding: 4px; scrollbar-width: thin;
-}
-.cr-discovery .cr-category {
-  flex: 0 1 auto; min-width: 0; min-height: 42px;
-  padding: 10px 17px; max-width: 100%; white-space: normal;
-}
-.cr-discovery .cr-category > span {
-  min-width: 0; overflow-wrap: anywhere;
-}
-.cr-discovery .cr-category-row.is-expanded .cr-categories {
-  flex-basis: 100%; max-height: 180px;
-  overflow-y: auto; overflow-x: hidden;
-  overscroll-behavior: contain;
-}
-.cr-discovery .cr-category-toggle {
-  display: inline-flex; align-items: center; justify-content: center;
-  gap: 5px; flex: 0 0 auto; min-height: 38px;
-  max-width: 100%; padding: 6px 10px; border: 0;
-  border-radius: 8px; background: transparent;
-  color: var(--cr-accent); font: inherit; font-size: .83rem;
-  font-weight: 600; cursor: pointer; box-sizing: border-box;
-}
-.cr-discovery .cr-category-toggle:hover:not(:disabled) { background: var(--cr-surface-hover-f9f0e8); }
-.cr-discovery .cr-category-toggle:disabled { opacity: .6; cursor: not-allowed; }
-.cr-discovery .cr-category-toggle svg { flex-shrink: 0; }
-.cr-discovery .cr-category-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
-.cr-discovery .cr-category-row .cr-category-toggle {
-  margin-inline: auto;
-}
-.cr-discovery .cr-group-overview {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
-  min-width: 0; margin: 0 0 8px; padding: 6px 2px;
-}
-.cr-discovery .cr-group-summary {
-  display: flex; flex: 1 1 220px; flex-wrap: wrap; align-items: baseline;
-  gap: 3px 9px; min-width: 0; overflow-wrap: anywhere;
-}
-.cr-discovery .cr-group-summary strong { color: var(--cr-accent); font-size: .9rem; }
-.cr-discovery .cr-group-summary span { color: var(--cr-muted); font-size: .78rem; }
-.cr-discovery .cr-group-description { min-width: 0; font-size: .8rem; color: var(--cr-muted); }
-.cr-discovery .cr-group-description summary { cursor: pointer; color: var(--cr-accent); }
-.cr-discovery .cr-group-description[open] { flex: 1 1 100%; }
-.cr-discovery .cr-group-description p { margin: 5px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
-.cr-discovery .cr-toolbar { padding: 8px 10px; gap: 8px; }
-.cr-discovery .cr-filter-area { margin-bottom: 18px; }
-.cr-discovery .cr-active-filters { margin-top: 7px; }
-@media (max-width: 700px) {
-  .cr-discovery .cr-categories { flex-basis: 100%; }
-  .cr-discovery .cr-category-toggle { margin-inline: auto; }
-  .cr-discovery .cr-category { padding: 7px 10px; }
-  .cr-discovery .cr-group-overview { padding: 4px 2px; }
-}
-`;
 
 function FilterSelect({
                         icon: Icon,
@@ -869,6 +586,26 @@ export default function CraftList({ craftPath = "/crafts" }) {
           ),
       [crafts, directoryMap],
   );
+  // Khôi phục bộ lọc nguyên liệu từ nhánh thành viên, sử dụng dữ liệu đã bản địa hóa.
+  const materialOptions = useMemo(() => {
+    const names = new Map();
+    publicCrafts.forEach((craft) => {
+      listOf(craft.materials).forEach((value) => {
+        if (typeof value !== "string") return;
+        const name = value.trim().replace(/\s+/g, " ");
+        const key = normalizeTag(name);
+        if (key && !names.has(key)) names.set(key, name);
+      });
+    });
+    return [...names.values()].sort((a, b) => a.localeCompare(b, uiI18n.language));
+  }, [publicCrafts, uiI18n.language]);
+  const selectedMaterial = materialOptions.find(
+    (name) => normalizeTag(name) === normalizeTag(material),
+  ) || material;
+  // URL từ trang chi tiết hoặc ngôn ngữ khác vẫn có thể chứa nguyên liệu hợp lệ.
+  const materialAvailable = !material || publicCrafts.some(
+    (craft) => matchesTag(bilingualTags(craft, "materials"), material),
+  );
   const craftVillages = (craft) =>
       listOf(craft.villageIds)
           .map((v) => villageMap.get(idOf(v)))
@@ -1011,7 +748,6 @@ export default function CraftList({ craftPath = "/crafts" }) {
 
   return (
       <div className="heritage-list-page cr-discovery">
-        <style>{craftDiscoveryStyles}</style>
         <div className="heritage-list-hero">
           <div className="container heritage-list-hero-inner">
             <section
@@ -1194,6 +930,23 @@ export default function CraftList({ craftPath = "/crafts" }) {
                       <option key={idOf(v)} value={idOf(v)}>
                         {v.name}
                       </option>
+                  ))}
+                </FilterSelect>
+                <FilterSelect
+                    icon={Layers3}
+                    label={tUI("public:craftList.filterByMaterial")}
+                    value={selectedMaterial}
+                    onChange={(e) => changeFilters({ material: e.target.value })}
+                    disabled={loading || !!error}
+                >
+                  <option value="">{tUI("public:artifactList.allMaterials")}</option>
+                  {material && !materialOptions.includes(selectedMaterial) && (
+                      <option value={selectedMaterial}>
+                        {materialAvailable ? selectedMaterial : tUI("public:craftList.materialUnavailable", { v1: selectedMaterial })}
+                      </option>
+                  )}
+                  {materialOptions.map((name) => (
+                      <option key={name} value={name}>{name}</option>
                   ))}
                 </FilterSelect>
                 {hasFilters && (

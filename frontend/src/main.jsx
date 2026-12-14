@@ -11,6 +11,10 @@ import "./styles/motion.css";
 import "./styles/responsive.css";
 import "./styles/theme.css";
 import "./styles/stable-layout.css";
+// CSS riêng cho các trang công khai, giữ thứ tự ưu tiên như style cũ.
+import "./pages/crafts/CraftList.css";
+import "./pages/crafts/CraftDetail.css";
+import "./pages/artifacts/ArtifactList.css";
 import "./i18n";
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

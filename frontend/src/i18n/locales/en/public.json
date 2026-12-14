@@ -127,6 +127,8 @@
     "exploreTraditionalCraftsmanship": "Explore traditional craftsmanship.",
     "andV1MoreVillages": " and {{v1}} more villages",
     "unableToLoadTheCraftList": "Unable to load the craft list.",
+    "filterByMaterial": "Filter by material",
+    "materialUnavailable": "{{v1}} (unavailable)",
     "materialV1": "Material: {{v1}}",
     "toolV1": "Tool: {{v1}}",
     "keywordV1": "Keyword: {{v1}}",

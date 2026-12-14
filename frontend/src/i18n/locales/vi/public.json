@@ -127,6 +127,8 @@
     "exploreTraditionalCraftsmanship": "Khám phá thông tin về nghề thủ công truyền thống.",
     "andV1MoreVillages": " và {{v1}} làng khác",
     "unableToLoadTheCraftList": "Không thể tải danh sách nghề.",
+    "filterByMaterial": "Lọc theo nguyên liệu",
+    "materialUnavailable": "{{v1}} (không khả dụng)",
     "materialV1": "Nguyên liệu: {{v1}}",
     "toolV1": "Công cụ: {{v1}}",
     "keywordV1": "Từ khóa: {{v1}}",
