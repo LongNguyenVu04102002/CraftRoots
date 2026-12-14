@@ -14,7 +14,7 @@ import { regionService } from '../../services/regionService';
 import { locationService } from '../../services/locationService';
 import Loading from '../../components/Loading';
 
-const base = '/artisan/dashboard/contributions';
+const base = '/artisan/contributions';
 const labels = () => ({ PENDING: uiI18n.t("artisan:contributionForm.pendingReview"), APPROVED: uiI18n.t("artisan:applicationTimeline.approved"), REJECTED: uiI18n.t("artisan:applicationTimeline.reject") });
 const kind = () => ({ CRAFT: uiI18n.t("navbar:crafts"), ARTIFACT: uiI18n.t("navbar:artifacts"), VILLAGE: uiI18n.t("navbar:villages") });
 const errText = e => translateApiError(e, "", "artisan:contributionForm.unableToCompleteTheRequest");
@@ -74,7 +74,7 @@ function History() {
                 <p>{kind()[x.type]} · {new Date(x.createdAt).toLocaleString(getLocale())}</p>
                 <p>{plainRichText(x.payload?.description) || uiI18n.t("artisan:contributionForm.noDescriptionYet")}</p>
                 {x.reviewNote && <p><strong>{uiI18n.t("artisan:contributionForm.adminNotes")}</strong> {x.reviewNote}</p>}
-                {x.status === 'APPROVED' && x.targetId && (x.type === 'VILLAGE' ? <Link className="btn-outline" to={`/artisan/villages/${x.payload?.slug}`}>{uiI18n.t("artisan:contributionForm.viewPublicProfile")}</Link> : <Link className="btn-outline" to={`${x.type === 'CRAFT' ? '/crafts' : '/artifacts'}/${x.targetId}`}>{uiI18n.t("artisan:contributionForm.viewPublicProfile")}</Link>)}
+                {x.status === 'APPROVED' && x.targetId && (x.type === 'VILLAGE' ? <Link className="btn-outline" to={`/villages/${x.payload?.slug}`}>{uiI18n.t("artisan:contributionForm.viewPublicProfile")}</Link> : <Link className="btn-outline" to={`${x.type === 'CRAFT' ? '/crafts' : '/artifacts'}/${x.targetId}`}>{uiI18n.t("artisan:contributionForm.viewPublicProfile")}</Link>)}
             </article>)}
             <div style={row}><button className="btn-outline" disabled={p===1} onClick={()=>setPage(p-1)}>{tUI("common:pagination.previous")}</button><span>{tUI("artisan:contributionForm.page")}{" "}{p}/{pages}</span><button className="btn-outline" disabled={p===pages} onClick={()=>setPage(p+1)}>{tUI("common:pagination.next")}</button></div>
         </>}

@@ -288,10 +288,10 @@ function TagSection({ title, icon: Icon, values, craftPath, filterKey }) {
   );
 }
 
-// craftPath và villagePath được truyền từ AppRoutes để dùng chung cho các vai trò.
+// Đường dẫn chi tiết và breadcrumb dùng chung cho mọi vai trò.
 export default function CraftDetail({
   craftPath = "/crafts",
-  villagePath = "/user/villages",
+  villagePath = "/villages",
 }) {
   const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
 

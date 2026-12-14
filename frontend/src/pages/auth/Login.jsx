@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { loginUser } from "../../services/authService";
 import { useAuth } from "../../contexts/AuthContext";
+import { getPortalNavigation } from "../../utils/portalNavigation";
 import { useTranslation } from "react-i18next";
 const validateForm = (values, t) => {
   const errors = {};
@@ -64,10 +65,8 @@ const Login = () => {
       signIn(data.user);
       showAuthSuccess(t("login.success"));
 
-      const role = data.user?.role;
-      const destination =
-        role === "ADMIN" ? "/admin" : role === "ARTISAN" ? "/artisan" : "/user";
-      navigate(destination, { replace: true });
+      const { homePath } = getPortalNavigation(data.user?.role);
+      navigate(homePath, { replace: true });
     } catch (error) {
       setSubmitError(apiErrorInfo(error, "", "auth:login.failed"));
     } finally {

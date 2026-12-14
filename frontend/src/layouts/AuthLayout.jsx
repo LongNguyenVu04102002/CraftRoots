@@ -126,7 +126,7 @@ const AuthLayout = () => {
     <div className="auth-layout">
       <div className="auth-frame">
         <div className="auth-topbar">
-          <Link state={SMOOTH_SCROLL_STATE} to="/user" className="auth-home-link">
+          <Link state={SMOOTH_SCROLL_STATE} to="/" className="auth-home-link">
             <House size={22} aria-hidden="true" />
             {t("navbar:home")}
           </Link>

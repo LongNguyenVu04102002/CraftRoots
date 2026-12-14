@@ -1,3 +1,4 @@
+import { getPortalNavigation } from "../../utils/portalNavigation";
 import { apiErrorInfo, translateApiError, useApiErrorState } from "../../i18n/apiErrors";
 import { useTranslation } from "react-i18next";
 import uiI18n from "../../i18n/index.js";
@@ -69,12 +70,7 @@ const Contact = () => {
   const [showSuccess, setShowSuccess] = useState(false);
 
   // 3. Xác định trang chủ theo vai trò
-  const homePath =
-    user?.role === "ADMIN"
-      ? "/adminuser"
-      : user?.role === "ARTISAN"
-        ? "/artisan"
-        : "/user";
+  const { homePath } = getPortalNavigation(user?.role);
 
   // 4. Tự động điền thông tin tài khoản
   useEffect(() => {

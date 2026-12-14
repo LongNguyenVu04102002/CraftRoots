@@ -1,3 +1,4 @@
+import { getPortalNavigation } from "../../utils/portalNavigation";
 import { translateApiError } from "../../i18n/apiErrors";
 import { useTranslation } from "react-i18next";
 import uiI18n from "../../i18n/index.js";
@@ -68,12 +69,7 @@ const Profile = () => {
   //4. State cho Upload Avatar
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   // Trang chủ theo vai trò
-  const homePath =
-    user.role === "ADMIN"
-      ? "/adminuser"
-      : user.role === "ARTISAN"
-        ? "/artisan"
-        : "/user";
+  const { homePath } = getPortalNavigation(user.role);
 
   // 4. Cập nhật Profile
   const handleUpdateProfile = async (values) => {
@@ -128,7 +124,7 @@ const Profile = () => {
       await logout();
 
       message.success(uiI18n.t("profile:profile.loggedOutSuccessfully"));
-      navigate("/login", { replace: true });
+      navigate("/", { replace: true, state: { pageTop: "smooth" } });
     } catch (error) {
       message.error(translateApiError(error, "", "navbar:logoutFailed"));
     } finally {

@@ -69,8 +69,8 @@ export const AuthProvider = ({ children }) => {
         });
       }
 
-      // Chuyển về trang /user thay vì /login
-      navigate("/user", { replace: true });
+      // Trở về trang chủ công khai khi phiên hết hiệu lực
+      navigate("/", { replace: true, state: { pageTop: "instant" } });
     },
     [navigate],
   );

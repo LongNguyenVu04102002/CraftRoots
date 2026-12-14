@@ -42,7 +42,7 @@ export default function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setMenuOpen(false), [key, mobile]);
   // Dashboard đã có entrance riêng; bỏ qua route biểu mẫu để tránh chồng hiệu ứng modal.
-  const pageRef = usePageTransition({ skip: pathname === "/admin" || /\/(create|update)\/?$/.test(pathname) });
+  const pageRef = usePageTransition({ skip: pathname === "/admin/dashboard" || /\/(create|update)\/?$/.test(pathname) });
   const { user, logout } = useAuth();
 
   const avatarSrc = user?.avatarUrl
@@ -62,7 +62,7 @@ export default function AdminLayout() {
 
       await logout();
 
-      navigate("/login", { replace: true });
+      navigate("/", { replace: true, state: SMOOTH_SCROLL_STATE });
     } catch (error) {
       setLogoutError(apiErrorInfo(error, "", "navbar:logoutFailed"));
     } finally {
@@ -73,7 +73,7 @@ export default function AdminLayout() {
   const sidebar = (
     <aside className="admin-sidebar">
       <div className="admin-brand">
-        <Link state={SMOOTH_SCROLL_STATE} to="/adminuser">
+        <Link state={SMOOTH_SCROLL_STATE} to="/">
           <BrandLogo variant="dark" />
         </Link>
         <span>{tUI("admin:adminLayout.administrationSystem")}</span>
@@ -82,7 +82,7 @@ export default function AdminLayout() {
       <nav className="admin-menu" aria-label={tUI("admin:adminLayout.adminNavigation")} onClick={(event) => { if (event.target.closest("a")) setMenuOpen(false); }}>
         <div className="admin-menu-label">{tUI("admin:adminLayout.system")}</div>
 
-        <NavLink state={SMOOTH_SCROLL_STATE} to="/admin" end>
+        <NavLink state={SMOOTH_SCROLL_STATE} to="/admin/dashboard" end>
           <LayoutDashboard size={17} />{" "}{tUI("admin:adminLayout.overview")}
         </NavLink>
 
@@ -146,7 +146,7 @@ export default function AdminLayout() {
         </div>
         <div className="admin-language-control"><LanguageSwitcher /></div>
 
-        <Link state={SMOOTH_SCROLL_STATE} to="/adminuser" className="admin-back-link">
+        <Link state={SMOOTH_SCROLL_STATE} to="/" className="admin-back-link">
           <ArrowLeft size={16} />{" "}{tUI("admin:adminLayout.backToPublicPortal")}
         </Link>
 
@@ -176,10 +176,10 @@ export default function AdminLayout() {
           <>
             <header className="cr-admin-mobile-topbar">
               <button type="button" className="cr-mobile-menu-button" aria-label={tUI("admin:adminLayout.openAdminMenu")} aria-expanded={menuOpen} aria-controls="cr-admin-drawer" onClick={() => setMenuOpen(true)}><Menu size={24} /></button>
-              <Link state={SMOOTH_SCROLL_STATE} to="/admin" className="cr-admin-mobile-title">{tUI("admin:adminLayout.craftrootsAdministration")}</Link>
+              <Link state={SMOOTH_SCROLL_STATE} to="/admin/dashboard" className="cr-admin-mobile-title">{tUI("admin:adminLayout.craftrootsAdministration")}</Link>
               <span className="admin-account-avatar">{avatarSrc ? <img src={avatarSrc} alt="Avatar" /> : <User size={20} />}</span>
             </header>
-            <ResponsiveDrawer id="cr-admin-drawer" title={tUI("admin:adminLayout.craftrootsAdministration_b33e7")} titleTo="/admin" open={menuOpen} onClose={() => setMenuOpen(false)} variant="admin">{sidebar}</ResponsiveDrawer>
+            <ResponsiveDrawer id="cr-admin-drawer" title={tUI("admin:adminLayout.craftrootsAdministration_b33e7")} titleTo="/admin/dashboard" open={menuOpen} onClose={() => setMenuOpen(false)} variant="admin">{sidebar}</ResponsiveDrawer>
           </>
         ) : sidebar}
 

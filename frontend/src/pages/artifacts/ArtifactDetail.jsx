@@ -73,7 +73,7 @@ function ErrorNotice({ message, onRetry }) {
 export default function ArtifactDetail({
   artifactPath = "/artifacts",
   craftPath = "/crafts",
-  villagePath = "/user/villages",
+  villagePath = "/villages",
 }) {
   useTranslation(["public", "common", "auth", "navbar"]);
 

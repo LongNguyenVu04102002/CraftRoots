@@ -52,7 +52,7 @@ export default function Favorites() {
   const [loadError, setLoadError] = useApiErrorState("");
   const [reload, setReload] = useState(0);
 
-  const { homePath, villagePath } = getPortalNavigation(user?.role);
+  const { homePath, villagePath, craftPath, artifactPath } = getPortalNavigation(user?.role);
 
   // ======================================
   // I. LẤY THÔNG TIN NỘI DUNG YÊU THÍCH
@@ -107,13 +107,13 @@ export default function Favorites() {
         return `${villagePath}/${slug}`;
 
       case "CRAFT":
-        return `${homePath}/crafts/${slug}`;
+        return `${craftPath}/${slug}`;
 
       case "ARTIFACT":
-        return `/artifacts/${slug}`;
+        return `${artifactPath}/${slug}`;
 
       default:
-        return "/user";
+        return homePath;
     }
   };
 

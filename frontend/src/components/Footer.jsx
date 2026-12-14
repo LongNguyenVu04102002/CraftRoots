@@ -12,7 +12,7 @@ import './Footer.css';
 export default function Footer() {
   const { t } = useTranslation(["footer", "common"]);
   const { user, checkingAuth, authError } = useAuth();
-  const { homePath, villagePath, accountLinks } = getPortalNavigation(user?.role);
+  const { homePath, villagePath, craftPath, artifactPath, contactPath, accountLinks } = getPortalNavigation(user?.role);
 
   return (
     <footer className="footer">
@@ -29,9 +29,9 @@ export default function Footer() {
         <div className="footer-col">
           <h4 className="footer-heading"><StableText t={t} id="explore" /></h4>
           <ul className="footer-links">
-            <li><Link state={FOOTER_SCROLL_STATE} to="/crafts"><StableText t={t} id="crafts" /></Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to={craftPath}><StableText t={t} id="crafts" /></Link></li>
             <li><Link state={FOOTER_SCROLL_STATE} to={villagePath}><StableText t={t} id="villages" /></Link></li>
-            <li><Link state={FOOTER_SCROLL_STATE} to="/artifacts"><StableText t={t} id="artifacts" /></Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to={artifactPath}><StableText t={t} id="artifacts" /></Link></li>
           </ul>
         </div>
 
@@ -41,7 +41,7 @@ export default function Footer() {
             {!checkingAuth && !authError && accountLinks.map(({ key, to }) => (
               <li key={key}><Link state={FOOTER_SCROLL_STATE} to={to}><StableText t={t} id={`common:accountLinks.${key}`} /></Link></li>
             ))}
-            <li><Link state={FOOTER_SCROLL_STATE} to="/contact"><StableText t={t} id="contact" /></Link></li>
+            <li><Link state={FOOTER_SCROLL_STATE} to={contactPath}><StableText t={t} id="contact" /></Link></li>
           </ul>
         </div>
       </div>

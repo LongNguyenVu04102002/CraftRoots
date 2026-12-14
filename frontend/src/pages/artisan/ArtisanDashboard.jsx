@@ -7,11 +7,11 @@ import "./ArtisanDashboard.css";
 import { SMOOTH_SCROLL_STATE } from "../../components/motion/NavigationScroll";
 
 const sections = () => [
-  { to: ".", end: true, label: uiI18n.t("artisan:artisanDashboard.overview"), icon: LayoutDashboard },
-  { to: "personal-profile", label: uiI18n.t("common:accountLinks.profile"), icon: UserRound },
-  { to: "application", label: uiI18n.t("common:accountLinks.artisan-application"), icon: BadgeCheck },
-  { to: "artisan-profile", label: uiI18n.t("common:accountLinks.artisan-profile"), icon: Award },
-  { to: "contributions", label: uiI18n.t("artisan:artisanDashboard.myContributions"), icon: FilePlus2 },
+  { to: "/artisan/dashboard", end: true, label: uiI18n.t("artisan:artisanDashboard.overview"), icon: LayoutDashboard },
+  { to: "/artisan/personal-profile", label: uiI18n.t("common:accountLinks.profile"), icon: UserRound },
+  { to: "/artisan/application", label: uiI18n.t("common:accountLinks.artisan-application"), icon: BadgeCheck },
+  { to: "/artisan/artisan-profile", label: uiI18n.t("common:accountLinks.artisan-profile"), icon: Award },
+  { to: "/artisan/contributions", label: uiI18n.t("artisan:artisanDashboard.myContributions"), icon: FilePlus2 },
 ];
 
 export function ArtisanDashboardHome() {

@@ -41,7 +41,7 @@ export default function RevokedArtisanRedirect() {
               setResult("loading");
               setAttempt((value) => value + 1);
             }}>{t("retry")}</button>
-            <Link className="route-error-secondary" to="/user">{t("backHome")}</Link>
+            <Link className="route-error-secondary" to="/">{t("backHome")}</Link>
           </div>
         </>
       )}

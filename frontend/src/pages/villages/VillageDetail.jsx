@@ -13,7 +13,7 @@ import ScrollReveal from "../../components/motion/ScrollReveal";
 import ScrollProgress from "../../components/motion/ScrollProgress";
 import MotionAccordion from "../../components/motion/MotionAccordion";
 
-export default function VillageDetail({ backPath = "/user/villages" }) {
+export default function VillageDetail({ backPath = "/villages" }) {
   const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
 
   const { slug } = useParams();

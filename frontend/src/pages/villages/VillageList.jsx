@@ -16,7 +16,10 @@ import PublicListPagination, {
   DEFAULT_PAGE_SIZE,
 } from "../../components/PublicListPagination";
 import useDebounce from "../../hooks/useDebounce";
-export default function VillageList({ artisanMode = false, villagePath }) {
+import { useAuth } from "../../contexts/AuthContext";
+export default function VillageList({ villagePath = "/villages" }) {
+  const { user } = useAuth();
+  const artisanMode = user?.role === "ARTISAN";
   const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -37,8 +40,7 @@ export default function VillageList({ artisanMode = false, villagePath }) {
   const regionId = searchParams.get("regionId") || "";
   const province = searchParams.get("province") || "";
   const commune = searchParams.get("commune") || "";
-  const detailsBasePath =
-    villagePath || (artisanMode ? "/artisan/villages" : "/user/villages");
+  const detailsBasePath = villagePath;
   const totalPages = Math.max(1, Math.ceil(villages.length / pageSize));
   const currentPage = Math.min(requestedPage, totalPages);
   const visibleVillages = villages.slice(

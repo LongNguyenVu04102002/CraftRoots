@@ -33,7 +33,7 @@ const getCraftImage = (craft) => {
   return `${origin}/${image.replace(/^\/+/, '')}`;
 };
 
-export default function Home({ basePath = '/user' }) {
+export default function Home() {
   const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
 
   const [rawCrafts, setCrafts] = useState([]);
@@ -45,7 +45,7 @@ export default function Home({ basePath = '/user' }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentSlide, setCurrentSlide] = useState(0);
   const navigate = useNavigate();
-  const villagesPath = `${basePath}/villages`;
+  const villagesPath = "/villages";
 
   useEffect(() => {
   Promise.all([

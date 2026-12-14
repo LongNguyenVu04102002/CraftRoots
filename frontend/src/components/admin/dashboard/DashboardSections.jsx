@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import uiI18n from "../../../i18n/index.js";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { SMOOTH_SCROLL_STATE } from "../../motion/NavigationScroll";
 import {
   Map, MapPin, Hammer, Package, Users, UserCheck, BadgeCheck, Lock,
   ClipboardCheck, Mail, FileCheck, ChevronRight, Image, Clock, RefreshCw,
@@ -108,7 +109,7 @@ function StatGroup({ title, id, items, getValue }) {
         return (
           <div className="dashboard-enter" style={{ "--dashboard-index": index }} key={key}>
             {/* Chỉ nhóm di sản có đường dẫn; card cộng đồng vẫn chỉ thống kê. */}
-            {to ? <Link className="dashboard-stat-link" to={to}>{card}</Link> : card}
+            {to ? <Link state={SMOOTH_SCROLL_STATE} className="dashboard-stat-link" to={to}>{card}</Link> : card}
           </div>
         );
       })}
@@ -172,7 +173,7 @@ export function PendingTasks({ data }) {
   const total = tasks().reduce((sum, [key]) => sum + count(data[key]), 0);
   return <Panel title={tUI("admin:dashboardSections.pendingTasks")} description={tUI("admin:dashboardSections.pendingTasksV1", { v1: formatNumber(total) })} icon={ClipboardCheck}>
     <div className="dashboard-tasks">
-      {tasks().map(([key, label, description, Icon, to]) => <Link className="dashboard-task" key={key} to={to}>
+      {tasks().map(([key, label, description, Icon, to]) => <Link state={SMOOTH_SCROLL_STATE} className="dashboard-task" key={key} to={to}>
         <span className="dashboard-task-icon" aria-hidden="true"><Icon size={21} /></span>
         <span className="dashboard-task-label"><strong>{label}</strong><small>{description}</small></span>
         <span className={count(data[key]) > 0 ? "dashboard-task-count has-pending" : "dashboard-task-count"}>{formatNumber(data[key])}</span>
