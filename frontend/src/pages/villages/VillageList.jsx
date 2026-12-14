@@ -15,7 +15,6 @@ import SkeletonCardGrid from "../../components/motion/SkeletonCardGrid";
 import PublicListPagination, {
   DEFAULT_PAGE_SIZE,
 } from "../../components/PublicListPagination";
-import useDebounce from "../../hooks/useDebounce";
 import { useAuth } from "../../contexts/AuthContext";
 export default function VillageList({ villagePath = "/villages" }) {
   const { user } = useAuth();
@@ -36,7 +35,32 @@ export default function VillageList({ villagePath = "/villages" }) {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   const q = searchParams.get("q") || "";
-  const debouncedQ = useDebounce(q, 300);
+  const [searchInput, setSearchInput] = useState(q);
+  const [isComposing, setIsComposing] = useState(false);
+
+  // Đồng bộ từ khóa khi điều hướng hoặc quay lại trang bằng URL.
+  useEffect(() => {
+    setSearchInput(q);
+  }, [q]);
+
+  // Không thay đổi URL trong lúc bộ gõ đang ghép dấu tiếng Việt.
+  // Debounce trước khi cập nhật URL để tránh debounce API hai lần.
+  useEffect(() => {
+    if (isComposing || searchInput === q) return;
+
+    const timer = setTimeout(() => {
+      const next = new URLSearchParams(searchParams);
+      if (searchInput) {
+        next.set("q", searchInput);
+      } else {
+        next.delete("q");
+      }
+      setSearchParams(next, { replace: true });
+      setCurrentPage(1);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchInput, q, isComposing, searchParams, setSearchParams]);
   const regionId = searchParams.get("regionId") || "";
   const province = searchParams.get("province") || "";
   const commune = searchParams.get("commune") || "";
@@ -128,14 +152,11 @@ export default function VillageList({ villagePath = "/villages" }) {
   useEffect(() => {
     setLoading(true);
 
-    // Chưa gõ xong thì chưa gửi request mới
-    if (q !== debouncedQ) return;
-
     const controller = new AbortController();
 
     villageService
       .getAll({
-        q: debouncedQ,
+        q,
         regionId,
         province,
         commune,
@@ -158,7 +179,7 @@ export default function VillageList({ villagePath = "/villages" }) {
       });
 
     return () => controller.abort();
-  }, [q, debouncedQ, regionId, province, commune]);
+  }, [q, regionId, province, commune]);
 
   return (
     <div className="heritage-list-page heritage-village-list">
@@ -203,8 +224,13 @@ export default function VillageList({ villagePath = "/villages" }) {
             <input
               type="text"
               placeholder={tUI("public:villageList.searchVillageOrProvinceCityEGBatTrangHanoi")}
-              value={q}
-              onChange={(e) => updateParams({ q: e.target.value })}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onCompositionStart={() => setIsComposing(true)}
+              onCompositionEnd={(e) => {
+                setSearchInput(e.currentTarget.value);
+                setIsComposing(false);
+              }}
               style={{ width: "100%", paddingLeft: "40px" }}
             />
           </div>
@@ -274,11 +300,16 @@ export default function VillageList({ villagePath = "/villages" }) {
             ))}
           </select>
 
-          {(q || regionId || province || commune) && (
+          {(searchInput || q || regionId || province || commune) && (
             <button
               type="button"
               className="btn-outline"
-              onClick={() => setSearchParams({})}
+              onClick={() => {
+                setSearchInput("");
+                setIsComposing(false);
+                setSearchParams({});
+                setCurrentPage(1);
+              }}
             >
               <RotateCcw size={15} />{" "}{tUI("public:villageList.clearFilters")}
             </button>
