@@ -1,3 +1,4 @@
+const { validateHeritage, invalid, validationResponse } = require("../utils/heritageRequiredValidation");
 const { cleanRichText } = require('../utils/richText');
 const mongoose = require('mongoose');
 const Contribution = require('../models/Contribution');
@@ -31,6 +32,15 @@ function imagePath(value) {
 }
 function readPayload(type, body) {
     if (!['CRAFT', 'ARTIFACT', 'VILLAGE'].includes(type) || !body || typeof body !== 'object' || Array.isArray(body)) throw problem(400, 'Loại đề xuất hoặc dữ liệu không hợp lệ.', "CONTRIBUTION_TYPE_INVALID");
+    // Dùng cả khi gửi đề xuất và khi Admin duyệt; không đổi quy tắc VILLAGE.
+    if (type === 'CRAFT' || type === 'ARTIFACT') {
+        const checked = validateHeritage(type, body, { contribution: true });
+        if (invalid(checked)) {
+            const response = validationResponse(checked);
+            throw Object.assign(problem(400, response.message, response.code), { errors: response.errors });
+        }
+        body = checked.data;
+    }
     const name = text(body.name, 150, 'Tên', true);
     const slug = slugify(text(body.slug, 200, 'Slug') || name);
     if (!slug) throw problem(400, 'Không tạo được slug hợp lệ.', "SLUG_GENERATION_FAILED");
@@ -103,7 +113,7 @@ const safe = fn => async (req, res, next) => {
         if (res.headersSent) return next(e);
         if (e?.code === 11000) return res.status(409).json({ success: false, code: "CONTRIBUTION_SLUG_EXISTS", message: 'Slug đã tồn tại hoặc bị trùng trong lúc duyệt.' });
         if (e?.name === 'ValidationError' || e?.name === 'CastError') return res.status(400).json({ success: false, code: "CONTRIBUTION_INVALID", message: 'Dữ liệu đề xuất không hợp lệ.' });
-        if (e?.[businessError] && e.status >= 400 && e.status < 500) return res.status(e.status).json({ success: false, message: e.message, code: e.code, params: e.params });
+        if (e?.[businessError] && e.status >= 400 && e.status < 500) return res.status(e.status).json({ success: false, message: e.message, code: e.code, params: e.params, ...(e.errors ? { errors: e.errors } : {}) });
         return next(e);
     }
 };

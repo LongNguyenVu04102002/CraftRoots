@@ -1,3 +1,4 @@
+const { validateHeritage, invalid, validationResponse, mergeExisting, statusOnly, isObject, own } = require("../utils/heritageRequiredValidation");
 const { prepareTranslations } = require("../utils/heritageTranslations");
 const mongoose = require("mongoose");
 
@@ -87,15 +88,15 @@ const syncVillageCrafts = async (craftId, oldVillageIds, newVillageIds) => {
 
   if (removedIds.length > 0) {
     await Village.updateMany(
-      { _id: { $in: removedIds } },
-      { $pull: { craftIds: craftId } },
+        { _id: { $in: removedIds } },
+        { $pull: { craftIds: craftId } },
     );
   }
 
   if (addedIds.length > 0) {
     await Village.updateMany(
-      { _id: { $in: addedIds } },
-      { $addToSet: { craftIds: craftId } },
+        { _id: { $in: addedIds } },
+        { $addToSet: { craftIds: craftId } },
     );
   }
 };
@@ -110,15 +111,15 @@ const getPublicCrafts = async (req, res, next) => {
       isPublished: true,
       isDeleted: false,
     })
-      .populate("directoryId", "name slug translations.en.name translations.en.address")
-      .populate("villageIds", "name slug translations.en.name translations.en.address province commune mainImage")
-      .sort({ createdAt: -1 })
-      .select(
-        "_id name slug description history images " +
-          "directoryId villageIds materials tools " +
-          "isPublished isDeleted translations",
-      )
-      .lean();
+        .populate("directoryId", "name slug translations.en.name translations.en.address")
+        .populate("villageIds", "name slug translations.en.name translations.en.address province commune mainImage")
+        .sort({ createdAt: -1 })
+        .select(
+            "_id name slug description history images " +
+            "directoryId villageIds materials tools " +
+            "isPublished isDeleted translations",
+        )
+        .lean();
 
     return res.status(200).json({
       success: true,
@@ -190,11 +191,11 @@ const getAdminCrafts = async (req, res, next) => {
     const crafts = await Craft.find({
       isDeleted: false,
     })
-      .populate("directoryId", "name slug translations.en.name translations.en.address")
-      .populate("villageIds", "name slug translations.en.name translations.en.address")
-      .sort({ createdAt: -1 })
-      .select("-__v")
-      .lean();
+        .populate("directoryId", "name slug translations.en.name translations.en.address")
+        .populate("villageIds", "name slug translations.en.name translations.en.address")
+        .sort({ createdAt: -1 })
+        .select("-__v")
+        .lean();
 
     return res.status(200).json({
       success: true,
@@ -212,6 +213,9 @@ const getAdminCrafts = async (req, res, next) => {
 
 const createCraft = async (req, res, next) => {
   try {
+    const checked = validateHeritage("CRAFT", req.body);
+    if (invalid(checked)) return res.status(400).json(validationResponse(checked));
+    req.body = checked.data;
     const {
       name,
       slug,
@@ -324,6 +328,18 @@ const updateCraft = async (req, res, next) => {
         success: false,
         code: "CRAFT_NOT_FOUND", message: "Không tìm thấy nghề thủ công",
       });
+    }
+
+    if (!isObject(req.body)) return res.status(400).json(validationResponse(validateHeritage("CRAFT", req.body)));
+    if (!statusOnly(req.body, "isPublished")) {
+      const fields = ["name", "slug", "directoryId", "villageIds", "description", "history", "materials", "tools", "processSteps", "images", "sourceReferences", "isPublished"];
+      const checked = validateHeritage("CRAFT", mergeExisting(craft, req.body, fields));
+      if (invalid(checked)) return res.status(400).json(validationResponse(checked));
+      // Lưu giá trị đã chuẩn hóa chỉ với các field được gửi lên.
+      for (const key of fields) if (own(req.body, key)) req.body[key] = checked.data[key];
+      if (!craft.slug) req.body.slug = checked.data.slug;
+    } else if (typeof req.body.isPublished !== "boolean") {
+      return res.status(400).json({ success: false, code: "VALIDATION_FAILED", message: "Trạng thái công khai không hợp lệ.", errors: { isPublished: "Trạng thái công khai không hợp lệ." } });
     }
 
     const {
@@ -456,8 +472,8 @@ const deleteCraft = async (req, res, next) => {
 
     // Gỡ liên kết nghề khỏi các làng nghề
     await Village.updateMany(
-      { _id: { $in: craft.villageIds } },
-      { $pull: { craftIds: craft._id } },
+        { _id: { $in: craft.villageIds } },
+        { $pull: { craftIds: craft._id } },
     );
 
     return res.status(200).json({
