@@ -167,10 +167,23 @@ function SubmitForm({ type }) {
     const [submitted, setSubmitted] = useState(false);
     const [imageIssue, setImageIssue] = useState('');
     const [coverIssue, setCoverIssue] = useState('');
+    // Lưu lỗi slug từ API riêng với validation dữ liệu phía client.
+    const [slugError, setSlugError] = useState(null);
+    const slugRef = useRef(null);
     const currentErrors = () => village ? villageErrors(form, options, provinces, wards) : contributionErrors(form, craft, options);
     const errors = submitted ? currentErrors() : {};
+    if (slugError) errors.slug = translateApiError(slugError);
+    useEffect(() => {
+        if (!slugError || busy || !slugRef.current) return;
+        slugRef.current.focus({ preventScroll: true });
+        slugRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, [slugError, busy]);
     const lock = useRef(false), inputRef = useRef(null);
-    const set = (k,v) => setForm(prev => ({ ...prev, [k]: v }));
+    const set = (k,v) => {
+        // Nếu slug tự sinh từ tên, đổi tên cũng phải xóa lỗi slug cũ.
+        if (k === 'slug' || (k === 'name' && !form.slug.trim())) setSlugError(null);
+        setForm(prev => ({ ...prev, [k]: v }));
+    };
     async function load() { setLoading(true); setOptionsError(''); try {
         const [directories, villages, crafts, regions] = await Promise.all([craft || type === 'ARTIFACT' ? service.getDirectories() : Promise.resolve([]),craft || type === 'ARTIFACT' ? service.getVillages() : Promise.resolve([]), type === 'ARTIFACT' ? service.getCrafts() : Promise.resolve([]), village ? regionService.getPublic() : Promise.resolve([])]);
         const roots = new Set(directories.filter(d=>!d.parentId).map(d=>String(d._id)));
@@ -181,7 +194,7 @@ function SubmitForm({ type }) {
     useEffect(() => { load(); }, []);
     useEffect(() => { if (!village || !form.regionId) { setProvinces([]); return; } const controller = new AbortController(); locationService.getProvinces({ regionId: form.regionId }, { signal: controller.signal }).then(rows => { if (!controller.signal.aborted) setProvinces(rows); }).catch(e => { if (!controller.signal.aborted) setOptionsError(apiErrorInfo(e, "", "")); }); return () => controller.abort(); }, [village, form.regionId]);
     useEffect(() => { if (!village || !form.province) { setWards([]); return; } const controller = new AbortController(); locationService.getWards({ province: form.province }, { signal: controller.signal }).then(rows => { if (!controller.signal.aborted) setWards(rows); }).catch(e => { if (!controller.signal.aborted) setOptionsError(apiErrorInfo(e, "", "")); }); return () => controller.abort(); }, [village, form.province]);
-    const input = (key,label,max=150,required=false) => <Field key={key} label={required ? requiredLabel(label) : label} error={errors[key]}><input style={invalidControl(errors[key])} aria-invalid={!!errors[key]} maxLength={max} required={required} value={form[key]} onChange={e=>set(key,e.target.value)}/></Field>;
+    const input = (key,label,max=150,required=false) => <Field key={key} label={required ? requiredLabel(label) : label} error={errors[key]}><input ref={key === 'slug' ? slugRef : undefined} style={invalidControl(errors[key])} aria-invalid={!!errors[key]} maxLength={max} required={required} value={form[key]} onChange={e=>set(key,e.target.value)}/></Field>;
     const area = (key,label,required=false) => <div key={key} style={{display:"grid",gap:6,minWidth:0,gridColumn:"1 / -1"}}><strong>{required ? requiredLabel(label) : label}</strong><div aria-invalid={!!errors[key]} style={errors[key]?{outline:`1px solid ${errorColor}`,borderRadius:8}:undefined}><RichTextEditor label={label} disabled={busy} value={form[key]} onChange={html=>set(key,html)}/></div><InlineError error={errors[key]}/></div>;
     const select = (key,label,rows,required=false) => <Field label={required ? requiredLabel(label) : label} error={errors[key]}><select style={invalidControl(errors[key])} aria-invalid={!!errors[key]} required={required} value={form[key]} onChange={e=>set(key,e.target.value)}><option value="">{required?uiI18n.t("artisan:contributionForm.pleaseSelect"):uiI18n.t("artisan:applicationDetails.unknown")}</option>{rows.map(x=><option key={x._id} value={x._id}>{x.name}</option>)}</select></Field>;
     function choose(e) {
@@ -196,6 +209,7 @@ function SubmitForm({ type }) {
         e.preventDefault(); if(lock.current||loading||optionsError) return; setError('');
         setSubmitted(true);
         if (Object.keys(currentErrors()).length || (village && coverIssue)) return;
+        setSlugError(null);
         lock.current=true;setBusy(true);
         try {
             const images=[...form.images], steps=form.processSteps.map(({ imageIssue: _issue, ...step })=>step);
@@ -204,7 +218,7 @@ function SubmitForm({ type }) {
             const payload={ name:form.name, slug:form.slug, description:form.description };
             if(village) {
                 let mainImage = form.mainImage;
-                if (mainImage && typeof mainImage !== 'string') { setProgress(uiI18n.t("artisan:contributionForm.uploadingCoverImage")); mainImage = await service.upload(mainImage); }
+                if (mainImage && typeof mainImage !== 'string') { setProgress(uiI18n.t("artisan:contributionForm.uploadingCoverImage")); mainImage = await service.upload(mainImage); set('mainImage',mainImage); }
                 Object.assign(payload,{ regionId:form.regionId, province:form.province, commune:form.commune, address:form.address, history:form.history, mainImage });
             } else {
                 Object.assign(payload,{ materials:clean(form.materials), images, sourceReferences:clean(form.sourceReferences) });
@@ -213,7 +227,15 @@ function SubmitForm({ type }) {
             }
             if(new TextEncoder().encode(JSON.stringify({type,payload})).length>95000) throw new Error(uiI18n.t("artisan:contributionForm.profileIsTooLongShortenItBeforeSubmitting"));
             setProgress(uiI18n.t("artisan:contributionForm.submittingContribution"));await service.create(type,payload);navigate(base,{replace:true});
-        } catch(e) {setError(apiErrorInfo(e, "", ""));window.scrollTo(0,0);} finally {lock.current=false;setBusy(false);setProgress('');}
+        } catch(e) {
+            const info = apiErrorInfo(e, "", "");
+            if (['VILLAGE_SLUG_CONFLICT', 'SLUG_CONFLICT', 'CONTRIBUTION_SLUG_EXISTS', 'SLUG_GENERATION_FAILED'].includes(info.code)) {
+                setSlugError(info);
+            } else {
+                setError(info);
+                window.scrollTo(0,0);
+            }
+        } finally {lock.current=false;setBusy(false);setProgress('');}
     }
     return <div className="container page-wrap">
         <button type="button" className="btn-outline" disabled={busy} onClick={()=>navigate(base)}><ArrowLeft size={16}/>{" "}{tUI("artisan:contributionForm.backToContributions")}</button>
