@@ -198,6 +198,15 @@
     "submittedProfileContent": "Submitted profile content"
   },
   "contributionForm": {
+    "validationRequired": "Please complete this field.",
+    "validationMaxLength": "Content must not exceed {{max}} characters.",
+    "validationSelect": "Please select a valid option.",
+    "validationVillages": "Please select 1 to 100 valid craft villages.",
+    "validationList": "Please enter at least 1 item (maximum {{max}} items).",
+    "validationImage": "Please select a valid illustration (maximum 5 MB).",
+    "validationImages": "Please select 1 to 8 valid images, each up to 5 MB.",
+    "craftVillageRequired": "Craft village",
+    "requiredReferencesHelp": "Enter at least one book title, article, document or website link. For clickable links, enter an http:// or https:// URL as a separate item.",
     "pendingReview": "Pending review",
     "unableToCompleteTheRequest": "Unable to complete the request.",
     "addEntry": "Add entry",

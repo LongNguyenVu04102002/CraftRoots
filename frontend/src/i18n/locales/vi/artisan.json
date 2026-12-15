@@ -198,6 +198,15 @@
     "submittedProfileContent": "Nội dung hồ sơ đã gửi"
   },
   "contributionForm": {
+    "validationRequired": "Vui lòng nhập thông tin này.",
+    "validationMaxLength": "Nội dung không được vượt quá {{max}} ký tự.",
+    "validationSelect": "Vui lòng chọn một mục hợp lệ.",
+    "validationVillages": "Vui lòng chọn từ 1 đến 100 làng nghề hợp lệ.",
+    "validationList": "Vui lòng nhập ít nhất 1 mục (tối đa {{max}} mục).",
+    "validationImage": "Vui lòng chọn ảnh minh họa hợp lệ (tối đa 5 MB).",
+    "validationImages": "Vui lòng chọn từ 1 đến 8 ảnh hợp lệ, mỗi ảnh tối đa 5 MB.",
+    "craftVillageRequired": "Làng nghề",
+    "requiredReferencesHelp": "Nhập ít nhất một tên sách, bài viết, tài liệu hoặc đường dẫn website. Nếu muốn mở được liên kết, hãy nhập URL http:// hoặc https:// thành một mục riêng.",
     "pendingReview": "Chờ duyệt",
     "unableToCompleteTheRequest": "Không thể thực hiện yêu cầu.",
     "addEntry": "Thêm mục",
