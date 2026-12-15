@@ -4,7 +4,7 @@ import { apiErrorInfo, translateApiError, useApiErrorState } from "../../i18n/ap
 import { useTranslation } from "react-i18next";
 import uiI18n from "../../i18n/index.js";
 import RichTextEditor from "../../components/richtext/RichTextEditor";
-import { richTextError } from "../../components/richtext/richText";
+import { plainRichText, MAX_RICH_TEXT } from "../../components/richtext/richText";
 import useModalExit from "../../components/motion/useModalExit";
 import AdminStatCard from "../../components/admin/AdminStatCard";
 import { Hammer, Eye, EyeOff } from "lucide-react";
@@ -125,6 +125,20 @@ function CraftImagePreview({ image, index }) {
   );
 }
 
+// Validation dùng chung giữa giao diện và xử lý lưu.
+const hasText = value => Boolean(String(value ?? "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim());
+const textListInvalid = (items, max = Infinity, maxLength = Infinity) =>
+    !Array.isArray(items) || !items.length || items.length > max ||
+    items.some(item => !hasText(item) || String(item).trim().length > maxLength);
+const stepTitleInvalid = step => !hasText(step.title) || step.title.trim().length > 150;
+const stepDescriptionInvalid = step => !hasText(step.description) || step.description.length > 20000;
+const validDraftImage = image => typeof image === "string"
+    ? Boolean(craftImageUrl(image))
+    : Boolean(image && IMAGE_TYPES.has(image.type) && image.size > 0 && image.size <= MAX_IMAGE_BYTES);
+function InlineFieldError({ message }) {
+  return message ? <small className="cr-inline-field-error" role="alert">{message}</small> : null;
+}
+
 // Danh sách nguyên liệu, công cụ và nguồn tư liệu: thêm, sửa hoặc bỏ từng mục.
 function CraftTextListEditor({
                                field,
@@ -136,6 +150,7 @@ function CraftTextListEditor({
                                description,
                                max = Infinity,
                                maxLength,
+                               showErrors = false,
                              }) {
   const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
 
@@ -180,15 +195,19 @@ function CraftTextListEditor({
                   key={index}
                   className="mc-repeat-row"
               >
-                <input
-                    type="text"
-                    aria-label={`${title} ${index + 1}`}
-                    placeholder={placeholder}
-                    maxLength={maxLength}
-                    value={item}
-                    onChange={(event) => updateItem(index, event.target.value)}
-                    className="mc-control mc-repeat-input"
-                />
+                <div className="mc-repeat-field">
+                  <input
+                      type="text"
+                      aria-invalid={showErrors && (!hasText(item) || item.trim().length > (maxLength ?? Infinity))}
+                      aria-label={`${title} ${index + 1}`}
+                      placeholder={placeholder}
+                      maxLength={maxLength}
+                      value={item}
+                      onChange={(event) => updateItem(index, event.target.value)}
+                      className="mc-control mc-repeat-input"
+                  />
+                  <InlineFieldError message={showErrors && (!hasText(item) || item.trim().length > (maxLength ?? Infinity)) ? tUI("admin:craftRequired.listItem", { field: singular, index: index + 1 }) : ""} />
+                </div>
                 <button
                     type="button"
                     className="btn-outline mc-remove-item"
@@ -208,6 +227,7 @@ function CraftTextListEditor({
               </p>
           )}
         </div>
+        <InlineFieldError message={showErrors && (!items.length || items.length > max) ? tUI("admin:craftRequired.listRequired", { field: title }) : ""} />
         <button
             type="button"
             className="btn-outline mc-add-item"
@@ -252,12 +272,12 @@ function readCraftSteps(values) {
       }));
 }
 
-// Mỗi bước có tên, mô tả, ảnh tùy chọn; thứ tự lấy theo vị trí trong form.
-function CraftProcessEditor({ values, onChange }) {
+// Mỗi bước bắt buộc có tên, mô tả, ảnh; thứ tự lấy theo vị trí trong form.
+function CraftProcessEditor({ values, onChange, showErrors }) {
   const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
 
   const steps = Array.isArray(values) ? values : [];
-  const [stepImageError, setStepImageError] = useState("");
+  const [stepImageError, setStepImageError] = useState(null);
   const update = (index, patch) =>
       onChange(
           steps.map((step, i) => (i === index ? { ...step, ...patch } : step)),
@@ -268,7 +288,7 @@ function CraftProcessEditor({ values, onChange }) {
     const next = [...steps];
     [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
     onChange(next);
-    setStepImageError("");
+    setStepImageError(null);
   };
   const chooseImage = (index, event) => {
     const file = event.target.files?.[0];
@@ -279,12 +299,10 @@ function CraftProcessEditor({ values, onChange }) {
         file.size === 0 ||
         file.size > MAX_IMAGE_BYTES
     ) {
-      setStepImageError(
-          uiI18n.t("admin:manageCrafts.stepV1OnlyJpgPngWebpOrGifUpTo", { v1: index + 1 }),
-      );
+      setStepImageError({ index, message: uiI18n.t("admin:manageCrafts.stepV1OnlyJpgPngWebpOrGifUpTo", { v1: index + 1 }) });
       return;
     }
-    setStepImageError("");
+    setStepImageError(null);
     update(index, { imageUrl: file });
   };
 
@@ -306,7 +324,7 @@ function CraftProcessEditor({ values, onChange }) {
         <p
             className="mc-process-help"
         >
-          {tUI("admin:manageCrafts.addStepsInOrderEachStepMayIncludeAnIllustration")}
+          {tUI("admin:craftRequired.stepsHelp")}
         </p>
         {steps.length === 0 && (
             <p className="mc-muted-text">
@@ -347,7 +365,7 @@ function CraftProcessEditor({ values, onChange }) {
                         className="btn-outline mc-danger-text"
                         onClick={() => {
                           onChange(steps.filter((_, i) => i !== index));
-                          setStepImageError("");
+                          setStepImageError(null);
                         }}
                     >
                       <Trash2 size={15} />{" "}{uiI18n.t("admin:manageCrafts.removeStep")}
@@ -360,6 +378,7 @@ function CraftProcessEditor({ values, onChange }) {
                   {uiI18n.t("admin:manageCrafts.stepName")}
                   <input
                       className="mc-control"
+                      aria-invalid={showErrors && stepTitleInvalid(step)}
                       required
                       maxLength={150}
                       value={step.title}
@@ -368,6 +387,7 @@ function CraftProcessEditor({ values, onChange }) {
                           update(index, { title: event.target.value })
                       }
                   />
+                  {showErrors && stepTitleInvalid(step) && <small className="cr-inline-field-error" role="alert">{tUI("admin:manageCrafts.enterTheNameOfCraftingStepV1", { v1: index + 1 })}</small>}
                 </label>
                 <label
                     className="mc-field"
@@ -376,6 +396,7 @@ function CraftProcessEditor({ values, onChange }) {
                   <textarea
                       rows={3}
                       maxLength={20000}
+                      aria-invalid={showErrors && stepDescriptionInvalid(step)}
                       value={step.description}
                       placeholder={uiI18n.t("admin:manageCrafts.describeHowToCompleteThisStep")}
                       onChange={(event) =>
@@ -383,17 +404,20 @@ function CraftProcessEditor({ values, onChange }) {
                       }
                       className="mc-control mc-process-textarea"
                   />
+                  <InlineFieldError message={showErrors && stepDescriptionInvalid(step) ? tUI("admin:craftRequired.stepDescription") : ""} />
                 </label>
                 <label
                     className="mc-field"
                 >
-                  {uiI18n.t("admin:manageCrafts.illustrationOptional")}
+                  {tUI("admin:craftRequired.stepImageLabel")}
                   <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/gif"
                       onChange={(event) => chooseImage(index, event)}
+                      aria-invalid={showErrors && !validDraftImage(step.imageUrl)}
                       className="mc-file-input"
                   />
+                  <InlineFieldError message={stepImageError?.index === index ? stepImageError.message : showErrors && !validDraftImage(step.imageUrl) ? tUI("admin:craftRequired.stepImage") : ""} />
                 </label>
                 {step.imageUrl && (
                     <div className="mc-process-preview-wrap">
@@ -407,7 +431,7 @@ function CraftProcessEditor({ values, onChange }) {
                           className="btn-outline mc-remove-process-image"
                           onClick={() => {
                             update(index, { imageUrl: "" });
-                            setStepImageError("");
+                            setStepImageError(null);
                           }}
                       >
                         <Trash2 size={15} />{" "}{uiI18n.t("admin:manageCrafts.removeImage")}
@@ -417,11 +441,7 @@ function CraftProcessEditor({ values, onChange }) {
               </div>
           ))}
         </div>
-        {stepImageError && (
-            <p role="alert" className="mc-error-text">
-              {stepImageError}
-            </p>
-        )}
+        <InlineFieldError message={showErrors && (!steps.length || steps.length > MAX_PROCESS_STEPS) ? tUI("admin:craftRequired.steps") : ""} />
         <button
             type="button"
             className="btn-outline mc-add-process"
@@ -466,7 +486,8 @@ function DirectoryPicker({
                            selectedLabel,
                            onChange,
                            getLabel,
-                           disabled
+                           disabled,
+                           invalid = false
                          }) {
   const { t: tUI } = useTranslation(["admin", "common", "auth", "navbar"]);
 
@@ -527,6 +548,7 @@ function DirectoryPicker({
             type="button"
             disabled={disabled}
             aria-expanded={open}
+            aria-invalid={invalid}
             onClick={() => {
               setOpen(!open);
               setSearch("");
@@ -763,6 +785,7 @@ function CraftManagement({ mode, editingId }) {
   const [villages, setVillages] = useState([]);
 
   const [form, setForm] = useState(emptyCraft);
+  const [showFieldErrors, setShowFieldErrors] = useState(false);
 
   const [search, setSearch] = useState("");
   const [directoryFilter, setDirectoryFilter] = useState("");
@@ -901,6 +924,7 @@ function CraftManagement({ mode, editingId }) {
   // Đóng và làm mới biểu mẫu
   const closeForm = (force = false) => {
     if (savingRef.current && force !== true) return;
+    setShowFieldErrors(false);
 
     navigate("/admin/crafts", {
       replace: true,
@@ -911,6 +935,7 @@ function CraftManagement({ mode, editingId }) {
   // Chuyển sang trang thêm nghề thủ công
   const handleOpenCreate = () => {
     if (savingRef.current) return;
+    setShowFieldErrors(false);
 
     navigate("/admin/crafts/create");
   };
@@ -955,6 +980,8 @@ function CraftManagement({ mode, editingId }) {
       form.villageIds.includes(village._id),
   );
 
+  const missingVillageIds = form.villageIds.filter(id => !villages.some(village => String(village._id) === String(id)));
+
   // ==============================
   // 5. THÊM VÀ CẬP NHẬT NGHỀ
   // ==============================
@@ -993,6 +1020,22 @@ function CraftManagement({ mode, editingId }) {
       !directoryOptions.some(
           (item) => getDirectoryId(item._id) === selectedDirectoryId,
       );
+
+  // Slug không bắt buộc: tự tạo từ tên nghề nếu để trống.
+  const effectiveSlug = form.slug.trim() || createSlug(form.name);
+  const fieldErrors = {
+    name: !hasText(form.name) || form.name.trim().length > 150 ? tUI("admin:craftRequired.name") : "",
+    directory: !form.directoryId ? tUI("admin:manageCrafts.selectACraftCategory") : unavailableDirectory ? tUI("admin:manageCrafts.theSelectedCraftGroupIsNoLongerAvailableSelectAnother") : "",
+    villages: !form.villageIds.length || missingVillageIds.length ? tUI("admin:craftRequired.villages") : "",
+    description: !plainRichText(form.description) || form.description.length > MAX_RICH_TEXT ? tUI("admin:craftRequired.richText") : "",
+    history: !plainRichText(form.history) || form.history.length > MAX_RICH_TEXT ? tUI("admin:craftRequired.richText") : "",
+    materials: textListInvalid(form.materials),
+    tools: textListInvalid(form.tools),
+    sources: textListInvalid(form.sourceReferences, 30, 2048),
+    steps: !form.processSteps.length || form.processSteps.length > MAX_PROCESS_STEPS || form.processSteps.some(step => stepTitleInvalid(step) || stepDescriptionInvalid(step) || !validDraftImage(step.imageUrl)),
+    images: !form.images.length || form.images.length > MAX_CRAFT_IMAGES || form.images.some(image => !validDraftImage(image)) ? tUI("admin:craftRequired.images") : "",
+  };
+  const visibleError = key => showFieldErrors ? fieldErrors[key] : "";
 
   const handleChooseImages = (event) => {
     const files = Array.from(event.target.files || []);
@@ -1047,42 +1090,15 @@ function CraftManagement({ mode, editingId }) {
   const handleSave = async (event) => {
     event.preventDefault();
     if (savingRef.current) return;
-    const validation = richTextError(form, ["description", "history"]);
-    if (validation) { setError(validation); return; }
+    setShowFieldErrors(true);
     setError("");
     setImageError("");
-
-    if (!form.name.trim()) {
-      setError(uiI18n.t("admin:manageCrafts.enterACraftName"));
-      return;
-    }
-
-    if (!form.directoryId) {
-      setError(uiI18n.t("admin:manageCrafts.selectACraftCategory"));
-      return;
-    }
-
+    if (Object.values(fieldErrors).some(Boolean)) return;
     if (directoriesLoading || directoryError) {
       setError(uiI18n.t("admin:manageCrafts.reloadTheCraftGroupsBeforeSaving"));
       return;
     }
-
-    if (unavailableDirectory) {
-      setError(
-          uiI18n.t("admin:manageCrafts.theSelectedCraftGroupIsNoLongerAvailableSelectAnother"),
-      );
-      return;
-    }
-
     const sourceReferences = cleanCraftTextList(form.sourceReferences);
-    if (
-        sourceReferences.length > 30 ||
-        sourceReferences.some((value) => value.length > 2048)
-    ) {
-      setError(uiI18n.t("admin:manageCrafts.referencesUpTo30EntriesEachNoMoreThan2"));
-      window.scrollTo(0, 0);
-      return;
-    }
 
     const steps = form.processSteps.map((step, index) => ({
       ...(step._id ? { _id: step._id } : {}),
@@ -1094,21 +1110,12 @@ function CraftManagement({ mode, editingId }) {
               : step.imageUrl,
       order: index + 1,
     }));
-    const invalidStep = steps.findIndex((step) => !step.title);
-    if (invalidStep !== -1) {
-      setError(
-          uiI18n.t("admin:manageCrafts.enterTheNameOfCraftingStepV1", { v1: invalidStep + 1 }),
-      );
-      window.scrollTo(0, 0);
-      return;
-    }
-
     const payload = prepareTranslationForm("Craft", form, tUI);
     if (!payload) return;
     const data = {
       ...payload,
       name: form.name.trim(),
-      slug: form.slug.trim() || createSlug(form.name),
+      slug: effectiveSlug,
       materials: cleanCraftTextList(form.materials),
       tools: cleanCraftTextList(form.tools),
       processSteps: steps,
@@ -1191,16 +1198,17 @@ function CraftManagement({ mode, editingId }) {
 
   // Đưa dữ liệu cũ lên biểu mẫu cập nhật
   const populateEditForm = (craft) => {
+    setShowFieldErrors(false);
     setImageError("");
 
     const sortedSteps = readCraftSteps(craft.processSteps);
     const translation = translationFormData("Craft", craft);
     // EN đi cùng từng bước nếu dữ liệu cũ chưa được sắp theo order.
     const orderedIndices = (craft.processSteps || []).map((step, index) => ({step, index}))
-      .filter(({step}) => step && typeof step === "object")
-      .sort((a,b) => (Number(a.step.order)||0) - (Number(b.step.order)||0) || a.index-b.index);
+        .filter(({step}) => step && typeof step === "object")
+        .sort((a,b) => (Number(a.step.order)||0) - (Number(b.step.order)||0) || a.index-b.index);
     translation.translations.en.processSteps = orderedIndices.map(({index}) =>
-      translation.translationOriginal.en.processSteps[index] || {title:"",description:""});
+        translation.translationOriginal.en.processSteps[index] || {title:"",description:""});
     setForm({
       ...translation,
       name: craft.name || "",
@@ -1586,6 +1594,7 @@ function CraftManagement({ mode, editingId }) {
         {isFormPage && showForm && (
             <form
                 onSubmit={handleSave}
+                noValidate
                 className="form-card mc-craft-form"
             >
               <fieldset
@@ -1622,6 +1631,7 @@ function CraftManagement({ mode, editingId }) {
                     <input
                         className="mc-control"
                         required
+                        aria-invalid={Boolean(visibleError("name"))}
                         maxLength={150}
                         placeholder={tUI("admin:manageCrafts.enterCraftName")}
                         value={form.name}
@@ -1632,6 +1642,7 @@ function CraftManagement({ mode, editingId }) {
                             })
                         }
                     />
+                    <InlineFieldError message={visibleError("name")} />
                   </label>
 
                   {/* SLUG */}
@@ -1641,7 +1652,7 @@ function CraftManagement({ mode, editingId }) {
                     {tUI("admin:manageCrafts.slugGeneratedIfBlank")}
                     <input
                         className="mc-control"
-                        placeholder={tUI("admin:manageCrafts.generatedFromTheCraftName")}
+                        placeholder={createSlug(form.name) || tUI("admin:manageCrafts.generatedFromTheCraftName")}
                         value={form.slug}
                         onChange={(event) =>
                             setForm({
@@ -1662,6 +1673,7 @@ function CraftManagement({ mode, editingId }) {
                     </label>
                     <DirectoryPicker
                         options={directoryOptions}
+                        invalid={Boolean(visibleError("directory"))}
                         value={selectedDirectoryId}
                         selectedLabel={
                           directoriesLoading
@@ -1687,7 +1699,8 @@ function CraftManagement({ mode, editingId }) {
                           setError("");
                         }}
                     />
-                    {unavailableDirectory &&
+                    <InlineFieldError message={visibleError("directory")} />
+                    {unavailableDirectory && !showFieldErrors &&
                         !directoriesLoading &&
                         !directoryError && (
                             <small role="status" className="mc-directory-warning">
@@ -1749,6 +1762,7 @@ function CraftManagement({ mode, editingId }) {
                   {/* DANH SÁCH LÀNG NGHỀ */}
                   <div
                       className="mc-village-options"
+                      aria-invalid={Boolean(visibleError("villages"))}
                   >
                     {filteredVillages.length > 0 ? (
                         filteredVillages.map((village) => {
@@ -1778,6 +1792,7 @@ function CraftManagement({ mode, editingId }) {
                     )}
                   </div>
 
+                  <InlineFieldError message={visibleError("villages")} />
                   {/* CÁC LÀNG NGHỀ ĐÃ CHỌN */}
                   <div className="mc-village-selected">
                     <p
@@ -1789,6 +1804,10 @@ function CraftManagement({ mode, editingId }) {
                     <div
                         className="mc-village-chips"
                     >
+                      {missingVillageIds.map(id => <span key={id} className="mc-village-chip">
+                        {tUI("admin:craftRequired.missingVillage")} ({id})
+                        <button type="button" className="mc-village-remove" onClick={() => toggleVillage(id)} aria-label={tUI("admin:manageCrafts.deselectVillage")}><X size={14}/></button>
+                      </span>)}
                       {selectedVillages.length > 0 ? (
                           selectedVillages.map((village) => (
                               <span
@@ -1807,7 +1826,7 @@ function CraftManagement({ mode, editingId }) {
                         </button>
                       </span>
                           ))
-                      ) : (
+                      ) : !missingVillageIds.length && (
                           <span
                               className="mc-village-none"
                           >
@@ -1819,10 +1838,10 @@ function CraftManagement({ mode, editingId }) {
                 </div>
 
                 {/* MÔ TẢ NGHỀ */}
-                <div className="mc-description"><strong>{tUI("admin:manageCrafts.craftDescription")}</strong><RichTextEditor label={tUI("admin:manageCrafts.craftDescription")} value={form.description} disabled={saving} onChange={html => setForm(prev => ({ ...prev, description: html }))} /></div>
+                <div className="mc-description" aria-invalid={Boolean(visibleError("description"))}><strong>{tUI("admin:manageCrafts.craftDescription")}</strong><RichTextEditor label={tUI("admin:manageCrafts.craftDescription")} value={form.description} disabled={saving} onChange={html => setForm(prev => ({ ...prev, description: html }))} /><InlineFieldError message={visibleError("description")} /></div>
 
                 {/* LỊCH SỬ NGHỀ */}
-                <div className="mc-history"><strong>{tUI("admin:manageCrafts.originsAndDevelopment")}</strong><RichTextEditor label={tUI("admin:manageCrafts.originsAndDevelopment")} value={form.history} disabled={saving} onChange={html => setForm(prev => ({ ...prev, history: html }))} /></div>
+                <div className="mc-history" aria-invalid={Boolean(visibleError("history"))}><strong>{tUI("admin:manageCrafts.originsAndDevelopment")}</strong><RichTextEditor label={tUI("admin:manageCrafts.originsAndDevelopment")} value={form.history} disabled={saving} onChange={html => setForm(prev => ({ ...prev, history: html }))} /><InlineFieldError message={visibleError("history")} /></div>
 
                 {/* NGUYÊN LIỆU VÀ CÔNG CỤ SỬ DỤNG */}
                 <div
@@ -1830,6 +1849,7 @@ function CraftManagement({ mode, editingId }) {
                 >
                   <CraftTextListEditor
                       field="materials"
+                      showErrors={showFieldErrors}
                       title={tUI("admin:manageArtifacts.materials")}
                       singular={tUI("admin:manageCrafts.material")}
                       placeholder={tUI("admin:manageCrafts.eGClay")}
@@ -1840,6 +1860,7 @@ function CraftManagement({ mode, editingId }) {
                   />
                   <CraftTextListEditor
                       field="tools"
+                      showErrors={showFieldErrors}
                       title={tUI("admin:manageCrafts.toolsUsed")}
                       singular={tUI("admin:manageCrafts.tool")}
                       placeholder={tUI("admin:manageCrafts.eGPotteryWheel")}
@@ -1851,6 +1872,7 @@ function CraftManagement({ mode, editingId }) {
                 {/* QUY TRÌNH CHẾ TÁC */}
                 <CraftProcessEditor
                     values={form.processSteps}
+                    showErrors={showFieldErrors}
                     onChange={(processSteps) =>
                         setForm((prev) => updateTranslatedSteps(prev, processSteps))
                     }
@@ -1860,6 +1882,7 @@ function CraftManagement({ mode, editingId }) {
                 <div className="mc-process-wrap">
                   <CraftTextListEditor
                       field="source-references"
+                      showErrors={showFieldErrors}
                       title={tUI("admin:manageCrafts.references")}
                       singular={tUI("admin:manageCrafts.reference")}
                       placeholder={tUI("admin:manageCrafts.eGBookTitleArticleOrHttps")}
@@ -1904,6 +1927,7 @@ function CraftManagement({ mode, editingId }) {
                   />
                   <div
                       className="mc-image-grid"
+                      aria-invalid={Boolean(visibleError("images"))}
                   >
                     {form.images.map((image, index) => (
                         <div
@@ -1955,6 +1979,7 @@ function CraftManagement({ mode, editingId }) {
                         </button>
                     )}
                   </div>
+                  <InlineFieldError message={visibleError("images")} />
                   {imageError && (
                       <p
                           role="alert"
@@ -1988,7 +2013,7 @@ function CraftManagement({ mode, editingId }) {
                   <label>{tUI("admin:manageCrafts.publishCraft")}</label>
                 </div>
 
-      <TranslationFields kind="Craft" form={form} setForm={setForm} disabled={saving}/>
+                <TranslationFields kind="Craft" form={form} setForm={setForm} disabled={saving}/>
                 {/* NÚT LƯU / HỦY */}
                 <div
                     className="mc-form-actions"
@@ -2003,8 +2028,7 @@ function CraftManagement({ mode, editingId }) {
                       disabled={
                           saving ||
                           directoriesLoading ||
-                          Boolean(directoryError) ||
-                          unavailableDirectory
+                          Boolean(directoryError)
                       }
                   >
                     {saving

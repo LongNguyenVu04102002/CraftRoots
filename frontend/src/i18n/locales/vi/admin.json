@@ -389,6 +389,8 @@
     "contributionsPage": "đề xuất · Trang"
   },
   "manageCraftDirectories": {
+    "invalidGroupName": "Vui lòng nhập tên nhóm nghề hợp lệ (tối đa 100 ký tự).",
+    "invalidSortOrder": "Vui lòng nhập thứ tự hiển thị là số nguyên không âm.",
     "invalidData": "Dữ liệu không hợp lệ",
     "unableToLoadCraftGroupsTryReloading": "Không tải được danh sách nhóm nghề. Hãy thử tải lại.",
     "mainGroup": "Nhóm chính",
@@ -759,5 +761,24 @@
       "period": "Niên đại",
       "dimensions": "Kích thước"
     }
+  },
+  "craftRequired": {
+    "missingVillage": "Làng nghề không có trong danh sách",
+    "name": "Vui lòng nhập tên nghề thủ công (tối đa 150 ký tự).",
+    "slug": "Đường dẫn phải có chữ thường không dấu, số và dấu gạch ngang giữa các từ.",
+    "villages": "Vui lòng chọn ít nhất một làng nghề hợp lệ.",
+    "richText": "Vui lòng nhập nội dung, tối đa 20.000 ký tự.",
+    "listItem": "Vui lòng nhập {{field}} số {{index}} hợp lệ.",
+    "listRequired": "Vui lòng thêm ít nhất một mục: {{field}} (trong giới hạn cho phép).",
+    "steps": "Vui lòng thêm ít nhất một bước chế tác (tối đa 30 bước).",
+    "stepDescription": "Vui lòng nhập mô tả bước chế tác (tối đa 20.000 ký tự).",
+    "stepImageLabel": "Ảnh minh họa *",
+    "stepImage": "Vui lòng chọn ảnh minh họa hợp lệ cho bước này.",
+    "stepsHelp": "Thêm các bước theo thứ tự. Mỗi bước phải có tên, mô tả và ảnh minh họa.",
+    "images": "Vui lòng chọn từ 1 đến 8 ảnh nghề hợp lệ.",
+    "translationTitle": "Bản dịch tiếng Anh (bắt buộc)",
+    "translationHint": "Nhập đầy đủ bản dịch tiếng Anh tương ứng với nội dung tiếng Việt.",
+    "translationRequired": "Vui lòng nhập bản dịch tiếng Anh hợp lệ cho trường này.",
+    "translationStale": "Nội dung tiếng Việt đã đổi nhưng một số bản dịch vẫn như cũ. OK: xóa các bản dịch cũ được liệt kê để nhập lại (chưa lưu). Cancel: quay lại chỉnh sửa."
   }
 }

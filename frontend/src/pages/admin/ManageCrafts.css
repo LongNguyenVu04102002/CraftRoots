@@ -881,3 +881,16 @@
     outline: 2px solid var(--primary, #a84b2b);
     outline-offset: -2px;
 }
+
+/* Inline form validation */
+.cr-inline-field-error { display: block; color: #dc2626 !important; font-size: 13px; font-weight: 500; margin-top: 5px; line-height: 1.4; }
+.mc-craft-form [aria-invalid="true"] { border-color: #dc2626 !important; }
+
+/* Validation toàn bộ nội dung nghề thủ công */
+.admin-page.mc-page .mc-repeat-row { align-items: flex-start; }
+.admin-page.mc-page .mc-repeat-field { flex: 1 1 0; min-width: 0; }
+.admin-page.mc-page .mc-repeat-field input { width: 100%; }
+.mc-craft-form [aria-invalid="true"] .richtext-editor,
+.mc-craft-form .mc-add-image[aria-invalid="true"],
+.mc-craft-form .mc-image-grid[aria-invalid="true"] .mc-add-image { border-color: #dc2626 !important; }
+.mc-craft-form .mc-village-options[aria-invalid="true"] { outline: 1px solid #dc2626; }

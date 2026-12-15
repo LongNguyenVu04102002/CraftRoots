@@ -389,6 +389,8 @@
     "contributionsPage": "contributions · Page"
   },
   "manageCraftDirectories": {
+    "invalidGroupName": "Enter a valid craft group name (up to 100 characters).",
+    "invalidSortOrder": "Enter a non-negative integer for the display order.",
     "invalidData": "Invalid data",
     "unableToLoadCraftGroupsTryReloading": "Unable to load craft groups. Try reloading.",
     "mainGroup": "Main group",
@@ -759,5 +761,24 @@
       "period": "Period",
       "dimensions": "Dimensions"
     }
+  },
+  "craftRequired": {
+    "missingVillage": "Village not available in the list",
+    "name": "Enter a craft name (up to 150 characters).",
+    "slug": "Use lowercase letters, numbers and hyphens between words.",
+    "villages": "Select at least one valid craft village.",
+    "richText": "Enter content (up to 20,000 characters).",
+    "listItem": "Enter a valid {{field}} for item {{index}}.",
+    "listRequired": "Add at least one item: {{field}} (within the allowed limit).",
+    "steps": "Add at least one crafting step (up to 30).",
+    "stepDescription": "Enter a step description (up to 20,000 characters).",
+    "stepImageLabel": "Illustration *",
+    "stepImage": "Choose a valid illustration for this step.",
+    "stepsHelp": "Add steps in order. Every step needs a name, description and illustration.",
+    "images": "Choose 1 to 8 valid craft images.",
+    "translationTitle": "English translations (required)",
+    "translationHint": "Complete all English translations corresponding to the Vietnamese content.",
+    "translationRequired": "Enter a valid English translation for this field.",
+    "translationStale": "Some Vietnamese content changed but translations are unchanged. OK: clear the listed old translations so you can re-enter them (not saved yet). Cancel: return to editing."
   }
 }

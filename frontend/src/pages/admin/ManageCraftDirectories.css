@@ -641,3 +641,9 @@ dialog.craft-directory-dialog {
     border-top: 1px solid var(--border, #e2e8f0);
 }
 
+
+/* Inline form validation */
+.cr-inline-field-error { display: block; color: #dc2626 !important; font-size: 13px; font-weight: 500; margin-top: 5px; line-height: 1.4; }
+.cdm-form [aria-invalid="true"] { border-color: #dc2626 !important; }
+
+.cdm-form [aria-invalid="true"] .richtext-editor { border-color: #dc2626 !important; }
