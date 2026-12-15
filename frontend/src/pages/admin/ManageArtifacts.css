@@ -551,3 +551,39 @@
     outline: 2px solid var(--ar-accent);
     outline-offset: -2px;
 }
+
+
+/* Validation riêng trang thêm/sửa hiện vật, không ảnh hưởng CSS dùng chung. */
+.ar-page.ar-admin-page .ar-artifact-form .ar-required-label {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.ar-page.ar-admin-page .ar-artifact-form .ar-required-star,
+.ar-page.ar-admin-page .ar-artifact-form .ar-inline-field-error {
+    color: #dc2626;
+}
+.ar-page.ar-admin-page .ar-artifact-form .ar-inline-field-error {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+.ar-page.ar-admin-page .ar-artifact-form .ar-rich-field { grid-column: 1 / -1; }
+.ar-page.ar-admin-page .ar-artifact-form .ar-field input[aria-invalid="true"],
+.ar-page.ar-admin-page .ar-artifact-form .ar-field select[aria-invalid="true"],
+.ar-page.ar-admin-page .ar-artifact-form .ar-field textarea[aria-invalid="true"],
+.ar-page.ar-admin-page .ar-artifact-form .ar-rich-control[aria-invalid="true"] .richtext-editor,
+.ar-page.ar-admin-page .ar-artifact-form .ar-material-add[aria-invalid="true"],
+.ar-page.ar-admin-page .ar-artifact-form .ar-image-grid[aria-invalid="true"] .ar-upload {
+    border-color: #dc2626 !important;
+}
+.ar-page.ar-admin-page .ar-artifact-form .ar-image-grid[aria-invalid="true"] {
+    outline: 1px solid #dc2626;
+    outline-offset: 3px;
+    border-radius: 10px;
+}
+.ar-page.ar-admin-page .ar-artifact-form .ar-material-row { align-items: flex-start; }

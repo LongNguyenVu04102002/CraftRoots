@@ -1,3 +1,4 @@
+const { validateHeritage, invalid, validationResponse, mergeExisting, statusOnly } = require("../utils/heritageRequiredValidation");
 const { prepareTranslations } = require("../utils/heritageTranslations");
 const Artifact = require("../models/Artifact");
 const Craft = require("../models/Craft");
@@ -8,15 +9,15 @@ const idValid = (id) => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
 // Chỉ lỗi nghiệp vụ do Controller tạo mới được trả thông báo chi tiết.
 const businessError = Symbol("businessError");
 const problem = (status, message, code, params) =>
-  Object.assign(new Error(message), { status, code, params, [businessError]: true });
+    Object.assign(new Error(message), { status, code, params, [businessError]: true });
 const normalizeSlug = (text) =>
-  text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/đ/g, "d")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    text
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/đ/g, "d")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
 const live = { isDeleted: { $ne: true } };
 const textLimits = {
   name: 150,
@@ -47,22 +48,22 @@ function readBody(body) {
   for (const [key, [count, max]] of Object.entries(arrayLimits))
     if (own(body, key)) {
       if (
-        !Array.isArray(body[key]) ||
-        body[key].length > count ||
-        body[key].some((x) => typeof x !== "string" || x.trim().length > max)
+          !Array.isArray(body[key]) ||
+          body[key].length > count ||
+          body[key].some((x) => typeof x !== "string" || x.trim().length > max)
       )
         throw problem(
-          400,
-          `${key}: danh sách không hợp lệ (tối đa ${count} mục).`, "FIELD_LIST_INVALID", { field: key, max: count },
+            400,
+            `${key}: danh sách không hợp lệ (tối đa ${count} mục).`, "FIELD_LIST_INVALID", { field: key, max: count },
         );
       data[key] = [...new Set(body[key].map((x) => x.trim()).filter(Boolean))];
     }
   if (
-    data.images?.some(
-      (x) =>
-        !/^https?:\/\/[^\s]+$/i.test(x) &&
-        !/^\/uploads\/[a-z0-9._-]+$/i.test(x),
-    )
+      data.images?.some(
+          (x) =>
+              !/^https?:\/\/[^\s]+$/i.test(x) &&
+              !/^\/uploads\/[a-z0-9._-]+$/i.test(x),
+      )
   )
     throw problem(400, "Đường dẫn ảnh không hợp lệ.", "IMAGE_URL_INVALID");
   if (own(body, "craftId")) {
@@ -72,9 +73,9 @@ function readBody(body) {
   }
   if (own(body, "villageId")) {
     if (
-      body.villageId !== null &&
-      body.villageId !== "" &&
-      !idValid(body.villageId)
+        body.villageId !== null &&
+        body.villageId !== "" &&
+        !idValid(body.villageId)
     )
       throw problem(400, "Làng nghề không hợp lệ.", "VILLAGE_INVALID");
     data.villageId = body.villageId || null;
@@ -86,17 +87,35 @@ function readBody(body) {
   }
   return data;
 }
+// Dùng quy tắc bắt buộc chung với đề xuất hiện vật, giữ các giới hạn riêng của API Admin.
+const artifactFields = [...Object.keys(textLimits), ...Object.keys(arrayLimits), "craftId", "villageId", "isPublished"];
+function checkArtifact(body) {
+  const checked = validateHeritage("ARTIFACT", body);
+  const data = checked.data;
+  if (Array.isArray(data.materials)) {
+    if (data.materials.length > 50) checked.errors.materials = "Vui lòng nhập từ 1 đến 50 nguyên liệu.";
+    data.materials.forEach((value, index) => {
+      if (typeof value === "string" && value.trim().length > 200) checked.errors[`materials.${index}`] = "Nguyên liệu tối đa 200 ký tự.";
+    });
+  }
+  if (Array.isArray(data.images)) data.images.forEach((value, index) => {
+    if (typeof value === "string" && !/^https?:\/\/[^\s]+$/i.test(value.trim()) && !/^\/uploads\/[a-z0-9._-]+$/i.test(value.trim()))
+      checked.errors[`images.${index}`] = "Đường dẫn ảnh không hợp lệ.";
+  });
+  if (own(data, "isPublished") && data.isPublished !== undefined && typeof data.isPublished !== "boolean") checked.errors.isPublished = "Trạng thái công khai không hợp lệ.";
+  return checked;
+}
 // Chỉ nhóm chính hoặc nhóm con có cha đang hoạt động được công khai.
 async function activeDirectoryIds() {
   const rows = await CraftDirectory.find({ isActive: true })
-    .select("_id parentId")
-    .lean();
+      .select("_id parentId")
+      .lean();
   const roots = new Set(
-    rows.filter((x) => !x.parentId).map((x) => String(x._id)),
+      rows.filter((x) => !x.parentId).map((x) => String(x._id)),
   );
   return rows
-    .filter((x) => !x.parentId || roots.has(String(x.parentId)))
-    .map((x) => x._id);
+      .filter((x) => !x.parentId || roots.has(String(x.parentId)))
+      .map((x) => x._id);
 }
 async function publicFilter() {
   const [dirs, villages] = await Promise.all([
@@ -117,34 +136,34 @@ async function publicFilter() {
 }
 async function validateRelations(data) {
   const craft = await Craft.findOne({ _id: data.craftId, ...live })
-    .select("_id isPublished directoryId")
-    .lean();
+      .select("_id isPublished directoryId")
+      .lean();
   if (!craft) throw problem(400, "Nghề thủ công không tồn tại hoặc đã bị xóa.", "CRAFT_GONE");
   let village = null;
   if (data.villageId) {
     village = await Village.findOne({ _id: data.villageId, ...live })
-      .select("_id isPublished")
-      .lean();
+        .select("_id isPublished")
+        .lean();
     if (!village) throw problem(400, "Làng nghề không tồn tại hoặc đã bị xóa.", "VILLAGE_GONE");
   }
   if (data.isPublished) {
     const dirs = await activeDirectoryIds();
     if (
-      !craft.isPublished ||
-      !dirs.some((x) => String(x) === String(craft.directoryId))
+        !craft.isPublished ||
+        !dirs.some((x) => String(x) === String(craft.directoryId))
     )
       throw problem(
-        409,
-        "Chỉ được công khai hiện vật khi nghề và nhóm nghề đang công khai.", "ARTIFACT_PUBLICATION_DEPENDENCY",
+          409,
+          "Chỉ được công khai hiện vật khi nghề và nhóm nghề đang công khai.", "ARTIFACT_PUBLICATION_DEPENDENCY",
       );
     if (village && !village.isPublished)
       throw problem(409, "Làng nghề liên quan chưa công khai.", "RELATED_VILLAGE_HIDDEN");
   }
 }
 const populate = (q) =>
-  q
-    .populate("craftId", "name slug translations.en.name translations.en.address isPublished directoryId")
-    .populate("villageId", "name slug translations.en.name translations.en.address province isPublished");
+    q
+        .populate("craftId", "name slug translations.en.name translations.en.address isPublished directoryId")
+        .populate("villageId", "name slug translations.en.name translations.en.address province isPublished");
 const safe = (fn) => async (req, res, next) => {
   try {
     await fn(req, res);
@@ -152,45 +171,45 @@ const safe = (fn) => async (req, res, next) => {
     if (res.headersSent) return next(e);
     if (e?.code === 11000)
       return res
-        .status(409)
-        .json({
-          success: false,
-          code: "ARTIFACT_SLUG_EXISTS", message:
-            "Đường dẫn hiện vật đã tồn tại. Hãy chọn tên hoặc slug khác.",
-        });
+          .status(409)
+          .json({
+            success: false,
+            code: "ARTIFACT_SLUG_EXISTS", message:
+                "Đường dẫn hiện vật đã tồn tại. Hãy chọn tên hoặc slug khác.",
+          });
     if (e?.name === "ValidationError" || e?.name === "CastError")
       return res
-        .status(400)
-        .json({ success: false, code: "ARTIFACT_INVALID", message: "Dữ liệu hiện vật không hợp lệ." });
+          .status(400)
+          .json({ success: false, code: "ARTIFACT_INVALID", message: "Dữ liệu hiện vật không hợp lệ." });
     if (e?.[businessError] && e.status >= 400 && e.status < 500)
       return res.status(e.status).json({ success: false, message: e.message, code: e.code, params: e.params });
     return next(e);
   }
 };
 const respond = (res, data, code = 200, message) =>
-  res
-    .status(code)
-    .json({ success: true, ...(message ? { message } : {}), data });
+    res
+        .status(code)
+        .json({ success: true, ...(message ? { message } : {}), data });
 const getPublicArtifacts = safe(async (req, res) =>
-  respond(
-    res,
-    await populate(Artifact.find(await publicFilter()))
-      .sort({ createdAt: -1, _id: -1 })
-      .select("-technique -sourceReferences")
-      .lean(),
-  ),
+    respond(
+        res,
+        await populate(Artifact.find(await publicFilter()))
+            .sort({ createdAt: -1, _id: -1 })
+            .select("-technique -sourceReferences")
+            .lean(),
+    ),
 );
 const getPublicArtifact = safe(async (req, res) => {
   const key = req.params.key;
   // Hỗ trợ cả link theo slug cũ từ Home và link theo ID.
   const filter = await publicFilter();
   const row = await populate(
-    Artifact.findOne({
-      $and: [
-        filter,
-        idValid(key) ? { $or: [{ _id: key }, { slug: key }] } : { slug: key },
-      ],
-    }),
+      Artifact.findOne({
+        $and: [
+          filter,
+          idValid(key) ? { $or: [{ _id: key }, { slug: key }] } : { slug: key },
+        ],
+      }),
   ).lean();
   if (!row) throw problem(404, "Không tìm thấy hiện vật công khai.", "PUBLIC_ARTIFACT_NOT_FOUND");
   return respond(res, row);
@@ -202,26 +221,28 @@ const getAdminArtifacts = safe(async (req, res) => {
   ]);
   // Phân biệt trạng thái đã lưu và khả năng xuất hiện thực tế.
   const publicIds = new Set(
-    (await Artifact.find(filter).distinct("_id")).map(String),
+      (await Artifact.find(filter).distinct("_id")).map(String),
   );
   respond(
-    res,
-    rows.map((row) => ({
-      ...row,
-      isVisiblePublicly: publicIds.has(String(row._id)),
-    })),
+      res,
+      rows.map((row) => ({
+        ...row,
+        isVisiblePublicly: publicIds.has(String(row._id)),
+      })),
   );
 });
 const getAdminArtifact = safe(async (req, res) => {
   if (!idValid(req.params.id)) throw problem(400, "ID hiện vật không hợp lệ.", "ARTIFACT_ID_INVALID");
   const row = await populate(
-    Artifact.findOne({ _id: req.params.id, ...live }),
+      Artifact.findOne({ _id: req.params.id, ...live }),
   ).lean();
   if (!row) throw problem(404, "Không tìm thấy hiện vật.", "ARTIFACT_NOT_FOUND");
   respond(res, row);
 });
 const createArtifact = safe(async (req, res) => {
-  const data = readBody(req.body);
+  const checked = checkArtifact(req.body);
+  if (invalid(checked)) return res.status(400).json(validationResponse(checked));
+  const data = readBody(checked.data);
   if (!data.name || !data.craftId)
     throw problem(400, "Tên hiện vật và nghề thủ công là bắt buộc.", "ARTIFACT_FIELDS_REQUIRED");
   data.slug = normalizeSlug(data.slug || data.name);
@@ -234,9 +255,21 @@ const createArtifact = safe(async (req, res) => {
 });
 const updateArtifact = safe(async (req, res) => {
   if (!idValid(req.params.id)) throw problem(400, "ID hiện vật không hợp lệ.", "ARTIFACT_ID_INVALID");
-  const data = readBody(req.body);
+  if (!req.body || typeof req.body !== "object" || Array.isArray(req.body))
+    throw problem(400, "Dữ liệu không hợp lệ.", "INVALID_DATA");
   const row = await Artifact.findOne({ _id: req.params.id, ...live });
   if (!row) throw problem(404, "Không tìm thấy hiện vật.", "ARTIFACT_NOT_FOUND");
+  let input = { ...req.body };
+  // Chỉ bật/tắt trạng thái không buộc bổ sung hồ sơ cũ; vẫn kiểm tra quan hệ khi công khai.
+  if (!statusOnly(req.body, "isPublished")) {
+    const merged = mergeExisting(row, req.body, artifactFields);
+    if (!own(req.body, "craftId") && merged.craftId != null) merged.craftId = String(merged.craftId);
+    const checked = checkArtifact(merged);
+    if (invalid(checked)) return res.status(400).json(validationResponse(checked));
+    // Chỉ cập nhật các trường thực sự gửi lên; dùng giá trị đã kiểm tra/làm sạch.
+    for (const key of artifactFields) if (own(req.body, key)) input[key] = checked.data[key];
+  }
+  const data = readBody(input);
   if (own(data, "name") && !data.name)
     throw problem(400, "Tên hiện vật không được để trống.", "ARTIFACT_NAME_REQUIRED");
   if (own(data, "slug")) {
@@ -260,12 +293,12 @@ const updateArtifact = safe(async (req, res) => {
 const deleteArtifact = safe(async (req, res) => {
   if (!idValid(req.params.id)) throw problem(400, "ID hiện vật không hợp lệ.", "ARTIFACT_ID_INVALID");
   const row = await Artifact.findOneAndUpdate(
-    { _id: req.params.id, ...live },
-    { $set: { isDeleted: true, isPublished: false } },
-    { new: true },
+      { _id: req.params.id, ...live },
+      { $set: { isDeleted: true, isPublished: false } },
+      { new: true },
   )
-    .select("_id")
-    .lean();
+      .select("_id")
+      .lean();
   if (!row) throw problem(404, "Không tìm thấy hiện vật.", "ARTIFACT_NOT_FOUND");
   respond(res, null, 200, "Xóa hiện vật thành công.");
 });

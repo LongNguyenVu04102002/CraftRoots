@@ -25,9 +25,11 @@ import {
   Layers3,
   ExternalLink,
   RotateCcw,
+  Package,
 } from "lucide-react";
 import { craftService } from "../../services/craftService";
 import { villageService } from "../../services/villageService";
+import { artifactService } from "../../services/artifactService";
 import api from "../../services/api";
 import Loading from "../../components/Loading";
 import ScrollReveal from "../../components/motion/ScrollReveal";
@@ -208,10 +210,106 @@ function TagSection({ title, icon: Icon, values, craftPath, filterKey }) {
   );
 }
 
+// Chỉ lấy hiện vật công khai thuộc đúng nghề đang xem (không so sánh tên).
+function selectRelatedArtifacts(rows, craftId) {
+  if (!craftId) return [];
+  return list(rows).filter(
+      (item) => item && item.isPublished === true &&
+          item.isDeleted !== true &&
+          idOf(item.craftId) === craftId &&
+          (clean(item.slug) || idOf(item._id)),
+  );
+}
+
+// Tải riêng để lỗi API hiện vật không làm hỏng trang chi tiết nghề.
+function RelatedArtifacts({ craftId, craftName, artifactPath = "/artifacts" }) {
+  const { t: tUI, i18n } = useTranslation(["public", "common"]);
+  const [rawArtifacts, setRawArtifacts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+  const artifacts = useLocalizedHeritage(rawArtifacts);
+  const heading = tUI("public:craftDetail.relatedArtifacts", {
+    defaultValue: (i18n.resolvedLanguage || i18n.language || "vi").startsWith("en")
+        ? "Related artifacts"
+        : "Hiện vật liên quan",
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setFailed(false);
+    setRawArtifacts([]);
+    async function loadArtifacts() {
+      try {
+        const rows = craftId ? await artifactService.getPublic() : [];
+        if (!cancelled) setRawArtifacts(selectRelatedArtifacts(rows, craftId));
+      } catch {
+        if (!cancelled) setFailed(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void loadArtifacts();
+    return () => { cancelled = true; };
+  }, [craftId, reload]);
+
+  return (
+      <section className="cd-panel" aria-busy={loading}>
+        <h2><Package size={21} aria-hidden="true" /> {heading}</h2>
+        {loading ? (
+            <p className="cd-empty" role="status">
+              {tUI("public:artifactList.loadingData")}
+            </p>
+        ) : failed ? (
+            <>
+              <p className="cd-empty" role="status">
+                {tUI("public:artifactDetail.unableToLoadDataPleaseTryAgain")}
+              </p>
+              <button type="button" className="btn-outline"
+                      style={{ marginTop: 12 }} onClick={() => setReload((n) => n + 1)}>
+                {tUI("common:retry")}
+              </button>
+            </>
+        ) : artifacts.length ? (
+            <>
+              <div className="cd-villages">
+                {artifacts.slice(0, 3).map((item) => (
+                    <Link key={idOf(item._id) || item.slug} className="cd-village"
+                          to={`${artifactPath}/${encodeURIComponent(item.slug || idOf(item._id))}`}>
+                      <div className="cd-village-photo">
+                        <Photo url={imageUrl(item.thumbnail) || list(item.images).map(imageUrl).find(Boolean) || ""}
+                               alt={item.name} />
+                      </div>
+                      <div className="cd-village-content">
+                        <strong>{item.name}</strong>
+                        {item.period && <span>{item.period}</span>}
+                      </div>
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </Link>
+                ))}
+              </div>
+              <Link className="cd-link"
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 14, fontSize: ".88rem", fontWeight: 600 }}
+                    to={`${artifactPath}?${new URLSearchParams({ craftId })}`}>
+                {tUI("public:artifactList.viewAllArtifacts")}
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </>
+        ) : (
+            <p className="cd-empty">
+              {tUI("public:artifactList.noArtifactsAreAvailableForTheCraftV1Yet", { v1: craftName })}
+            </p>
+        )}
+      </section>
+  );
+}
+
 // Đường dẫn chi tiết và breadcrumb dùng chung cho mọi vai trò.
 export default function CraftDetail({
                                       craftPath = "/crafts",
                                       villagePath = "/villages",
+                                      artifactPath = "/artifacts",
                                     }) {
   const { t: tUI } = useTranslation(["public", "common", "auth", "navbar"]);
 
@@ -469,7 +567,7 @@ export default function CraftDetail({
                 </div>
                 <aside
                     className="cd-aside"
-                    aria-label={tUI("public:craftDetail.craftInformationAndRelatedVillages")}
+                    aria-label={`${tUI("public:craftDetail.craftInformationAndRelatedVillages")} · ${tUI("public:artifactDetail.artifactsFromTheSameCraft")}`}
                 >
                   <TagSection
                       title={tUI("public:artifactDetail.materials")}
@@ -546,6 +644,12 @@ export default function CraftDetail({
                         </p>
                     )}
                   </section>
+                  <RelatedArtifacts
+                      key={idOf(craft._id)}
+                      craftId={idOf(craft._id)}
+                      craftName={craft.name}
+                      artifactPath={artifactPath}
+                  />
                 </aside>
               </div>
             </>

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import uiI18n from "../../i18n/index.js";
 import { getLocale } from "../../i18n/locale.js";
 import RichTextEditor from "../../components/richtext/RichTextEditor";
-import { richTextError, plainRichText, MAX_RICH_TEXT } from "../../components/richtext/richText";
+import { plainRichText, MAX_RICH_TEXT } from "../../components/richtext/richText";
 // Nghệ nhân gửi đề xuất và theo dõi lịch sử. Không dùng API CRUD của Admin.
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -21,9 +21,9 @@ const errText = e => translateApiError(e, "", "artisan:contributionForm.unableTo
 const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))', gap: 14, alignItems: 'start' };
 const row = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' };
 const control = { width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '10px 12px', border: '1px solid var(--border, #e5d5c5)', borderRadius: 9, font: 'inherit', background: 'var(--card-bg, #fff)', color: 'inherit' };
-const blank = () => ({ name: '', slug: '', directoryId: '', villageIds: [], craftId: '', villageId: '', artisanName: '', period: '', dimensions: '', description: '', history: '', culturalMeaning: '', technique: '', materials: [], tools: [], sourceReferences: [], processSteps: [], images: [] });
+const blank = () => ({ name: '', slug: '', regionId: '', province: '', commune: '', address: '', mainImage: '', directoryId: '', villageIds: [], craftId: '', villageId: '', artisanName: '', period: '', dimensions: '', description: '', history: '', culturalMeaning: '', technique: '', materials: [], tools: [], sourceReferences: [], processSteps: [], images: [] });
 const clean = list => [...new Set(list.map(s => s.trim()).filter(Boolean))];
-// Inline validation is scoped to craft/artifact proposals.
+// Inline validation for craft, artifact and village proposals.
 const errorColor = '#dc2626';
 const invalidControl = (invalid, extra = {}) => ({ ...control, ...extra, ...(invalid ? { borderColor: errorColor } : {}) });
 const message = (key, params) => uiI18n.t(`artisan:contributionForm.${key}`, params);
@@ -74,6 +74,24 @@ function contributionErrors(form, craft, options) {
         });
     }
     if (!form.images.length || form.images.length > 8 || form.images.some(value => !validImage(value))) errors.images = message('validationImages');
+    return errors;
+}
+function villageErrors(form, options, provinces, wards) {
+    const errors = {};
+    for (const [key,max] of [['name',150],['address',500]]) {
+        if (!hasText(form[key])) errors[key] = message('validationRequired');
+        else if (form[key].trim().length > max) errors[key] = message('validationMaxLength', { max });
+    }
+    if (!options.regions.some(item => String(item._id) === String(form.regionId))) errors.regionId = message('validationSelect');
+    for (const [key, rows] of [['province',provinces],['commune',wards]]) {
+        if (!hasText(form[key]) || !rows.some(item => item.name === form[key])) errors[key] = message('validationSelect');
+        else if (form[key].length > 120) errors[key] = message('validationMaxLength', { max: 120 });
+    }
+    for (const key of ['description','history']) {
+        if (!hasText(plainRichText(form[key]))) errors[key] = message('validationRequired');
+        else if (form[key].length > MAX_RICH_TEXT) errors[key] = message('validationMaxLength', { max: MAX_RICH_TEXT });
+    }
+    if (!validImage(form.mainImage)) errors.mainImage = message('validationImage');
     return errors;
 }
 function InlineError({ error }) {
@@ -148,7 +166,9 @@ function SubmitForm({ type }) {
     const [form, setForm] = useState(blank), [options, setOptions] = useState({ directories: [], villages: [], crafts: [], regions: [] }), [provinces, setProvinces] = useState([]), [wards, setWards] = useState([]), [loading, setLoading] = useState(true), [optionsError, setOptionsError] = useApiErrorState(''), [error, setError] = useApiErrorState(''), [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [villageSearch,setVillageSearch]=useState('');
     const [submitted, setSubmitted] = useState(false);
     const [imageIssue, setImageIssue] = useState('');
-    const errors = !village && submitted ? contributionErrors(form, craft, options) : {};
+    const [coverIssue, setCoverIssue] = useState('');
+    const currentErrors = () => village ? villageErrors(form, options, provinces, wards) : contributionErrors(form, craft, options);
+    const errors = submitted ? currentErrors() : {};
     const lock = useRef(false), inputRef = useRef(null);
     const set = (k,v) => setForm(prev => ({ ...prev, [k]: v }));
     async function load() { setLoading(true); setOptionsError(''); try {
@@ -161,9 +181,9 @@ function SubmitForm({ type }) {
     useEffect(() => { load(); }, []);
     useEffect(() => { if (!village || !form.regionId) { setProvinces([]); return; } const controller = new AbortController(); locationService.getProvinces({ regionId: form.regionId }, { signal: controller.signal }).then(rows => { if (!controller.signal.aborted) setProvinces(rows); }).catch(e => { if (!controller.signal.aborted) setOptionsError(apiErrorInfo(e, "", "")); }); return () => controller.abort(); }, [village, form.regionId]);
     useEffect(() => { if (!village || !form.province) { setWards([]); return; } const controller = new AbortController(); locationService.getWards({ province: form.province }, { signal: controller.signal }).then(rows => { if (!controller.signal.aborted) setWards(rows); }).catch(e => { if (!controller.signal.aborted) setOptionsError(apiErrorInfo(e, "", "")); }); return () => controller.abort(); }, [village, form.province]);
-    const input = (key,label,max=150,required=false) => <Field key={key} label={!village && required ? requiredLabel(label) : label} error={errors[key]}><input style={invalidControl(errors[key])} aria-invalid={!!errors[key]} maxLength={max} required={required} value={form[key]} onChange={e=>set(key,e.target.value)}/></Field>;
+    const input = (key,label,max=150,required=false) => <Field key={key} label={required ? requiredLabel(label) : label} error={errors[key]}><input style={invalidControl(errors[key])} aria-invalid={!!errors[key]} maxLength={max} required={required} value={form[key]} onChange={e=>set(key,e.target.value)}/></Field>;
     const area = (key,label,required=false) => <div key={key} style={{display:"grid",gap:6,minWidth:0,gridColumn:"1 / -1"}}><strong>{required ? requiredLabel(label) : label}</strong><div aria-invalid={!!errors[key]} style={errors[key]?{outline:`1px solid ${errorColor}`,borderRadius:8}:undefined}><RichTextEditor label={label} disabled={busy} value={form[key]} onChange={html=>set(key,html)}/></div><InlineError error={errors[key]}/></div>;
-    const select = (key,label,rows,required=false) => <Field label={!village && required ? requiredLabel(label) : label} error={errors[key]}><select style={invalidControl(errors[key])} aria-invalid={!!errors[key]} required={required} value={form[key]} onChange={e=>set(key,e.target.value)}><option value="">{required?uiI18n.t("artisan:contributionForm.pleaseSelect"):uiI18n.t("artisan:applicationDetails.unknown")}</option>{rows.map(x=><option key={x._id} value={x._id}>{x.name}</option>)}</select></Field>;
+    const select = (key,label,rows,required=false) => <Field label={required ? requiredLabel(label) : label} error={errors[key]}><select style={invalidControl(errors[key])} aria-invalid={!!errors[key]} required={required} value={form[key]} onChange={e=>set(key,e.target.value)}><option value="">{required?uiI18n.t("artisan:contributionForm.pleaseSelect"):uiI18n.t("artisan:applicationDetails.unknown")}</option>{rows.map(x=><option key={x._id} value={x._id}>{x.name}</option>)}</select></Field>;
     function choose(e) {
         const files=Array.from(e.target.files||[]); e.target.value='';
         if (!files.length) return;
@@ -174,13 +194,8 @@ function SubmitForm({ type }) {
     function setStep(i, patch) { setForm(prev=>({...prev, processSteps:prev.processSteps.map((x,j)=>j===i?{...x,...patch}:x)})); }
     async function submit(e) {
         e.preventDefault(); if(lock.current||loading||optionsError) return; setError('');
-        if (!village) {
-            setSubmitted(true);
-            if (Object.keys(contributionErrors(form, craft, options)).length) return;
-        } else {
-            const validation = richTextError(form, ['description','history'], ['description']);
-            if(validation) {setError(validation);return;}
-        }
+        setSubmitted(true);
+        if (Object.keys(currentErrors()).length || (village && coverIssue)) return;
         lock.current=true;setBusy(true);
         try {
             const images=[...form.images], steps=form.processSteps.map(({ imageIssue: _issue, ...step })=>step);
@@ -205,20 +220,20 @@ function SubmitForm({ type }) {
         <h1>{tUI(village ? "artisan:contributionForm.newVillage" : craft ? "artisan:contributionForm.newCraft" : "artisan:contributionForm.newArtifact")}</h1><p>{tUI("artisan:contributionForm.theProfileWillOnlyBePublicAfterAdministratorApproval")}</p>
         {error&&<p className="alert-error" role="alert">{error}</p>}
         {optionsError&&<div className="alert-error">{optionsError} <button className="btn-outline" onClick={load}>{tUI("artisan:contributionForm.reload")}</button></div>}
-        {loading ? <Loading/> : <form onSubmit={submit} noValidate={!village}><fieldset disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
+        {loading ? <Loading/> : <form onSubmit={submit} noValidate><fieldset disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
             <section className="form-card"><h2>{tUI("artisan:contributionForm.basicInformation")}</h2><div style={grid}>
                 {input('name',tUI(village ? "artisan:contributionForm.villageName" : craft ? "artisan:contributionForm.craftName" : "artisan:contributionForm.artifactName"),150,true)}{input('slug',tUI("artisan:contributionForm.slugGeneratedIfBlank"),200)}
                 {village ? <>
-                    <Field label={tUI("artisan:contributionForm.region")}><select style={control} required value={form.regionId} onChange={e=>setForm(prev=>({...prev,regionId:e.target.value,province:'',commune:''}))}><option value="">{tUI("artisan:contributionForm.selectRegion")}</option>{options.regions.map(region=><option key={region._id} value={region._id}>{region.name}</option>)}</select></Field>
-                    <Field label={tUI("artisan:contributionForm.provinceCity")}><select style={control} required disabled={!form.regionId} value={form.province} onChange={e=>setForm(prev=>({...prev,province:e.target.value,commune:''}))}><option value="">{form.regionId?tUI("artisan:contributionForm.selectProvinceCity"):tUI("artisan:contributionForm.selectARegionFirst")}</option>{provinces.map(item=><option key={item.code||item.name} value={item.name}>{item.name}</option>)}</select></Field>
-                    <Field label={tUI("artisan:contributionForm.communeWard")}><select style={control} disabled={!form.province} value={form.commune} onChange={e=>set('commune',e.target.value)}><option value="">{tUI("artisan:contributionForm.selectCommuneWard")}</option>{wards.map(item=><option key={item.code||item.name} value={item.name}>{item.name}</option>)}</select></Field>
-                    {input('address',tUI("artisan:contributionForm.streetAddress"),500)}
+                    <Field label={requiredLabel(tUI("artisan:contributionForm.region"))} error={errors.regionId}><select style={invalidControl(errors.regionId)} aria-invalid={!!errors.regionId} required value={form.regionId} onChange={e=>setForm(prev=>({...prev,regionId:e.target.value,province:'',commune:''}))}><option value="">{tUI("artisan:contributionForm.selectRegion")}</option>{options.regions.map(region=><option key={region._id} value={region._id}>{region.name}</option>)}</select></Field>
+                    <Field label={requiredLabel(tUI("artisan:contributionForm.provinceCity"))} error={errors.province}><select style={invalidControl(errors.province)} aria-invalid={!!errors.province} required disabled={!form.regionId} value={form.province} onChange={e=>setForm(prev=>({...prev,province:e.target.value,commune:''}))}><option value="">{form.regionId?tUI("artisan:contributionForm.selectProvinceCity"):tUI("artisan:contributionForm.selectARegionFirst")}</option>{provinces.map(item=><option key={item.code||item.name} value={item.name}>{item.name}</option>)}</select></Field>
+                    <Field label={requiredLabel(tUI("artisan:contributionForm.communeWard"))} error={errors.commune}><select style={invalidControl(errors.commune)} aria-invalid={!!errors.commune} required disabled={!form.province} value={form.commune} onChange={e=>set('commune',e.target.value)}><option value="">{tUI("artisan:contributionForm.selectCommuneWard")}</option>{wards.map(item=><option key={item.code||item.name} value={item.name}>{item.name}</option>)}</select></Field>
+                    {input('address',tUI("artisan:contributionForm.streetAddress"),500,true)}
                 </> : craft?select('directoryId',tUI("artisan:contributionForm.craftGroup"),options.directories,true):select('craftId',tUI("artisan:contributionForm.craft"),options.crafts,true)}
                 {!craft&&!village&&<>{select('villageId',tUI("artisan:contributionForm.craftVillageRequired"),options.villages,true)}{input('artisanName',tUI("artisan:contributionForm.artisanName"),150,true)}{input('period',tUI("artisan:contributionForm.datePeriod"),150,true)}{input('dimensions',tUI("artisan:contributionForm.dimensions"),150,true)}</>}
             </div>
                 {craft&&<section style={{marginTop:16}}><h3>{requiredLabel(tUI("artisan:contributionForm.relatedCraftVillage"))}</h3><input style={control} placeholder={tUI("artisan:contributionForm.findCraftVillages")} value={villageSearch} onChange={e=>setVillageSearch(e.target.value)}/><p>{tUI("artisan:contributionForm.selected")}{" "}{form.villageIds.length}{" "}{tUI("common:items.village")}</p><div style={{maxHeight:200,overflowY:'auto',display:'grid',gap:8,...(errors.villageIds?{border:`1px solid ${errorColor}`,borderRadius:8,padding:8}:{})}}>{options.villages.filter(v=>v.name?.toLowerCase().includes(villageSearch.toLowerCase())).map(v=><label key={v._id} style={row}><input type="checkbox" checked={form.villageIds.includes(v._id)} onChange={()=>set('villageIds',form.villageIds.includes(v._id)?form.villageIds.filter(id=>id!==v._id):[...form.villageIds,v._id])}/>{v.name}</label>)}</div><InlineError error={errors.villageIds}/></section>}
             </section>
-            <section className="form-card"><h2>{tUI("artisan:contributionForm.profileContent")}</h2><div style={grid}>{area('description',tUI("artisan:contributionForm.description"),true)}{craft||village?area('history',tUI("artisan:contributionForm.originsAndHistory"),!village): <>{area('culturalMeaning',tUI("artisan:contributionForm.culturalSignificance"),true)}{area('technique',tUI("artisan:contributionForm.craftingTechniques"),true)}</>}</div></section>
+            <section className="form-card"><h2>{tUI("artisan:contributionForm.profileContent")}</h2><div style={grid}>{area('description',tUI("artisan:contributionForm.description"),true)}{craft||village?area('history',tUI("artisan:contributionForm.originsAndHistory"),true): <>{area('culturalMeaning',tUI("artisan:contributionForm.culturalSignificance"),true)}{area('technique',tUI("artisan:contributionForm.craftingTechniques"),true)}</>}</div></section>
             {!village&&<div style={{...grid,marginBottom:16}}><Entries title={tUI("artisan:contributionForm.materials")} values={form.materials} required errors={errors} fieldKey="materials" change={v=>set('materials',v)}/>{craft&&<Entries title={tUI("artisan:contributionForm.toolsUsed")} values={form.tools} required errors={errors} fieldKey="tools" change={v=>set('tools',v)}/>}</div>}
             {craft&&<section className="form-card"><h2>{requiredLabel(tUI("artisan:contributionForm.craftingProcess"))}</h2>{form.processSteps.map((s,i)=><div key={i} style={{border:'1px solid var(--border,#ddd)',borderRadius:10,padding:12,marginBottom:10,display:'grid',gap:8}}><div style={{...row,justifyContent:'space-between'}}><strong>{uiI18n.t("artisan:contributionForm.step")}{" "}{i+1}</strong><button className="btn-outline" type="button" onClick={()=>set('processSteps',form.processSteps.filter((_,j)=>j!==i))}><Trash2 size={16}/>{" "}{uiI18n.t("artisan:contributionForm.removeStep")}</button></div><Field label={uiI18n.t("artisan:contributionForm.stepName")} error={errors[`processSteps.${i}.title`]}><input style={invalidControl(errors[`processSteps.${i}.title`])} aria-invalid={!!errors[`processSteps.${i}.title`]} required maxLength={150} value={s.title} onChange={e=>setStep(i,{title:e.target.value})}/></Field><Field label={requiredLabel(uiI18n.t("artisan:contributionForm.stepDescription"))} error={errors[`processSteps.${i}.description`]}><textarea style={invalidControl(errors[`processSteps.${i}.description`])} aria-invalid={!!errors[`processSteps.${i}.description`]} rows={3} maxLength={20000} value={s.description} onChange={e=>setStep(i,{description:e.target.value})}/></Field><Field label={requiredLabel(uiI18n.t("artisan:contributionForm.illustration"))} error={s.imageIssue ? message(s.imageIssue) : errors[`processSteps.${i}.imageUrl`]}><input style={invalidControl(s.imageIssue || errors[`processSteps.${i}.imageUrl`])} aria-invalid={!!(s.imageIssue || errors[`processSteps.${i}.imageUrl`])} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>{const f=e.target.files?.[0];if(f&&!validFile(f))setStep(i,{imageIssue:"invalidStepImageMaximum5Mb"});else if(f)setStep(i,{imageUrl:f,imageIssue:""});e.target.value='';}}/></Field>{s.imageUrl&&<div style={{maxWidth:160}}><Preview value={s.imageUrl}/><button type="button" className="btn-outline" onClick={()=>setStep(i,{imageUrl:'',imageIssue:''})}>{uiI18n.t("artisan:contributionForm.removeImage")}</button></div>}</div>)}<button type="button" className="btn-outline" disabled={form.processSteps.length>=30} onClick={()=>set('processSteps',[...form.processSteps,{title:'',description:'',imageUrl:''}])}><Plus size={16}/>{" "}{tUI("artisan:contributionForm.addStep")}</button><InlineError error={errors.processSteps}/></section>}
             {!village&&<div style={{marginBottom:16}}>
@@ -234,7 +249,7 @@ function SubmitForm({ type }) {
                     addLabel={tUI("artisan:contributionForm.addReference")}
                 />
             </div>}
-            {village ? <section className="form-card"><h2>{tUI("artisan:contributionForm.villageCoverImage")}</h2><Field label={tUI("artisan:contributionForm.chooseImageOptional")}><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>{const file=e.target.files?.[0];if(file&&!validFile(file))setError(uiI18n.t("artisan:contributionForm.invalidImageMaximum5Mb"));else if(file)set('mainImage',file);e.target.value='';}}/></Field>{form.mainImage&&<div style={{maxWidth:220,marginTop:12}}><Preview value={form.mainImage}/><button type="button" className="btn-outline" onClick={()=>set('mainImage','')}>{tUI("artisan:contributionForm.removeImage")}</button></div>}</section> : <section className="form-card"><h2>{tUI("artisan:contributionForm.profileImages")}{form.images.length}/8) *</h2><p>{tUI("artisan:contributionForm.theFirstImageIsTheCoverEachImageMayBe")}</p><input ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={choose}/><div style={{...grid,gridTemplateColumns:'repeat(auto-fill,minmax(min(100%,150px),1fr))'}}>{form.images.map((v,i)=><div key={i}><Preview value={v}/><div style={row}>{i===0?<small>{uiI18n.t("common:avatar")}</small>:<button className="btn-outline" type="button" onClick={()=>set('images',[v,...form.images.filter((_,j)=>j!==i)])}>{uiI18n.t("artisan:contributionForm.setAsCover")}</button>}<button type="button" className="btn-outline" aria-label={uiI18n.t("artisan:contributionForm.removeImage")} onClick={()=>{setImageIssue('');set('images',form.images.filter((_,j)=>j!==i));}}><Trash2 size={16}/></button></div></div>)}{form.images.length<8&&<button type="button" className="btn-outline" style={errors.images || imageIssue ? {borderColor:errorColor}:undefined} aria-invalid={!!(errors.images || imageIssue)} onClick={()=>inputRef.current.click()}><ImagePlus size={20}/>{" "}{tUI("artisan:contributionForm.addImage")}</button>}</div><InlineError error={imageIssue ? message(imageIssue) : errors.images}/></section>}
+            {village ? <section className="form-card"><h2>{tUI("artisan:contributionForm.villageCoverImage")}</h2><Field label={requiredLabel(tUI("artisan:contributionForm.villageCoverImage"))} error={coverIssue ? message(coverIssue) : errors.mainImage}><input style={invalidControl(coverIssue || errors.mainImage)} aria-invalid={!!(coverIssue || errors.mainImage)} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>{const file=e.target.files?.[0];if(file&&!validFile(file))setCoverIssue('invalidImageMaximum5Mb');else if(file){setCoverIssue('');set('mainImage',file);}e.target.value='';}}/></Field>{form.mainImage&&<div style={{maxWidth:220,marginTop:12}}><Preview value={form.mainImage}/><button type="button" className="btn-outline" onClick={()=>{setCoverIssue('');set('mainImage','');}}>{tUI("artisan:contributionForm.removeImage")}</button></div>}</section> : <section className="form-card"><h2>{tUI("artisan:contributionForm.profileImages")}{form.images.length}/8) *</h2><p>{tUI("artisan:contributionForm.theFirstImageIsTheCoverEachImageMayBe")}</p><input ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={choose}/><div style={{...grid,gridTemplateColumns:'repeat(auto-fill,minmax(min(100%,150px),1fr))'}}>{form.images.map((v,i)=><div key={i}><Preview value={v}/><div style={row}>{i===0?<small>{uiI18n.t("common:avatar")}</small>:<button className="btn-outline" type="button" onClick={()=>set('images',[v,...form.images.filter((_,j)=>j!==i)])}>{uiI18n.t("artisan:contributionForm.setAsCover")}</button>}<button type="button" className="btn-outline" aria-label={uiI18n.t("artisan:contributionForm.removeImage")} onClick={()=>{setImageIssue('');set('images',form.images.filter((_,j)=>j!==i));}}><Trash2 size={16}/></button></div></div>)}{form.images.length<8&&<button type="button" className="btn-outline" style={errors.images || imageIssue ? {borderColor:errorColor}:undefined} aria-invalid={!!(errors.images || imageIssue)} onClick={()=>inputRef.current.click()}><ImagePlus size={20}/>{" "}{tUI("artisan:contributionForm.addImage")}</button>}</div><InlineError error={imageIssue ? message(imageIssue) : errors.images}/></section>}
             <div style={{...row,justifyContent:'flex-end'}}><button type="button" className="btn-outline" onClick={()=>navigate(base)}>{tUI("common:cancel")}</button><button type="submit" className="btn-primary" disabled={!!optionsError||loading}>{tUI("artisan:contributionForm.submitForReview")}</button></div>
         </fieldset>{busy&&<p role="status">{progress}</p>}</form>}
     </div>;
