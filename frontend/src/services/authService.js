@@ -181,6 +181,21 @@ const forgotPassword = async (email) => {
 
   return result;
 };
+// Kiểm tra link trước khi hiển thị form, không gửi cookie xác thực.
+const verifyResetToken = async (token, signal) => {
+  const response = await fetchAuth(`${API_URL}/verify-reset-token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+    signal,
+    cache: "no-store",
+  });
+  const result = await readApiJson(response);
+  if (!response.ok || result?.success !== true) {
+    throw createApiError(result, response.status, "Không thể kiểm tra đường dẫn");
+  }
+  return result;
+};
 //6. Gọi API đặt lại mật khẩu
 const resetPassword = async (values) => {
   const response = await fetchAuth(`${API_URL}/reset-password`, {
@@ -207,4 +222,5 @@ export {
   logoutUser,
   forgotPassword,
   resetPassword,
+  verifyResetToken,
 };

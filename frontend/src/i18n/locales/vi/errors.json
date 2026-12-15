@@ -221,7 +221,7 @@
   "REVIEW_NOTE_LENGTH": "Ghi chú xét duyệt không được vượt quá {{max}} ký tự",
   "REJECTION_REASON_REQUIRED": "Vui lòng nhập lý do từ chối đơn đăng ký",
   "EMAIL_REQUIRED": "Vui lòng nhập email",
-  "RESET_LINK_INVALID": "Đường dẫn đặt lại mật khẩu không hợp lệ",
+  "RESET_LINK_INVALID": "Đường dẫn đặt lại mật khẩu không hợp lệ hoặc đã hết hạn",
   "NEW_PASSWORD_REQUIRED": "Vui lòng nhập mật khẩu mới",
   "CONFIRM_PASSWORD_REQUIRED": "Vui lòng xác nhận mật khẩu",
   "FULL_NAME_REQUIRED": "Vui lòng nhập họ và tên",

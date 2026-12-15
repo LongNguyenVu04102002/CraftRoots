@@ -7,6 +7,7 @@ const {
   logout,
   forgotPassword,
   resetPassword,
+  verifyResetToken,
 } = require("../controllers/authController");
 const { authenticate, authorize } = require("../middlewares/authMiddleware");
 const {
@@ -14,6 +15,7 @@ const {
   loginLimiter,
   forgotPasswordLimiter,
   resetPasswordLimiter,
+  verifyResetTokenLimiter,
 } = require("../middlewares/rateLimitMiddleware");
 
 const router = express.Router();
@@ -28,6 +30,8 @@ router.post("/refresh", refreshAccessToken); // ở đây ko sử dụng authent
 router.post("/logout", logout);
 //API quên mật khẩu
 router.post("/forgot-password", forgotPasswordLimiter, forgotPassword);
+//API kiểm tra đường dẫn đặt lại mật khẩu
+router.post("/verify-reset-token", verifyResetTokenLimiter, verifyResetToken);
 //API đặt lại mật khẩu
 router.post("/reset-password", resetPasswordLimiter, resetPassword);
 

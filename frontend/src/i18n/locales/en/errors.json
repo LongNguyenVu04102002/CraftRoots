@@ -221,7 +221,7 @@
   "REVIEW_NOTE_LENGTH": "Review note must not exceed {{max}} characters.",
   "REJECTION_REASON_REQUIRED": "Please enter a reason for rejecting the application.",
   "EMAIL_REQUIRED": "Please enter your email.",
-  "RESET_LINK_INVALID": "Invalid password reset link.",
+  "RESET_LINK_INVALID": "Password reset link is invalid or has expired",
   "NEW_PASSWORD_REQUIRED": "Please enter a new password.",
   "CONFIRM_PASSWORD_REQUIRED": "Please confirm your password.",
   "FULL_NAME_REQUIRED": "Please enter your full name.",

@@ -62,6 +62,18 @@ const resetPasswordLimiter = rateLimit({
     message: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
   },
 });
+// Giới hạn riêng cho kiểm tra link; không dùng chung quota với reset mật khẩu.
+const verifyResetTokenLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    code: "RATE_LIMIT",
+    message: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
+  },
+});
 //5. Giới hạn API Contact
 const contactLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -112,5 +124,6 @@ module.exports = {
   loginLimiter,
   forgotPasswordLimiter,
   resetPasswordLimiter,
+  verifyResetTokenLimiter,
   contactLimiter,
 };

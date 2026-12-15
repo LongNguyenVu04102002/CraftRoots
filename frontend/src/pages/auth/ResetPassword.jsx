@@ -2,7 +2,7 @@ import StableText from "../../components/StableText";
 import { apiErrorInfo, useApiErrorState } from "../../i18n/apiErrors";
 import { useTranslation } from "react-i18next";
 import uiI18n from "../../i18n/index.js";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LockKeyhole,
@@ -12,7 +12,7 @@ import {
   ArrowLeft,
   AlertCircle,
 } from "lucide-react";
-import { resetPassword } from "../../services/authService";
+import { resetPassword, verifyResetToken } from "../../services/authService";
 import { useAuth } from "../../contexts/AuthContext";
 
 // Đồng bộ validation với Backend; không trim mật khẩu.
@@ -52,6 +52,34 @@ const ResetPassword = () => {
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [submitError, setSubmitError] = useApiErrorState("");
 
+  const [verification, setVerification] = useState({ token: null, status: "checking" });
+  const [verifyError, setVerifyError] = useApiErrorState("");
+  const [verifyAttempt, setVerifyAttempt] = useState(0);
+  const tokenStatus = !isTokenFormatValid
+    ? "invalid"
+    : verification.token === token ? verification.status : "checking";
+
+  useEffect(() => {
+    if (!isTokenFormatValid) return;
+    const controller = new AbortController();
+    setVerification({ token, status: "checking" });
+    setVerifyError("");
+    verifyResetToken(token, controller.signal)
+      .then(() => {
+        if (!controller.signal.aborted) setVerification({ token, status: "valid" });
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        if (error.code === "RESET_LINK_INVALID") {
+          setVerification({ token, status: "invalid" });
+        } else {
+          setVerifyError(apiErrorInfo(error, "", "auth:resetPassword.verifyLinkFailed"));
+          setVerification({ token, status: "error" });
+        }
+      });
+    return () => controller.abort();
+  }, [token, isTokenFormatValid, verifyAttempt, setVerifyError]);
+
   const errors = hasAttemptedSubmit ? validateForm(form, tUI) : {};
 
   const handleChange = (e) => {
@@ -62,7 +90,7 @@ const ResetPassword = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loading || !isTokenFormatValid) return;
+    if (loading || tokenStatus !== "valid") return;
     setHasAttemptedSubmit(true);
     setSubmitError("");
     if (Object.keys(validateForm(form, tUI)).length > 0) return;
@@ -75,6 +103,12 @@ const ResetPassword = () => {
         confirmPassword: form.confirmPassword,
       });
     } catch (error) {
+      if (error.code === "RESET_LINK_INVALID") {
+        setVerification({ token, status: "invalid" });
+        setForm({ newPassword: "", confirmPassword: "" });
+        setLoading(false);
+        return;
+      }
       setSubmitError(
         apiErrorInfo(error, "", "auth:resetPassword.unableToResetYourPasswordPleaseTryAgain"),
       );
@@ -115,7 +149,27 @@ const ResetPassword = () => {
         <p><StableText t={tUI} id="auth:resetPassword.createANewPasswordToContinueUsingYourAccount" /></p>
       </header>
 
-      {!isTokenFormatValid ? (
+      {tokenStatus === "checking" ? (
+        <div className="auth-form" role="status" aria-busy="true">
+          <p>{tUI("auth:resetPassword.checkingLink")}</p>
+        </div>
+      ) : tokenStatus === "error" ? (
+        <div className="auth-form">
+          <div className="auth-error" role="alert">
+            <AlertCircle size={18} aria-hidden="true" />
+            <span>{verifyError || tUI("auth:resetPassword.verifyLinkFailed")}</span>
+          </div>
+          <button type="button" className="auth-submit" onClick={() => {
+            setVerification({ token, status: "checking" });
+            setVerifyAttempt((prev) => prev + 1);
+          }}>
+            {tUI("auth:resetPassword.retryLinkCheck")}
+          </button>
+          <Link className="auth-link" to="/forgot-password" replace>
+            <StableText t={tUI} id="auth:resetPassword.requestANewLink" />
+          </Link>
+        </div>
+      ) : tokenStatus === "invalid" ? (
         <div className="auth-form">
           <div className="auth-error" role="alert">
             <AlertCircle size={18} aria-hidden="true" />
