@@ -1,0 +1,11 @@
+{
+  "eyebrow": "CRAFTROOTS · THE ESSENCE OF VIETNAMESE HERITAGE",
+  "notFound": {
+    "title": "Page not found",
+    "description": "The link may be incorrect, outdated, or no longer available. Return to the homepage to continue exploring CraftRoots."
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "description": "Your current account does not have permission to access this feature. Return to the homepage or contact an administrator for assistance."
+  }
+}

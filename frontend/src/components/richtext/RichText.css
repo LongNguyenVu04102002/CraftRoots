@@ -1,0 +1,21 @@
+.richtext-editor { width:100%; min-width:0; border:1px solid var(--border,#ddd); border-radius:10px; background:var(--card-bg,#fff); overflow:hidden; }
+.richtext-editor:focus-within { border-color:#a34b2b; }
+.richtext-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:9px; background:var(--cr-surface-soft-f8f5f1); border-bottom:1px solid var(--border-e5e0db); }
+.richtext-toolbar button, .richtext-toolbar select { width:auto; min-width:32px; min-height:34px; padding:5px 9px; border:1px solid var(--border-ded5cc); border-radius:6px; background:var(--cr-input); color:var(--text-dark-432c20); font:inherit; font-size:.85rem; cursor:pointer; }
+.richtext-toolbar button.is-active { background:#a34b2b; color:white; border-color:#a34b2b; }
+.richtext-toolbar button:disabled, .richtext-toolbar select:disabled { opacity:.45; cursor:not-allowed; }
+.richtext-link { width:100%; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.richtext-link input { flex:1 1 160px; min-width:0; }
+.richtext-link small { flex-basis:100%; color:var(--cr-danger-b42318); }
+.richtext-editor .tiptap { min-height:150px; padding:14px; outline:none; }
+.richtext-editor .tiptap, .richtext-content { overflow-wrap:anywhere; line-height:1.7; min-width:0; white-space:normal; }
+.richtext-editor .tiptap p, .richtext-content p { margin:0 0 .65em; }
+.richtext-editor .tiptap > :last-child, .richtext-content > :last-child { margin-bottom:0; }
+.richtext-editor .tiptap ul, .richtext-content ul { list-style:disc; padding-inline-start:1.5em; margin:.5em 0; }
+.richtext-editor .tiptap ol, .richtext-content ol { list-style:decimal; padding-inline-start:1.5em; margin:.5em 0; }
+.richtext-editor .tiptap li p, .richtext-content li p { margin:0; }
+.richtext-editor .tiptap h2, .richtext-content h2 { font-size:1.4em; margin:.7em 0 .3em; }
+.richtext-editor .tiptap h3, .richtext-content h3 { font-size:1.2em; margin:.7em 0 .3em; }
+.richtext-editor .tiptap h4, .richtext-content h4 { font-size:1.05em; margin:.7em 0 .3em; }
+.richtext-editor .tiptap a, .richtext-content a { color:var(--primary-a34b2b); text-decoration:underline; }
+.richtext-editor[aria-disabled="true"] .tiptap { opacity:.7; }

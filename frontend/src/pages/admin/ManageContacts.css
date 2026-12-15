@@ -1,0 +1,518 @@
+/* =====================================================
+   ManageContacts.css — CraftRoots
+
+   1. Bố cục và tiêu đề
+   2. Thống kê tổng quan
+   3. Bộ lọc và tìm kiếm
+   4. Bảng danh sách
+   5. Trạng thái và nút thao tác
+   6. Phân trang
+   7. Modal chi tiết
+   8. Form phản hồi và validation
+   9. Responsive
+===================================================== */
+
+/* ================= 1. BỐ CỤC ================= */
+
+.manage-contacts-page {
+  --mc-primary: var(--primary, #a84b2b);
+  --mc-primary-dark: var(--primary-dark, #86381d);
+  --mc-text: var(--text-dark, #261810);
+  --mc-muted: var(--text-muted, #6e5747);
+  --mc-border: var(--border, #e7dcd1);
+  --mc-shadow: var(--admin-shadow);
+  --mc-radius: var(--admin-radius);
+
+  min-width: 0;
+  min-height: 100%;
+  color: var(--mc-text);
+}
+
+/* ================= 2. THỐNG KÊ ================= */
+
+
+
+/* ================= 3. BỘ LỌC ================= */
+
+/* ================= 4. BẢNG DANH SÁCH ================= */
+
+.manage-contacts-table th:first-child {
+  width: 60px;
+  text-align: center;
+}
+
+.manage-contacts-table td:first-child {
+  text-align: center;
+  color: var(--mc-muted);
+}
+
+.manage-contacts-table th:nth-child(2) {
+  width: 27%;
+}
+
+.manage-contacts-table th:nth-child(3) {
+  width: 24%;
+}
+
+.manage-contacts-person {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.manage-contacts-person strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mc-text);
+}
+
+.manage-contacts-person span {
+  font-size: 12px;
+  color: var(--mc-muted);
+}
+
+/* Giữ bảng khi tải, chỉ báo trạng thái nhẹ */
+.manage-contacts-table-wrapper[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* ================= 5. TRẠNG THÁI ================= */
+
+.manage-contacts-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 6px 10px;
+  border-radius: 999px;
+
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* Chấm tròn trạng thái */
+.manage-contacts-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.manage-contacts-badge.pending {
+  background: var(--cr-warning-bg);
+  color: var(--cr-warning-92600b);
+}
+
+.manage-contacts-badge.resolved {
+  background: var(--cr-success-bg-e5f3e9);
+  color: var(--cr-success-28754e);
+}
+
+.manage-contacts-view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  min-height: 34px;
+  padding: 7px 12px;
+
+  border: 1px solid var(--border-e7d5c9);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--mc-primary);
+
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.manage-contacts-view:hover:not(:disabled) {
+  background: var(--cr-surface-hover);
+  border-color: var(--mc-primary);
+}
+
+/* ================= 6. PHÂN TRANG ================= */
+
+/* ================= 7. MODAL CHI TIẾT ================= */
+
+.manage-contacts-dialog {
+  width: min(780px, calc(100% - 32px));
+  max-height: 88vh;
+  max-height: 88dvh;
+
+  margin: auto;
+  padding: 0;
+
+  border: 1px solid var(--mc-border);
+  border-radius: 16px;
+  background: var(--card-bg);
+  color: var(--mc-text);
+
+  box-shadow: 0 20px 60px rgba(38, 24, 16, 0.2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.manage-contacts-dialog::backdrop {
+  background: rgba(38, 24, 16, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+/* Giữ tiêu đề khi cuộn nội dung Modal */
+.manage-contacts-dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  padding: 22px 26px;
+
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--mc-border);
+}
+
+.manage-contacts-dialog-header h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.manage-contacts-dialog-header p {
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.manage-contacts-dialog-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+
+  border: none;
+  border-radius: 8px;
+  background: var(--cr-surface-soft-f6f1ec);
+  color: var(--mc-muted);
+  cursor: pointer;
+}
+
+.manage-contacts-dialog-close:hover:not(:disabled) {
+  background: var(--cr-surface-hover-f0e2d7);
+  color: var(--mc-primary);
+}
+
+.manage-contacts-dialog-body {
+  padding: 26px;
+}
+
+.manage-contacts-detail-section {
+  margin-bottom: 24px;
+}
+
+.manage-contacts-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.manage-contacts-dialog h3 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.manage-contacts-section-heading h3 {
+  margin: 0;
+}
+
+/* Thông tin người gửi */
+.manage-contacts-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+
+  padding: 20px;
+
+  background: var(--card-bg-faf7f3);
+  border: 1px solid var(--mc-border);
+  border-radius: 10px;
+}
+
+.manage-contacts-detail-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.manage-contacts-detail-grid span {
+  color: var(--mc-muted);
+  font-size: 12px;
+}
+
+.manage-contacts-detail-grid strong {
+  color: var(--mc-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.manage-contacts-message {
+  padding: 17px 18px;
+  background: var(--card-bg-faf7f3);
+  border: 1px solid var(--mc-border);
+  border-radius: 10px;
+
+  color: var(--mc-text);
+  font-size: 14px;
+  line-height: 1.8;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Phần thông tin đã phản hồi */
+.manage-contacts-resolved {
+  padding: 20px;
+  background: var(--cr-success-bg-f5faf6);
+  border: 1px solid var(--cr-success-border-d5e5d8);
+  border-radius: 12px;
+}
+
+.manage-contacts-resolved h3 {
+  color: var(--cr-success-28754e);
+}
+
+.manage-contacts-resolved .manage-contacts-detail-grid {
+  background: var(--card-bg);
+  border-color: var(--cr-success-border-d5e5d8);
+}
+
+.manage-contacts-resolved .manage-contacts-message {
+  margin-top: 14px;
+  background: var(--cr-success-bg-edf5ef);
+  border-color: var(--cr-success-border-d5e5d8);
+}
+
+/* ================= 8. FORM PHẢN HỒI ================= */
+
+.manage-contacts-reply-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding-top: 24px;
+  border-top: 1px solid var(--mc-border);
+}
+
+.manage-contacts-reply-form h3 {
+  margin: 0;
+}
+
+.manage-contacts-reply-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+
+  padding: 12px 14px;
+
+  background: var(--cr-surface-soft-fff7e9);
+  border: 1px solid var(--cr-warning-border-f1dfbb);
+  border-radius: 8px;
+
+  color: var(--cr-warning-92600b);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.manage-contacts-reply-notice svg {
+  flex-shrink: 0;
+}
+
+.manage-contacts-reply-form label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mc-text);
+}
+
+.manage-contacts-reply-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  padding: 13px 15px;
+
+  border: 1px solid var(--border-dfd5cb);
+  border-radius: 9px;
+  background: var(--cr-input);
+  color: var(--mc-text);
+
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  resize: vertical;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.manage-contacts-reply-form textarea:focus {
+  outline: none;
+  border-color: var(--mc-primary);
+  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.08);
+}
+
+.manage-contacts-reply-form textarea:disabled {
+  background: var(--cr-input-f7f5f2);
+  cursor: not-allowed;
+}
+
+.manage-contacts-reply-form textarea.input-error,
+.manage-contacts-reply-form textarea.input-error:focus {
+  border-color: #b42318;
+}
+
+.manage-contacts-reply-form textarea.input-error:focus {
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.08);
+}
+
+.manage-contacts-field-error {
+  color: var(--cr-danger-b42318);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.manage-contacts-counter {
+  margin-top: -4px;
+  text-align: right;
+  color: var(--mc-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lỗi chung từ API */
+.manage-contacts-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  margin-bottom: 18px;
+  padding: 12px 16px;
+
+  background: var(--cr-danger-bg-fef2f2);
+  border: 1px solid var(--cr-danger-border-f2cccc);
+  border-radius: 8px;
+
+  color: var(--cr-danger-b42318);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.manage-contacts-dialog .manage-contacts-error {
+  margin: 0;
+}
+
+.manage-contacts-error button {
+  padding: 8px 12px;
+  flex-shrink: 0;
+
+  border: 1px solid var(--cr-danger-border-e8c1c1);
+  border-radius: 6px;
+  background: var(--card-bg);
+  color: var(--cr-danger-b42318);
+
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Nút thao tác cuối Modal */
+.manage-contacts-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--mc-border);
+}
+
+.manage-contacts-dialog-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 42px;
+  padding: 10px 18px;
+
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.manage-contacts-page button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.manage-contacts-page button:focus-visible,
+.manage-contacts-page select:focus-visible {
+  outline: 2px solid var(--mc-primary);
+  outline-offset: 3px;
+}
+
+/* ================= 9. RESPONSIVE ================= */
+
+@media (max-width: 600px) {
+
+  .manage-contacts-dialog {
+    width: calc(100% - 20px);
+    max-height: 94dvh;
+  }
+
+  .manage-contacts-dialog-header,
+  .manage-contacts-dialog-body {
+    padding: 18px;
+  }
+
+  .manage-contacts-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .manage-contacts-dialog-actions button {
+    flex: 1;
+  }
+}
+
+/* Chỉ giữ kích thước cột, tone và cuộn ngang đặc thù. */
+.admin-page.manage-contacts-page .manage-contacts-stat.pending { --stat-color: var(--primary-a46a17); --stat-bg: var(--cr-warning-bg); }
+.admin-page.manage-contacts-page .manage-contacts-stat.resolved { --stat-color: var(--cr-success-28754e); --stat-bg: var(--cr-success-bg-e5f3e9); }
+.manage-contacts-page .manage-contacts-table-wrapper { overflow-x: auto; border-radius: var(--admin-radius) var(--admin-radius) 0 0; }
+.manage-contacts-page .manage-contacts-table { min-width: 850px; }
+.manage-contacts-page .manage-contacts-table td { overflow-wrap: anywhere; }
+.manage-contacts-page .manage-contacts-reset { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }

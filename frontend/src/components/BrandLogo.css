@@ -1,0 +1,57 @@
+/* Logo dùng chung — giữ tỷ lệ artwork, không dùng blend/filter. */
+.brand-logo {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  mix-blend-mode: normal;
+  filter: none;
+}
+
+/* Giới hạn cả logo cũ nếu Navbar bị merge về phiên bản trước. */
+.site-header .brand > :is(.brand-logo, .navbar-logo) {
+  display: block;
+  width: var(--cr-header-logo-width, 188px);
+  max-width: 100%;
+  height: auto;
+  max-height: 64px;
+  object-fit: contain;
+}
+
+.admin-brand > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, var(--cr-sidebar-logo-width));
+  text-decoration: none;
+}
+
+.footer .footer-logo-badge > .brand-logo {
+  width: var(--cr-footer-logo-width);
+}
+
+:where(.brand, .admin-brand > a):focus-visible {
+  outline: 2px solid var(--cr-nav-accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+@media (min-width: 1120px) and (max-width: 1199px) {
+  .site-header .brand > :is(.brand-logo, .navbar-logo) {
+    width: 166px;
+  }
+}
+
+@media (max-width: 1119px) {
+  .site-header .brand > :is(.brand-logo, .navbar-logo) {
+    width: min(100%, 175px);
+    max-height: 56px;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer .footer-logo-badge > .brand-logo {
+    width: min(100%, 270px);
+  }
+}

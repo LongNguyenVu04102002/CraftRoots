@@ -1,0 +1,116 @@
+{
+  "backHome": "Về trang chủ",
+  "contactSupport": "Liên hệ hỗ trợ",
+  "login": "Đăng nhập",
+  "logout": "Đăng xuất",
+  "save": "Lưu",
+  "cancel": "Hủy",
+  "delete": "Xóa",
+  "edit": "Chỉnh sửa",
+  "search": "Tìm kiếm",
+  "loading": "Đang tải...",
+  "retry": "Thử lại",
+  "account": "Tài khoản",
+  "avatar": "Ảnh đại diện",
+  "role": "VAI TRÒ",
+  "favorites": "Yêu thích",
+  "roles": {
+    "ADMIN": "Quản trị viên",
+    "ARTISAN": "Nghệ nhân",
+    "USER": "Người dùng"
+  },
+  "accountLinks": {
+    "admin": "Trang quản trị",
+    "profile": "Hồ sơ cá nhân",
+    "artisan-dashboard": "Dashboard nghệ nhân",
+    "artisan-profile": "Hồ sơ nghệ nhân",
+    "artisan-application": "Hồ sơ đăng ký nghệ nhân",
+    "favorites": "Danh sách yêu thích"
+  },
+  "brandAlt": "CraftRoots - Tinh hoa đất trời Việt",
+  "brandHome": "CraftRoots Trang chủ",
+  "closeMenu": "Đóng menu",
+  "closeNotice": "Đóng thông báo",
+  "backToTop": "Về đầu trang",
+  "loadingHeritage": "Đang tải dữ liệu di sản...",
+  "loadingImage": "Đang tải ảnh...",
+  "advancedFilters": "Bộ lọc nâng cao",
+  "filterActive": "Đang lọc",
+  "theme": {
+    "darkMode": "Chế độ tối",
+    "toLight": "Chuyển sang chế độ sáng",
+    "toDark": "Chuyển sang chế độ tối",
+    "on": "Bật",
+    "off": "Tắt"
+  },
+  "language": {
+    "toEn": "Chuyển sang tiếng Anh",
+    "toVi": "Chuyển sang tiếng Việt"
+  },
+  "favorite": {
+    "add": "Thêm yêu thích",
+    "remove": "Bỏ yêu thích",
+    "failed": "Thao tác thất bại"
+  },
+  "pagination": {
+    "page": "Trang {{page}} / {{totalPages}}",
+    "compactPage": "Trang {{page}}/{{totalPages}}",
+    "total": "Tổng cộng {{total}} {{item}}",
+    "range": "Hiển thị <range>{{first}}–{{last}}</range> / {{total}} {{item}}",
+    "aria": "Phân trang {{item}}",
+    "size": "Số mục mỗi trang",
+    "previous": "Trước",
+    "next": "Sau",
+    "previousPage": "Trang trước",
+    "nextPage": "Trang sau"
+  },
+  "items": {
+    "record": "bản ghi",
+    "craft": "nghề",
+    "village": "làng nghề",
+    "artifact": "hiện vật",
+    "contact": "liên hệ",
+    "application": "đơn đăng ký",
+    "profile": "hồ sơ",
+    "record_one": "bản ghi",
+    "record_other": "bản ghi",
+    "craft_one": "nghề",
+    "craft_other": "nghề",
+    "village_one": "làng nghề",
+    "village_other": "làng nghề",
+    "artifact_one": "hiện vật",
+    "artifact_other": "hiện vật",
+    "contact_one": "liên hệ",
+    "contact_other": "liên hệ",
+    "application_one": "đơn đăng ký",
+    "application_other": "đơn đăng ký",
+    "profile_one": "hồ sơ",
+    "profile_other": "hồ sơ"
+  },
+  "loadingDetail": {
+    "craft": "Đang tải chi tiết nghề thủ công...",
+    "village": "Đang tải hồ sơ làng nghề..."
+  },
+  "loadingList": {
+    "craft": "Đang tải nghề thủ công...",
+    "village": "Đang tải danh sách làng nghề...",
+    "artifact": "Đang tải danh sách hiện vật..."
+  },
+  "access": {
+    "checkingAuth": "Đang kiểm tra đăng nhập...",
+    "authFailed": "Không thể xác thực: {{error}}",
+    "checkingArtisan": "Đang kiểm tra quyền nghệ nhân...",
+    "artisanFailed": "Chưa thể kiểm tra quyền nghệ nhân",
+    "artisanFailedDescription": "Không thể xác nhận trạng thái quyền. Vui lòng thử lại hoặc về trang chủ."
+  },
+  "accountStatuses": {
+    "ACTIVE": "Hoạt động",
+    "LOCKED": "Đã khóa",
+    "DISABLED": "Vô hiệu hóa"
+  },
+  "rowNumber": "STT",
+  "limits": {
+    "entries": "/{{max}} mục",
+    "chars": "/{{max}} ký tự"
+  }
+}

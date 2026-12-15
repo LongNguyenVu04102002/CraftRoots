@@ -1,0 +1,14 @@
+{
+  "home": "Trang chủ",
+  "crafts": "Nghề thủ công",
+  "villages": "Làng nghề",
+  "artifacts": "Hiện vật",
+  "contact": "Liên hệ",
+  "adminPortal": "Quản trị",
+  "mainNavigation": "Điều hướng chính",
+  "openMenu": "Mở menu",
+  "brandHome": "CraftRoots Trang chủ",
+  "favoriteCount": "Yêu thích, {{count}} nội dung",
+  "accountLabel": "Tài khoản {{name}}",
+  "logoutFailed": "Đăng xuất thất bại"
+}

@@ -1,0 +1,10 @@
+.heritage-translation { border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); color: var(--text-dark); padding: 16px; margin: 16px 0; min-width: 0; }
+.heritage-translation summary { cursor: pointer; font-weight: 700; color: var(--primary); }
+.heritage-translation p, .heritage-translation small { color: var(--text-muted); font-size: .88rem; overflow-wrap: anywhere; }
+.heritage-translation-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.heritage-translation-fields > div, .heritage-translation-step { min-width: 0; display: grid; gap: 8px; align-content: start; }
+.heritage-translation-wide { grid-column: 1 / -1; }
+.heritage-translation label { font-weight: 600; display: grid; gap: 6px; }
+.heritage-translation input, .heritage-translation textarea { width: 100%; min-width: 0; box-sizing: border-box; background: var(--cr-input, var(--card-bg)); color: var(--text-dark); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font: inherit; }
+.heritage-translation-step { border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+@media(max-width:600px) { .heritage-translation-fields { grid-template-columns: 1fr; } }

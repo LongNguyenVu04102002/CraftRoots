@@ -1,0 +1,746 @@
+/* =====================================================
+   1. BIẾN VÀ BỐ CỤC RIÊNG - USER PAGE
+   ===================================================== */
+
+.manage-users-page {
+  --mu-primary: var(--primary, #a84b2b);
+  --mu-primary-dark: var(--primary-dark, #86381d);
+  --mu-text: var(--text-dark, #261810);
+  --mu-muted: var(--text-muted, #6e5747);
+  --mu-border: var(--border, #e7dcd1);
+  --mu-shadow: var(--admin-shadow, 0 3px 12px rgba(63, 36, 20, 0.045));
+  --mu-radius: var(--admin-radius, 12px);
+
+  min-width: 0;
+  min-height: 100%;
+  background: transparent;
+  color: var(--mu-text);
+}
+
+.admin-main:has(> .manage-users-page) {
+  min-width: 0;
+}
+
+/* =====================================================
+   2. CẤU HÌNH THỐNG KÊ RIÊNG — 4 CARD
+   ===================================================== */
+
+.manage-users-summary {
+  --admin-stat-columns: 4;
+}
+
+
+.admin-page.manage-users-page .manage-users-stat-card.active {
+  --stat-color: var(--cr-success);
+  --stat-bg: var(--cr-success-bg);
+}
+
+.admin-page.manage-users-page .manage-users-stat-card.artisan {
+  --stat-color: var(--cr-info);
+  --stat-bg: var(--cr-info-bg);
+}
+
+.admin-page.manage-users-page .manage-users-stat-card.locked {
+  --stat-color: var(--cr-danger);
+  --stat-bg: var(--cr-danger-bg);
+}
+
+/* =====================================================
+   3. CẤU HÌNH BẢNG RIÊNG - TABLE
+   ===================================================== */
+
+/* Khung bao bảng */
+
+.admin-page.manage-users-page .manage-users-table-wrapper {
+  border-radius: var(--mu-radius) var(--mu-radius) 0 0;
+  /* Giữ menu ba chấm không bị cắt. */
+  overflow: visible;
+}
+
+
+/* Thông báo lỗi API */
+.manage-users-error {
+  color: var(--cr-danger-c23b3b);
+}
+
+.manage-users-table th:first-child,
+.manage-users-table td:first-child:not([colspan]) {
+  width: 60px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.manage-users-table th:nth-child(2) {
+  width: 34%;
+}
+
+.manage-users-table th:last-child {
+  text-align: center;
+}
+
+.manage-users-page > .manage-users-error {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--cr-danger-border-efcece);
+  border-radius: 8px;
+  background: var(--cr-danger-bg-fff5f5);
+  overflow-wrap: anywhere;
+}
+
+/* =====================================================
+   4. AVATAR + FULL NAME + EMAIL - USER INFORMATION
+   ===================================================== */
+
+/* Đưa Avatar và thông tin nằm ngang */
+.manage-users-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Khung Avatar tròn */
+.manage-users-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+
+  background: var(--cr-surface-hover-f2e5dd);
+  color: var(--primary);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Ảnh Avatar thật */
+.manage-users-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Tên ở trên, Email ở dưới */
+.manage-users-person-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Họ và tên */
+.manage-users-person-info strong {
+  color: var(--mu-text);
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+/* Email */
+.manage-users-person-info span {
+  color: var(--text-muted-8b817b);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* =====================================================
+   5. VAI TRÒ VÀ TRẠNG THÁI - ROLE & STATUS
+   ===================================================== */
+
+/* Badge chung cho Role */
+.manage-users-role {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Role ADMIN */
+.role-admin {
+  background: var(--cr-success-bg-e9f7ef);
+  color: var(--cr-success-187443);
+}
+
+/* Role ARTISAN */
+.role-artisan {
+  background: var(--cr-info-bg);
+  color: var(--cr-info);
+}
+
+/* Role USER */
+.role-user {
+  background: var(--cr-surface-soft-f3efeb);
+  color: var(--text-muted-746358);
+}
+
+/* Trạng thái tài khoản */
+.manage-users-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Chấm nhỏ bên cạnh trạng thái */
+.manage-users-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Đang hoạt động */
+.status-active {
+  color: var(--cr-success);
+}
+
+/* Đã khóa */
+.status-locked {
+  color: var(--cr-danger-cc4646);
+}
+
+/* Vô hiệu hóa */
+.status-disabled {
+  color: var(--text-muted-8b817b);
+}
+
+/* =====================================================
+   6. MENU THAO TÁC - ACTION DROPDOWN
+   ===================================================== */
+
+/* Cột Action */
+.manage-users-action-cell {
+  text-align: center;
+  width: 75px;
+}
+
+/* Khung chứa Dropdown */
+.manage-users-action {
+  position: relative;
+  display: inline-block;
+}
+
+/* Nút dấu ba chấm */
+.manage-users-action-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 8px;
+  border-radius: 6px;
+  color: var(--text-muted-6f625b);
+
+  list-style: none;
+  cursor: pointer;
+}
+
+/* Ẩn dấu mũi tên mặc định của details */
+.manage-users-action-trigger::-webkit-details-marker {
+  display: none;
+}
+
+/* Hover nút ba chấm */
+.manage-users-action-trigger:hover,
+.manage-users-action[open] .manage-users-action-trigger {
+  background: var(--cr-surface-hover-f4ebe5);
+}
+
+.manage-users-action-trigger:focus-visible {
+  outline: 2px solid #a84b2b;
+}
+
+/* Khung Dropdown khi mở */
+.manage-users-action-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+
+  width: 210px;
+  padding: 6px;
+
+  background: var(--card-bg);
+  border: 1px solid var(--border-eadfd7);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  text-align: left;
+}
+
+/* Các mục trong Dropdown */
+.manage-users-action-dropdown button {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 10px;
+
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+
+  font-size: 13px;
+  color: var(--text-dark-43342b);
+  text-align: left;
+}
+
+/* Chưa kết nối chức năng - chỉ hiển thị giao diện */
+.manage-users-action-dropdown button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* Đường phân cách trong Dropdown */
+.manage-users-action-divider {
+  border-top: 1px solid var(--border-eee7e1);
+  margin: 5px 0;
+}
+
+@media (max-width: 960px) {
+  .manage-users-table th:nth-child(2) {
+    width: auto;
+  }
+
+  .manage-users-person {
+    gap: 8px;
+  }
+}
+
+/* =====================================================
+   8. MODAL DÙNG CHUNG — HEADER / BODY / FOOTER
+   ===================================================== */
+.manage-users-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: rgba(38, 24, 16, 0.52);
+}
+
+.manage-users-modal,
+.manage-users-status-confirm {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-height: 90vh;
+  max-height: 90dvh;
+  padding: 0;
+  overflow: hidden;
+  background: var(--card-bg);
+  color: var(--mu-text);
+  border: 1px solid var(--mu-border);
+  border-radius: 16px;
+  box-shadow: 0 24px 80px rgba(38, 24, 16, 0.25);
+}
+
+.manage-users-modal {
+  max-width: 620px;
+}
+.manage-users-status-confirm {
+  max-width: 460px;
+}
+
+.manage-users-modal-header,
+.manage-users-status-confirm-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 20px 24px;
+  background: var(--card-bg-fffaf5);
+  border-bottom: 1px solid var(--mu-border);
+}
+
+.manage-users-modal-header {
+  justify-content: space-between;
+}
+.manage-users-modal-header h2,
+.manage-users-status-confirm-header h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--mu-text);
+}
+
+.manage-users-modal-header p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mu-muted);
+}
+
+.manage-users-modal-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--mu-border);
+  border-radius: 9px;
+  background: var(--card-bg);
+  color: var(--mu-muted);
+  cursor: pointer;
+}
+.manage-users-modal-header button:hover {
+  background: var(--cr-surface-hover-f3e8df);
+  color: var(--mu-primary);
+}
+
+.manage-users-modal-body,
+.manage-users-confirm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 20px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cdb6a5 transparent;
+  background: var(--bg-warm, #faf6f1);
+}
+.manage-users-modal-body > *,
+.manage-users-confirm-body > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.manage-users-modal-footer,
+.manage-users-status-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 16px 24px;
+  border-top: 1px solid var(--mu-border);
+  background: var(--card-bg);
+}
+.manage-users-modal-footer button,
+.manage-users-status-confirm-actions button {
+  padding: 10px 18px;
+  border: 1px solid var(--border-d9c9bf);
+  border-radius: 7px;
+  background: var(--card-bg);
+  color: var(--text-muted-694b3b);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.manage-users-modal-footer button:hover,
+.manage-users-status-confirm-actions button:hover:not(:disabled) {
+  background: var(--cr-surface-hover-f4ebe5);
+}
+.manage-users-modal button:focus-visible,
+.manage-users-status-confirm button:focus-visible {
+  outline: 2px solid var(--mu-primary);
+  outline-offset: 2px;
+}
+.manage-users-status-confirm-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =====================================================
+   11. MODAL CHI TIẾT TÀI KHOẢN
+   ===================================================== */
+.manage-users-modal-profile,
+.manage-users-modal-section {
+  padding: 16px 18px;
+  background: var(--card-bg);
+  border: 1px solid var(--mu-border);
+  border-radius: 10px;
+}
+.manage-users-modal-profile {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.manage-users-modal-avatar {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--cr-surface-hover-f2e5dd);
+  color: var(--mu-primary);
+}
+.manage-users-modal-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.manage-users-modal-profile-info {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.manage-users-modal-profile h3 {
+  margin: 0 0 5px;
+  font-size: 17px;
+  color: var(--mu-text);
+  overflow-wrap: anywhere;
+}
+.manage-users-modal-profile p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mu-muted);
+  overflow-wrap: anywhere;
+}
+.manage-users-modal-profile .manage-users-status {
+  white-space: nowrap;
+}
+.manage-users-modal-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-eee7e1);
+  color: var(--mu-text);
+  font-size: 15px;
+  font-weight: 650;
+}
+.manage-users-modal-section h3 svg {
+  flex-shrink: 0;
+  color: var(--mu-primary);
+}
+.manage-users-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  padding: 0;
+}
+.manage-users-modal-grid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.manage-users-modal-grid span {
+  font-size: 12px;
+  color: var(--mu-muted);
+}
+.manage-users-modal-grid strong {
+  color: var(--mu-text);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.manage-users-modal-body > p {
+  margin: 0;
+  padding: 12px;
+  font-size: 14px;
+}
+
+/* =====================================================
+   12. MODAL KHÓA / MỞ KHÓA VÀ THAY ĐỔI VAI TRÒ
+   ===================================================== */
+.manage-users-status-confirm-header > svg {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 1px solid var(--border-e9d8cb);
+  border-radius: 11px;
+  background: var(--cr-surface-hover-f2e4da);
+  color: var(--mu-primary);
+}
+.manage-users-status-confirm.is-locking
+  .manage-users-status-confirm-header
+  > svg {
+  background: var(--cr-danger-bg);
+  border-color: var(--cr-danger-border-efcece);
+  color: var(--cr-danger);
+}
+.manage-users-status-confirm.is-unlocking
+  .manage-users-status-confirm-header
+  > svg {
+  background: var(--cr-success-bg);
+  border-color: var(--cr-success-border-d4e7d4);
+  color: var(--cr-success);
+}
+.manage-users-confirm-body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.manage-users-confirm-body .manage-users-status-confirm-note {
+  padding: 12px 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--mu-border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--mu-muted);
+}
+.manage-users-status-confirm.is-locking .manage-users-status-confirm-note {
+  background: var(--cr-danger-bg-fff3f0);
+  border-color: var(--cr-danger-border-efcece);
+  color: var(--cr-danger-a8322b);
+}
+.manage-users-status-confirm.is-unlocking .manage-users-status-confirm-note {
+  background: var(--cr-success-bg-f0f7ef);
+  border-color: var(--cr-success-border-d4e7d4);
+  color: var(--cr-success-26713f);
+}
+.manage-users-confirm-body > .manage-users-error,
+.manage-users-confirm-body > .manage-users-role-field-error {
+  padding: 12px 14px;
+  background: var(--cr-danger-bg-fff5f5);
+  border: 1px solid var(--cr-danger-border-efcece);
+  border-radius: 8px;
+  color: var(--cr-danger-c23b3b);
+  font-size: 13px;
+}
+.manage-users-status-confirm-actions .confirm-lock {
+  background: #bd4438;
+  border-color: #bd4438;
+  color: #fff;
+}
+.manage-users-status-confirm-actions .confirm-unlock {
+  background: #26834b;
+  border-color: #26834b;
+  color: #fff;
+}
+.manage-users-status-confirm-actions .confirm-role {
+  background: var(--action);
+  border-color: var(--mu-primary);
+  color: #fff;
+}
+.manage-users-status-confirm-actions .confirm-lock:hover:not(:disabled) {
+  background: #a8322b;
+}
+.manage-users-status-confirm-actions .confirm-unlock:hover:not(:disabled) {
+  background: #1b6e3a;
+}
+.manage-users-status-confirm-actions .confirm-role:hover:not(:disabled) {
+  background: var(--action-hover);
+}
+
+.manage-users-role-transition {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+  padding: 18px;
+  background: var(--card-bg);
+  border: 1px solid var(--mu-border);
+  border-radius: 10px;
+}
+.manage-users-role-transition > span:nth-child(2) {
+  color: var(--mu-primary);
+  font-size: 20px;
+}
+.manage-users-role-warning {
+  padding: 12px 14px;
+  background: var(--cr-surface-soft-fff7e6);
+  border: 1px solid var(--cr-warning-border-efdfb5);
+  border-radius: 8px;
+  color: var(--cr-warning-916310);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.manage-users-role-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.manage-users-role-field label {
+  color: var(--mu-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.manage-users-role-field label b {
+  color: var(--cr-danger-c23b3b);
+}
+.manage-users-role-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--border-d9c9bf);
+  border-radius: 7px;
+  background: var(--cr-input);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+  outline: none;
+}
+.manage-users-role-field textarea:focus {
+  border-color: var(--mu-primary);
+  box-shadow: 0 0 0 3px rgba(168, 75, 43, 0.08);
+}
+.manage-users-role-field small {
+  color: var(--mu-muted);
+  font-size: 12px;
+  text-align: right;
+}
+.manage-users-role-field textarea[aria-invalid="true"] {
+  border-color: #c23b3b;
+}
+.manage-users-role-field textarea[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px rgba(194, 59, 59, 0.08);
+}
+.manage-users-status-confirm .manage-users-role-field-error {
+  margin: 0;
+  color: var(--cr-danger-c23b3b);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Giữ nguyên tương tác Action Dropdown */
+.manage-users-action-dropdown button:not(:disabled) {
+  cursor: pointer;
+}
+.manage-users-action-dropdown button:hover:not(:disabled) {
+  background: var(--cr-surface-hover-f4ebe5);
+}
+
+@media (max-width: 600px) {
+  .manage-users-modal-header,
+  .manage-users-modal-body,
+  .manage-users-modal-footer,
+  .manage-users-status-confirm-header,
+  .manage-users-confirm-body,
+  .manage-users-status-confirm-actions {
+    padding: 14px 16px;
+  }
+  .manage-users-modal-header h2,
+  .manage-users-status-confirm-header h2 {
+    font-size: 18px;
+  }
+  .manage-users-modal-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .manage-users-modal-footer button,
+  .manage-users-status-confirm-actions button {
+    flex: 1;
+  }
+}

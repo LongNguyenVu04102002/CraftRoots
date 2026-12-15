@@ -1,0 +1,324 @@
+/* ========================================
+   I. FAVORITE BUTTON
+======================================== */
+
+.favorite-action {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.favorite-btn {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid var(--border, #e6dcd1);
+  border-radius: 50%;
+  background: var(--card-bg, #fff);
+  color: #94765e;
+
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    transform 0.2s;
+}
+
+.favorite-btn:hover:not(:disabled) {
+  color: #b91c1c;
+  transform: scale(1.08);
+}
+
+.favorite-btn.active {
+  color: #b91c1c;
+}
+
+.favorite-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.favorite-btn:focus-visible {
+  outline: 2px solid var(--primary, #a34b2b);
+  outline-offset: 3px;
+}
+
+.favorite-error {
+  color: #b91c1c;
+  font-size: 0.75rem;
+}
+
+/* ========================================
+   II. NÚT TRÊN CARD CÔNG KHAI
+======================================== */
+
+.favorite-card-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.favorite-card-wrap > .heritage-card {
+  width: 100%;
+}
+
+.favorite-card-wrap > .favorite-action {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+}
+
+/* ========================================
+   III. TRANG FAVORITES
+======================================== */
+
+.favorites-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--primary, #a34b2b);
+  margin-bottom: 24px;
+}
+
+.favorites-heading h1 {
+  margin: 0 0 6px;
+}
+
+.favorites-heading p {
+  color: var(--text-muted, #786657);
+  margin: 0;
+}
+
+.favorites-guest-note {
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: #f5ece0;
+  color: #72583f;
+  margin-bottom: 20px;
+}
+
+.favorites-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.favorites-filters button {
+  border: 1px solid var(--border, #e6dcd1);
+  border-radius: 8px;
+  padding: 10px 16px;
+  background: var(--card-bg, #fff);
+  color: var(--text-color, #432c20);
+  cursor: pointer;
+}
+
+.favorites-filters button.active {
+  color: white;
+  background: var(--primary, #a34b2b);
+  border-color: var(--primary, #a34b2b);
+}
+
+.favorites-list {
+  display: grid;
+  gap: 16px;
+}
+
+.favorites-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+
+  padding: 16px;
+  border: 1px solid var(--border, #e6dcd1);
+  border-radius: 14px;
+  background: var(--card-bg, #fff);
+}
+
+.favorites-card > img {
+  width: 150px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.favorites-card-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.favorites-card-body > span {
+  color: var(--primary, #a34b2b);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+.favorites-card-body h3 {
+  margin: 8px 0;
+}
+
+.favorites-card-body a {
+  color: var(--primary, #a34b2b);
+  font-weight: 600;
+}
+
+.favorites-empty {
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 30px;
+}
+
+.favorites-empty > svg {
+  color: #b59a7b;
+}
+
+/* ========================================
+   IV. NAVBAR & RESPONSIVE
+======================================== */
+
+.favorite-nav {
+  min-width: 44px;
+  height: 40px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  border: 1px solid #e8d7c7;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff7ef 0%, #f7ebdf 100%);
+  color: #a34b2b;
+  box-shadow: 0 4px 12px rgba(114, 72, 45, 0.08);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.favorite-nav:hover {
+  transform: translateY(-1px);
+  border-color: #d6b99c;
+  box-shadow: 0 8px 18px rgba(114, 72, 45, 0.14);
+  color: #8f3f24;
+}
+
+.favorite-nav:focus-visible {
+  outline: 2px solid rgba(163, 75, 43, 0.25);
+  outline-offset: 3px;
+}
+
+.favorite-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.favorite-nav-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nav-login-link {
+  min-width: 108px;
+  height: 40px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 999px;
+  border: 1px solid #ddd2c7;
+  background: #fff;
+  color: #5f4333;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.nav-login-link:hover {
+  transform: translateY(-1px);
+  border-color: #ccb096;
+  color: #8f3f24;
+  box-shadow: 0 6px 14px rgba(114, 72, 45, 0.08);
+}
+
+.nav-login-link:focus-visible {
+  outline: 2px solid rgba(163, 75, 43, 0.2);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .favorites-card {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .favorites-card > img {
+    width: 90px;
+    height: 85px;
+  }
+
+  .favorites-card-body h3 {
+    font-size: 1rem;
+  }
+
+  .favorites-filters button {
+    font-size: 0.85rem;
+    padding: 8px 12px;
+  }
+}
+
+/* Giữ tiêu đề và nút yêu thích độc lập; tránh che nhãn trên card. */
+.favorite-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.favorite-detail-heading > h1 { min-width: 0; overflow-wrap: anywhere; }
+.favorite-detail-heading > .favorite-action { flex-shrink: 0; }
+.favorite-card-wrap > .heritage-card { min-width: 0; }
+.favorite-card-wrap:has(> .favorite-action) .card-badge {
+  max-width: calc(100% - 72px) !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.favorite-card-wrap > .favorite-action > .favorite-error {
+  max-width: 160px;
+  background: var(--card-bg, #fff);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
